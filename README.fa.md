@@ -15,3 +15,6 @@ dotnet run --project src/RT.WinForms.Demo -f net10.0-windows
 ## کنترل‌های جدید
 RTCheckBox، RTRadioButton، RTLabel، RTMemoEdit، RTMaskedEdit، RTGroupPanel، RTSplitContainer، RTTabControl، RTFlowLayoutPanel، RTTableLayoutPanel، RTTrackBar، RTListBox، RTPictureBox، RTProgressBar، RTColorDialog، RTFontDialog، RTMessageBox
 نسخه اولیه این کنترل‌ها از رفتار بومی ویندوز استفاده می‌کند و ظاهر اختصاصی کامل هنوز در دست توسعه است.
+
+## گرید
+نسخه اولیه RTGridControl با Virtual Mode، منبع داده قابل تعویض، نمایش تاریخ شمسی و میلادی، جابه‌جایی، مخفی‌سازی و ثابت کردن ستون‌ها و API فیلتر، مرتب‌سازی و خلاصه آماری اضافه شده است. رابط گرافیکی فیلتر و گروه‌بندی و مستر دیتیل هنوز آماده نیست.

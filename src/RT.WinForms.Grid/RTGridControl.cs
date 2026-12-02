@@ -1,0 +1,61 @@
+using System.ComponentModel;
+using RT.WinForms.Core;
+namespace RT.WinForms.Grid;
+public interface IRTGridSource
+{
+    int RowCount { get; }
+    object? GetValue(int row, string column);
+}
+public sealed record RTGridColumn(string Key, string Caption, Type ValueType, int Width=120);
+public class RTGridControl : DataGridView
+{
+    private IRTGridSource? source;
+    private readonly Dictionary<string,RTGridColumn> definitions=new(StringComparer.Ordinal);
+    public RTGridControl()
+    {
+        VirtualMode=true; ReadOnly=true; AllowUserToAddRows=false; AllowUserToDeleteRows=false;
+        AllowUserToOrderColumns=true; AutoGenerateColumns=false; RowHeadersVisible=false;
+        AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.None;
+        SelectionMode=DataGridViewSelectionMode.FullRowSelect; DoubleBuffered=true;
+        CellValueNeeded+=OnValueNeeded; CellFormatting+=OnFormat;
+        RTThemeManager.Changed+=ThemeChanged; RTCalendar.Changed+=CalendarChanged; ApplyTheme();
+    }
+    public void SetSource(IRTGridSource data, IEnumerable<RTGridColumn> columns)
+    {
+        ArgumentNullException.ThrowIfNull(data); ArgumentNullException.ThrowIfNull(columns);
+        var specs=columns.ToArray();
+        if(specs.Any(c=>string.IsNullOrWhiteSpace(c.Key)||c.Width<5||c.ValueType is null)||specs.Select(c=>c.Key).Distinct(StringComparer.Ordinal).Count()!=specs.Length) throw new ArgumentException("Invalid column definitions.",nameof(columns));
+        if(data.RowCount<0) throw new ArgumentOutOfRangeException(nameof(data));
+        SuspendLayout();
+        try { RowCount=0; Columns.Clear(); definitions.Clear(); source=data;
+            foreach(var spec in specs) { definitions.Add(spec.Key,spec); Columns.Add(new DataGridViewTextBoxColumn { Name=spec.Key, HeaderText=spec.Caption, ValueType=spec.ValueType, Width=spec.Width, SortMode=DataGridViewColumnSortMode.Programmatic }); }
+            if(Columns.Count>0) RowCount=data.RowCount;
+        } finally { ResumeLayout(); }
+    }
+    public void RefreshRows() { if(source is not null && Columns.Count>0) { RowCount=source.RowCount; Invalidate(); } }
+    public void SetColumnVisible(string key,bool visible) { var c=Columns[key]??throw new ArgumentException("Unknown column.",nameof(key)); c.Visible=visible; }
+    public void SetColumnFrozen(string key,bool frozen) { var c=Columns[key]??throw new ArgumentException("Unknown column.",nameof(key)); c.Frozen=frozen; }
+    public void ShowColumnChooser(IWin32Window? owner=null)
+    {
+        using var form=new Form { Text="Columns", StartPosition=FormStartPosition.CenterParent, Width=300, Height=400, MinimizeBox=false, MaximizeBox=false };
+        var list=new CheckedListBox { Dock=DockStyle.Fill, CheckOnClick=true };
+        var cols=Columns.Cast<DataGridViewColumn>().OrderBy(c=>c.DisplayIndex).ToArray();
+        foreach(var c in cols) list.Items.Add(c.HeaderText,c.Visible);
+        var ok=new Button { Text="Apply", Dock=DockStyle.Bottom, DialogResult=DialogResult.OK }; form.Controls.Add(list); form.Controls.Add(ok); form.AcceptButton=ok;
+        if(form.ShowDialog(owner??this)==DialogResult.OK) for(int i=0;i<cols.Length;i++) cols[i].Visible=list.GetItemChecked(i);
+    }
+    private void OnValueNeeded(object? sender,DataGridViewCellValueEventArgs e)
+    { if(source is not null && e.RowIndex>=0 && e.RowIndex<source.RowCount && e.ColumnIndex>=0) e.Value=source.GetValue(e.RowIndex,Columns[e.ColumnIndex].Name); }
+    private void OnFormat(object? sender,DataGridViewCellFormattingEventArgs e)
+    { if(e.Value is DateTime date) { e.Value=RTCalendar.Format(date); e.FormattingApplied=true; } else if(e.Value is DateOnly day) { e.Value=RTCalendar.Format(day.ToDateTime(TimeOnly.MinValue)); e.FormattingApplied=true; } }
+    private void CalendarChanged(object? s,EventArgs e)=>Invalidate();
+    private void ThemeChanged(object? s,EventArgs e)=>ApplyTheme();
+    private void ApplyTheme()
+    {
+        var t=RTThemeManager.Current; BackgroundColor=t.Surface; GridColor=t.Border; EnableHeadersVisualStyles=false;
+        DefaultCellStyle.BackColor=t.Surface; DefaultCellStyle.ForeColor=t.Text; DefaultCellStyle.SelectionBackColor=t.Accent; DefaultCellStyle.SelectionForeColor=t.AccentText;
+        ColumnHeadersDefaultCellStyle.BackColor=t.Surface; ColumnHeadersDefaultCellStyle.ForeColor=t.Text; ColumnHeadersDefaultCellStyle.SelectionBackColor=t.Surface; ColumnHeadersDefaultCellStyle.SelectionForeColor=t.Text;
+        Invalidate();
+    }
+    protected override void Dispose(bool disposing) { if(disposing) { RTThemeManager.Changed-=ThemeChanged; RTCalendar.Changed-=CalendarChanged; } base.Dispose(disposing); }
+}

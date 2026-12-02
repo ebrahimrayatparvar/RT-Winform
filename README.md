@@ -30,6 +30,8 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTFontDialog](docs/components/RTFontDialog.md)
 - [RTMessageBox](docs/components/RTMessageBox.md)
 
+- [RTGridControl](docs/components/RTGridControl.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
