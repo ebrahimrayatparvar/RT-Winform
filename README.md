@@ -40,6 +40,11 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 
 [Component Gallery guide](docs/demo.md)
 
+- [RTCalendarControl](docs/components/RTCalendarControl.md)
+- [RTDatePicker](docs/components/RTDatePicker.md)
+- [RTColorEdit](docs/components/RTColorEdit.md)
+- [RTFontEdit](docs/components/RTFontEdit.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
