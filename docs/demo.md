@@ -1,0 +1,2 @@
+# Component Gallery
+Run the Demo project on Windows. The gallery exposes buttons, text and numeric editors, theme switching, calendar switching, RTL, containers, native dialogs, a virtual grid with 100,000 generated orders, filter and ascending sort, summary label, column chooser, XLSX export, TreeList and PivotGrid. The demo currently performs filtering/export on the UI thread; asynchronous production adapters are planned. This is a working-source preview, not a pixel-matched implementation of the design mockups.

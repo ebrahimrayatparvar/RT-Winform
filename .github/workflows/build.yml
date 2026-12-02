@@ -1,8 +1,14 @@
 name: Windows build
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [net8.0-windows, net10.0-windows]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -10,6 +16,23 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
-      - run: dotnet build src/RT.WinForms.Demo/RT.WinForms.Demo.csproj -c Release
-      - run: dotnet run --project tests/RT.WinForms.SmokeTests -c Release -f net8.0-windows
-      - run: dotnet run --project tests/RT.WinForms.SmokeTests -c Release -f net10.0-windows
+      - name: SDK diagnostics
+        run: dotnet --info
+      - name: Build gallery and referenced libraries
+        run: |
+          dotnet build src/RT.WinForms.Demo/RT.WinForms.Demo.csproj -c Release -f ${{ matrix.framework }} -bl:build.binlog 2>&1 | Tee-Object -FilePath build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run smoke tests
+        run: |
+          dotnet run --project tests/RT.WinForms.SmokeTests -c Release -f ${{ matrix.framework }} 2>&1 | Tee-Object -FilePath tests.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostics-${{ matrix.framework }}
+          path: |
+            build.log
+            build.binlog
+            tests.log
+          if-no-files-found: warn

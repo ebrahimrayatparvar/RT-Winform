@@ -36,6 +36,10 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTPivotGrid](docs/components/RTPivotGrid.md)
 - [RTGridExporter](docs/components/RTGridExporter.md)
 
+- [RTCalendarRange](docs/components/RTCalendarRange.md)
+
+[Component Gallery guide](docs/demo.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
