@@ -1,0 +1,52 @@
+using System.ComponentModel;
+using System.Drawing.Drawing2D;
+using RT.WinForms.Core;
+namespace RT.WinForms.Controls;
+public enum RTButtonShape { Rectangle, Rounded, Pill, Circle }
+public enum RTButtonStyle { Primary, Outline, Flat }
+public class RTButton : Button
+{
+    private int radius = -1;
+    private RTButtonShape shape = RTButtonShape.Rounded;
+    private RTButtonStyle style;
+    private bool hover, pressed;
+    [Category("RT Appearance"), DefaultValue(-1)] public int CornerRadius { get => radius; set { radius = Math.Max(-1,value); Invalidate(); } }
+    [Category("RT Appearance"), DefaultValue(RTButtonShape.Rounded)] public RTButtonShape Shape { get => shape; set { shape=value; Invalidate(); } }
+    [Category("RT Appearance"), DefaultValue(RTButtonStyle.Primary)] public RTButtonStyle VisualStyle { get => style; set { style=value; Invalidate(); } }
+    public RTButton() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor,true); BackColor=Color.Transparent; FlatStyle=FlatStyle.Flat; FlatAppearance.BorderSize=0; Size=new Size(140,40); RTThemeManager.Changed += ThemeChanged; }
+    private void ThemeChanged(object? s, EventArgs e) => Invalidate();
+    protected override void Dispose(bool disposing) { if(disposing) RTThemeManager.Changed -= ThemeChanged; base.Dispose(disposing); }
+    protected override void OnMouseEnter(EventArgs e) { hover=true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { hover=false; pressed=false; Invalidate(); base.OnMouseLeave(e); }
+    protected override void OnMouseDown(MouseEventArgs e) { pressed=e.Button==MouseButtons.Left; Invalidate(); base.OnMouseDown(e); }
+    protected override void OnMouseUp(MouseEventArgs e) { pressed=false; Invalidate(); base.OnMouseUp(e); }
+    protected override void OnMouseCaptureChanged(EventArgs e) { pressed=false; Invalidate(); base.OnMouseCaptureChanged(e); }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        if (Width<2 || Height<2) return;
+        var t=RTThemeManager.Current; var g=e.Graphics; g.SmoothingMode=SmoothingMode.AntiAlias;
+        var rect=new Rectangle(1,1,Width-2,Height-2);
+        if(shape==RTButtonShape.Circle) { int d=Math.Min(rect.Width,rect.Height); rect=new Rectangle((Width-d)/2,(Height-d)/2,d,d); }
+        int r=shape switch { RTButtonShape.Rectangle=>0, RTButtonShape.Pill or RTButtonShape.Circle=>Math.Min(rect.Width,rect.Height)/2, _=>(int)Math.Round((radius<0?t.Radius:radius)*DeviceDpi/96d) };
+        using var path=Rounded(rect,r); bool primary=style==RTButtonStyle.Primary;
+        Color fill=primary?t.Accent:t.Surface; Color fg=primary?t.AccentText:t.Text;
+        if(!Enabled) { fill=t.Surface; fg=SystemColors.GrayText; } else if(pressed) fill=ControlPaint.Dark(fill,.15f); else if(hover) fill=ControlPaint.Light(fill,.12f);
+        using var b=new SolidBrush(fill); if(style!=RTButtonStyle.Flat || hover || pressed) g.FillPath(b,path);
+        if(style==RTButtonStyle.Outline) { using var pen=new Pen(t.Border); g.DrawPath(pen,path); }
+        var content=Rectangle.Inflate(rect,-8,-4); if(content.Width<=0 || content.Height<=0) return;
+        var textRect=content;
+        if(Image is { } image) {
+            int w=Math.Min(image.Width,content.Width), h=Math.Min(image.Height,content.Height); int gap=4;
+            var relation=TextImageRelation;
+            if(RightToLeft==RightToLeft.Yes) relation=relation switch { TextImageRelation.ImageBeforeText=>TextImageRelation.TextBeforeImage, TextImageRelation.TextBeforeImage=>TextImageRelation.ImageBeforeText,_=>relation };
+            int x=content.X+(content.Width-w)/2, y=content.Y+(content.Height-h)/2;
+            switch(relation) { case TextImageRelation.ImageBeforeText: x=content.Left; textRect.X+=w+gap; textRect.Width-=w+gap; break; case TextImageRelation.TextBeforeImage: x=content.Right-w; textRect.Width-=w+gap; break; case TextImageRelation.ImageAboveText: y=content.Top; textRect.Y+=h+gap; textRect.Height-=h+gap; break; case TextImageRelation.TextAboveImage: y=content.Bottom-h; textRect.Height-=h+gap; break; default: x=ImageAlign.ToString().EndsWith("Left")?content.Left:ImageAlign.ToString().EndsWith("Right")?content.Right-w:x; y=ImageAlign.ToString().StartsWith("Top")?content.Top:ImageAlign.ToString().StartsWith("Bottom")?content.Bottom-h:y; break; }
+            g.DrawImage(image,new Rectangle(x,y,w,h));
+        }
+        var a=TextAlign.ToString(); var flags=TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis| (a.EndsWith("Left")?TextFormatFlags.Left:a.EndsWith("Right")?TextFormatFlags.Right:TextFormatFlags.HorizontalCenter) | (a.StartsWith("Top")?TextFormatFlags.Top:a.StartsWith("Bottom")?TextFormatFlags.Bottom:TextFormatFlags.VerticalCenter);
+        if(RightToLeft==RightToLeft.Yes) flags|=TextFormatFlags.RightToLeft;
+        if(textRect.Width>0 && textRect.Height>0) TextRenderer.DrawText(g,Text,Font,textRect,fg,flags);
+        if(Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(rect,-4,-4),fg,fill);
+    }
+    private static GraphicsPath Rounded(Rectangle b,int r) { var p=new GraphicsPath(); int d=Math.Min(Math.Min(b.Width,b.Height),Math.Max(0,r*2)); if(d<=0) p.AddRectangle(b); else { p.AddArc(b.Left,b.Top,d,d,180,90); p.AddArc(b.Right-d,b.Top,d,d,270,90); p.AddArc(b.Right-d,b.Bottom-d,d,d,0,90); p.AddArc(b.Left,b.Bottom-d,d,d,90,90); } p.CloseFigure(); return p; }
+}
