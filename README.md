@@ -45,6 +45,10 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTColorEdit](docs/components/RTColorEdit.md)
 - [RTFontEdit](docs/components/RTFontEdit.md)
 
+- [RTGridQuery](docs/components/RTGridQuery.md)
+- [RTGridLayout](docs/components/RTGridLayout.md)
+- [RTGroupedGridSource](docs/components/RTGroupedGridSource.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
