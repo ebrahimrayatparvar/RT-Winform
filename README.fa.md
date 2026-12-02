@@ -11,3 +11,7 @@ dotnet run --project src/RT.WinForms.Demo -f net10.0-windows
 ```
 
 [مستندات انگلیسی کنترل‌ها](README.md) | [معماری و نقشه راه](docs/architecture.md)
+
+## کنترل‌های جدید
+RTCheckBox، RTRadioButton، RTLabel، RTMemoEdit، RTMaskedEdit، RTGroupPanel، RTSplitContainer، RTTabControl، RTFlowLayoutPanel، RTTableLayoutPanel، RTTrackBar، RTListBox، RTPictureBox، RTProgressBar، RTColorDialog، RTFontDialog، RTMessageBox
+نسخه اولیه این کنترل‌ها از رفتار بومی ویندوز استفاده می‌کند و ظاهر اختصاصی کامل هنوز در دست توسعه است.
