@@ -36,3 +36,10 @@ Ctrl+Z و Ctrl+Y برای Undo/Redo هستند. Paste، Fill و Delete چندس�
 `RTSpreadsheetValidation` از عدد صحیح، اعشاری، تاریخ، زمان، طول متن و لیست مقادیر مجاز پشتیبانی می‌کند. Min/Max، AllowBlank و پیام خطا قابل تنظیم هستند و همراه JSON Workbook ذخیره می‌شوند.
 
 `RTSpreadsheetValidationEdit` و Dialog آماده آن از طریق FormatBar در دسترس هستند. برای Validation نوع List هنگام ویرایش AutoComplete فعال می‌شود.
+
+
+## قالب‌بندی شرطی و ساختار Sheet
+
+Conditional Formatting روی Range به فرم A1:D20 اعمال می‌شود و شرط‌های مقایسه، Between، Contains، StartsWith/EndsWith و Blank را پشتیبانی می‌کند. Ruleها در JSON Workbook ذخیره می‌شوند.
+
+`RTSpreadsheetCommandBar` دکمه‌های Undo/Redo، درج/حذف سطر و ستون و Freeze/Unfreeze را دارد. عملیات ساختاری آدرس Formulaها را نیز جابه‌جا می‌کند و Reference حذف‌شده به `#REF!` تبدیل می‌شود.
