@@ -92,7 +92,7 @@ public sealed class RTSuperToolTipProvider:Component
         }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;e.Graphics.Clear(t.Surface);
+            var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;e.Graphics.Clear(t.Surface);
             using var border=new Pen(t.Border);e.Graphics.DrawRectangle(border,0,0,Width-1,Height-1);
             int x=14,y=12;if(content.Icon is not null){e.Graphics.DrawImage(content.Icon,new Rectangle(x,y,32,32));x+=44;}
             using var bold=new Font(Font,FontStyle.Bold);var titleRect=new Rectangle(x,y,Width-x-14,24);TextRenderer.DrawText(e.Graphics,content.Title,bold,titleRect,t.Text,TextFormatFlags.EndEllipsis|TextFormatFlags.VerticalCenter);
