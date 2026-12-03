@@ -173,6 +173,9 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [Async editable grid commit coordinator](docs/components/RTAsyncGridCommitCoordinator.md) · [Persian](docs/fa/RTAsyncGridCommitCoordinator.md)
 
+- [RTDockWorkspace](docs/components/RTDockWorkspace.md) · [Persian](docs/fa/RTDockWorkspace.md)
+- [Persistent ribbon layout](docs/components/RTRibbonLayout.md) · [Persian](docs/fa/RTRibbonLayout.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

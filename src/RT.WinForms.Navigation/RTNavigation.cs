@@ -27,6 +27,7 @@ public class RTRibbonControl:RTTabControl
     private bool collapsed;
     [DefaultValue(false)]public bool Collapsed{get=>collapsed;set{collapsed=value;Height=value?34:150;Invalidate();}}
     public RTRibbonControl(){Height=150;Dock=DockStyle.Top;}
+    public void ClearPages(){shortcuts.Clear();while(TabPages.Count>0)TabPages[0].Dispose();}
     public RTFlowLayoutPanel AddPage(string caption){var page=new TabPage(caption);var flow=new RTFlowLayoutPanel{Dock=DockStyle.Fill,AutoScroll=true,Padding=new Padding(8),WrapContents=false};page.Controls.Add(flow);TabPages.Add(page);return flow;}
     public RTFlowLayoutPanel AddGroup(RTFlowLayoutPanel page,string caption)
     {

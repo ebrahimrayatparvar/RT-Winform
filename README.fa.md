@@ -115,3 +115,7 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## ذخیره Async Editable Grid
 - [Pending/Saving/Saved/Error/Conflict](docs/fa/RTAsyncGridCommitCoordinator.md)
+
+## Dock Workspace و Ribbon Layout
+- [Dock/Float/Hide با Layout JSON](docs/fa/RTDockWorkspace.md)
+- [Ribbon قابل‌سفارشی‌سازی](docs/fa/RTRibbonLayout.md)
