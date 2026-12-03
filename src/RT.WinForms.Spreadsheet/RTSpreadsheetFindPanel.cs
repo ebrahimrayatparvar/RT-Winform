@@ -22,7 +22,7 @@ public class RTSpreadsheetFindPanel:UserControl
         flow.Controls.AddRange(new Control[]{find,replace,formulas,previous,next,replaceAll,status});Controls.Add(flow);
         find.SearchSubmitted+=(_,_)=>RefreshResults(true);find.TextChanged+=(_,_)=>RefreshResults(false);formulas.CheckedChanged+=(_,_)=>RefreshResults(false);
         previous.Click+=(_,_)=>Move(-1);next.Click+=(_,_)=>Move(1);replaceAll.Click+=(_,_)=>ReplaceAll();
-        UpdateText();
+        RTSettings.Changed+=SettingsChanged;UpdateText();
     }
 
     public void Attach(RTSpreadsheetControl value)
@@ -53,8 +53,9 @@ public class RTSpreadsheetFindPanel:UserControl
         status.Text=count.ToString(System.Globalization.CultureInfo.CurrentCulture)+" "+RTLocalization.Text("Spreadsheet.Replaced","replaced");
     }
 
+    private void SettingsChanged(object? sender,EventArgs e)=>UpdateText();
     private void UpdateStatus(){status.Text=results.Count==0?"0":(index+1).ToString(System.Globalization.CultureInfo.CurrentCulture)+" / "+results.Count.ToString(System.Globalization.CultureInfo.CurrentCulture);}
     private void UpdateText(){replace.PlaceholderText=RTLocalization.Text("Spreadsheet.ReplaceWith","Replace with");formulas.Text=RTLocalization.Text("Spreadsheet.Formulas","Formulas");replaceAll.Text=RTLocalization.Text("Spreadsheet.ReplaceAll","Replace all");}
 
-    protected override void Dispose(bool disposing){if(disposing)Detach();base.Dispose(disposing);}
+    protected override void Dispose(bool disposing){if(disposing){Detach();RTSettings.Changed-=SettingsChanged;}base.Dispose(disposing);}
 }
