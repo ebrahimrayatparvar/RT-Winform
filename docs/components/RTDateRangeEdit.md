@@ -1,0 +1,2 @@
+# RTDateRangeEdit
+Two date pickers using the global calendar. StartDate and EndDate are inclusive calendar dates; TryGetRange returns a typed half-open interval for filtering. Invalid or incomplete ranges return false.

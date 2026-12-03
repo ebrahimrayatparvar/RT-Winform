@@ -74,6 +74,10 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTNestedGridSource](docs/components/RTNestedGridSource.md)
 - [RTInlineDetailSource](docs/components/RTInlineDetailSource.md)
 
+- [RTRoundedTextEdit](docs/components/RTRoundedTextEdit.md)
+- [RTLookupEdit](docs/components/RTLookupEdit.md)
+- [RTDateRangeEdit](docs/components/RTDateRangeEdit.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
