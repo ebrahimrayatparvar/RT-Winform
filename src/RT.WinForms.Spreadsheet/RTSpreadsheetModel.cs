@@ -168,25 +168,8 @@ public sealed class RTSpreadsheetModel
         AcceptChanges();Invalidate(false);
     }
 
-    private static string ShiftFormulaRows(string formula,int index,int count,bool deleting)
-    {
-        int end=index+count;
-        return Regex.Replace(formula,@"\b([A-Za-z]+)([1-9]\d*)\b",m=>{
-            if(!RTCellAddress.TryParse(m.Value,out var a))return m.Value;
-            if(deleting&&a.Row>=index&&a.Row<end)return "#REF!";
-            int row=deleting&&a.Row>=end?a.Row-count:!deleting&&a.Row>=index?a.Row+count:a.Row;
-            return new RTCellAddress(Math.Max(0,row),a.Column).ToString();
-        });
-    }
-    private static string ShiftFormulaColumns(string formula,int index,int count,bool deleting)
-    {
-        int end=index+count;
-        return Regex.Replace(formula,@"\b([A-Za-z]+)([1-9]\d*)\b",m=>{
-            if(!RTCellAddress.TryParse(m.Value,out var a))return m.Value;
-            if(deleting&&a.Column>=index&&a.Column<end)return "#REF!";
-            int col=deleting&&a.Column>=end?a.Column-count:!deleting&&a.Column>=index?a.Column+count:a.Column;
-            return new RTCellAddress(a.Row,Math.Max(0,col)).ToString();
-        });
+    private static string ShiftFormulaRows(string formula,int index,int count,bool deleting)=>RTFormulaReferences.ShiftRows(formula,index,count,deleting);
+    private static string ShiftFormulaColumns(string formula,int index,int count,bool deleting)=>RTFormulaReferences.ShiftColumns(formula,index,count,deleting););
     }
 
     public bool Undo()
@@ -345,7 +328,7 @@ public sealed class RTSpreadsheetModel
             string token=Identifier();if(token.Length==0)throw new FormatException("Expected value at "+pos+".");
             Skip();
             if(Take('('))return Function(token);
-            if(RTCellAddress.TryParse(token,out var address))return get(address);
+            if(RTFormulaReferences.TryParse(token,out var reference))return get(reference.Address);
             if(token.Equals("TRUE",StringComparison.OrdinalIgnoreCase))return true;if(token.Equals("FALSE",StringComparison.OrdinalIgnoreCase))return false;
             throw new FormatException("Unknown identifier: "+token);
         }
@@ -353,13 +336,21 @@ public sealed class RTSpreadsheetModel
         {
             name=name.ToUpperInvariant();
             if(name=="IF"){var condition=Comparison();Expect(',');var yes=Comparison();Expect(',');var no=Comparison();Expect(')');return Boolean(condition)?yes:no;}
+            if(name=="NOT"){var value=Comparison();Expect(')');return !Boolean(value);}
+            if(name is "AND" or "OR")
+            {
+                var bools=new List<bool>();if(!Look(')'))while(true){bools.Add(Boolean(Comparison()));Skip();if(Take(','))continue;break;}Expect(')');
+                return name=="AND"?bools.All(x=>x):bools.Any(x=>x);
+            }
+            if(name=="TODAY"){Expect(')');return DateTime.Today;}
+            if(name=="NOW"){Expect(')');return DateTime.Now;}
             var values=new List<object?>();
             if(!Look(')'))
             {
                 while(true)
                 {
                     Skip();int save=pos;string first=Identifier();Skip();
-                    if(RTCellAddress.TryParse(first,out var a)&&Take(':')){string second=Identifier();if(!RTCellAddress.TryParse(second,out var b))throw new FormatException("Invalid range.");values.AddRange(range(a,b).Select(get));}
+                    if(RTFormulaReferences.TryParse(first,out var a)&&Take(':')){string second=Identifier();if(!RTFormulaReferences.TryParse(second,out var b))throw new FormatException("Invalid range.");values.AddRange(range(a.Address,b.Address).Select(get));}
                     else{pos=save;values.Add(Comparison());}
                     Skip();if(Take(','))continue;break;
                 }
@@ -378,7 +369,17 @@ public sealed class RTSpreadsheetModel
         }
         private decimal Numeric(){int start=pos;while(pos<text.Length&&(char.IsDigit(text[pos])||text[pos]=='.'))pos++;string s=text[start..pos];return decimal.Parse(s,NumberStyles.Number,CultureInfo.InvariantCulture);}
         private string String(){Expect('"');var b=new System.Text.StringBuilder();while(pos<text.Length){char ch=text[pos++];if(ch=='"'){if(pos<text.Length&&text[pos]=='"'){pos++;b.Append('"');continue;}return b.ToString();}b.Append(ch);}throw new FormatException("Unterminated string.");}
-        private string Identifier(){Skip();int start=pos;while(pos<text.Length&&(char.IsLetterOrDigit(text[pos])||text[pos]=='_'))pos++;return text[start..pos];}
+        private string Identifier(){Skip();int start=pos;while(pos<text.Length&&(char.IsLetterOrDigit(text[pos])||text[pos] is '_' or '
+        private static decimal Number(object? v)=>v switch{null=>0,decimal d=>d,byte x=>x,sbyte x=>x,short x=>x,ushort x=>x,int x=>x,uint x=>x,long x=>x,ulong x=>x,float x=>(decimal)x,double x=>(decimal)x,bool b=>b?1:0,string s when decimal.TryParse(s,NumberStyles.Number,CultureInfo.CurrentCulture,out var d)=>d,_=>Convert.ToDecimal(v,CultureInfo.CurrentCulture)};
+        private static bool Boolean(object? v)=>v switch{null=>false,bool b=>b,string s=>!string.IsNullOrWhiteSpace(s),_=>Number(v)!=0};
+        private void Skip(){while(pos<text.Length&&char.IsWhiteSpace(text[pos]))pos++;}
+        private char Peek(){Skip();return pos<text.Length?text[pos]:' ';}
+        private bool Take(char ch){Skip();if(pos<text.Length&&text[pos]==ch){pos++;return true;}return false;}
+        private bool Look(char ch){Skip();return pos<text.Length&&text[pos]==ch;}
+        private void Expect(char ch){if(!Take(ch))throw new FormatException("Expected '"+ch+"' at "+pos+".");}
+    }
+}
+))pos++;return text[start..pos];}
         private static decimal Number(object? v)=>v switch{null=>0,decimal d=>d,byte x=>x,sbyte x=>x,short x=>x,ushort x=>x,int x=>x,uint x=>x,long x=>x,ulong x=>x,float x=>(decimal)x,double x=>(decimal)x,bool b=>b?1:0,string s when decimal.TryParse(s,NumberStyles.Number,CultureInfo.CurrentCulture,out var d)=>d,_=>Convert.ToDecimal(v,CultureInfo.CurrentCulture)};
         private static bool Boolean(object? v)=>v switch{null=>false,bool b=>b,string s=>!string.IsNullOrWhiteSpace(s),_=>Number(v)!=0};
         private void Skip(){while(pos<text.Length&&char.IsWhiteSpace(text[pos]))pos++;}
