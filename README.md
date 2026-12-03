@@ -67,6 +67,7 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTNavigation](docs/components/RTNavigation.md) · [Persian](docs/fa/RTNavigation.md)
 - [RTSchedulerControl / Navigator](docs/components/RTSchedulerControl.md) · [Persian](docs/fa/RTSchedulerControl.md)
 - [RTGanttControl](docs/components/RTGanttControl.md) · [Persian](docs/fa/RTGanttControl.md)
+- [RTSchedulerIcsExporter](docs/components/RTSchedulerIcsExporter.md) · [Persian](docs/fa/RTSchedulerIcsExporter.md)
 - [RTNavigationPane](docs/components/RTNavigationPane.md) · [Persian](docs/fa/RTNavigationPane.md)
 - [RTTileView](docs/components/RTTileView.md) · [Persian](docs/fa/RTTileView.md)
 - [RTGridPrintDocument](docs/components/RTGridPrintDocument.md) · [Persian](docs/fa/RTGridPrintDocument.md)
