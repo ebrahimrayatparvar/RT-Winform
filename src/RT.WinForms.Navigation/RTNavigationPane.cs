@@ -14,8 +14,9 @@ public class RTNavigationPane:UserControl
     private readonly Dictionary<string,RTButton> buttons=new(StringComparer.Ordinal);
     private readonly Dictionary<string,Bitmap> iconBitmaps=new(StringComparer.Ordinal);
     private string? selectedKey;
+    private int expandedMenuWidth=210;
 
-    [DefaultValue(210)]public int MenuWidth{get=>menu.Width;set=>menu.Width=Math.Max(120,value);}
+    [DefaultValue(210)]public int MenuWidth{get=>menu.Width;set{expandedMenuWidth=Math.Max(120,value);if(!Collapsed)menu.Width=expandedMenuWidth;}}
     [DefaultValue(false)]public bool Collapsed{get=>menu.Width<80;set=>SetCollapsed(value);}
     [DefaultValue(56)]public int CollapsedWidth{get;set;}=56;
     [Browsable(false)]public string? SelectedKey=>selectedKey;
@@ -58,7 +59,8 @@ public class RTNavigationPane:UserControl
 
     public void SetCollapsed(bool value)
     {
-        int target=value?Math.Max(42,CollapsedWidth):Math.Max(120,MenuWidth<80?210:MenuWidth);
+        if(value&&!Collapsed)expandedMenuWidth=Math.Max(120,menu.Width);
+        int target=value?Math.Max(42,CollapsedWidth):expandedMenuWidth;
         menu.Width=target;
         foreach(var p in pages)
         {
