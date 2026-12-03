@@ -24,7 +24,7 @@ public class RTRangeTrackBar:Control
     {
         var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;e.Graphics.Clear(Parent?.BackColor??t.Surface);e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
         int pad=LogicalToDeviceUnits(14),y=Height/2,thickness=Math.Max(4,LogicalToDeviceUnits(5)),thumb=Math.Max(14,LogicalToDeviceUnits(16));int width=Math.Max(1,Width-pad*2);
-        var track=new Rectangle(pad,y-thickness/2,width,thickness);RTRenderer.Fill(e.Graphics,track,thickness/2,p.Border,p.Border);
+        var track=new Rectangle(pad,y-thickness/2,width,thickness);RTRenderer.Fill(e.Graphics,track,thickness/2,t.Border,t.Border);
         int x1=pad+(int)Math.Round(width*Ratio(lower)),x2=pad+(int)Math.Round(width*Ratio(upper));var selected=new Rectangle(Math.Min(x1,x2),track.Y,Math.Max(1,Math.Abs(x2-x1)),track.Height);RTRenderer.Fill(e.Graphics,selected,thickness/2,t.Accent,t.Accent);
         DrawThumb(e.Graphics,new Point(x1,y),thumb,activeThumb==1,t,p);DrawThumb(e.Graphics,new Point(x2,y),thumb,activeThumb==2,t,p);
         if(ShowValues){var left=new Rectangle(x1-42,0,84,Math.Max(1,y-thumb/2-1));var right=new Rectangle(x2-42,0,84,Math.Max(1,y-thumb/2-1));TextRenderer.DrawText(e.Graphics,lower.ToString("G"),Font,left,t.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);TextRenderer.DrawText(e.Graphics,upper.ToString("G"),Font,right,t.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);}
