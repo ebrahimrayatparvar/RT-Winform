@@ -57,6 +57,9 @@ public class RTWorkbookControl:UserControl
         int index=sheets.FindIndex(x=>x.Name.Equals(name,StringComparison.OrdinalIgnoreCase));if(index<0)return false;tabs.SelectedIndex=index;return true;
     }
 
+    internal void ResetWorkbook()=>ClearAll();
+    internal void EnsureWorkbookHasSheet(){if(sheets.Count==0)AddSheet("Sheet1");}
+
     public void SaveJson(string path)
     {
         var dto=new WorkbookDto(sheets.Select(s=>new SheetDto(s.Name,s.Spreadsheet.SheetRows,s.Spreadsheet.SheetColumns,
