@@ -22,3 +22,10 @@ sheet.SetCell(1, 2, "=A2*B2");
 Ctrl+Z و Ctrl+Y برای Undo/Redo هستند. Paste، Fill و Delete چندسلولی به‌صورت یک Batch در History ذخیره می‌شوند.
 
 `RTSpreadsheetFindPanel` روی Value یا Formula جست‌وجو می‌کند و Replace All دارد.
+
+
+## قالب‌بندی سلول
+
+`RTSpreadsheetCellStyle` از رنگ متن/پس‌زمینه، Bold، Italic، Underline، Alignment، Wrap و NumberFormat پشتیبانی می‌کند. تغییر Style داخل Undo/Redo قرار می‌گیرد و همراه JSON Workbook ذخیره می‌شود.
+
+`RTSpreadsheetFormatBar` نوار آماده اعمال این تنظیمات روی Selection است.
