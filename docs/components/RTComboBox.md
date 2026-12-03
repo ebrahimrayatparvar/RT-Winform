@@ -2,4 +2,19 @@
 
 ![Concept preview](../images/RTComboBox.svg)
 
-Native WinForms ComboBox behavior and data binding with RT theme colors plus owner-drawn dropdown items, selected/hover color treatment, DPI/font-aware item height and RTL text rendering. Use RTComboEdit when a fully custom rounded popup editor is preferred.
+Theme-aware owner-drawn ComboBox that retains native WinForms data binding and accessibility. Drop-down items follow the current RT surface, hover, disabled and RTL colors.
+
+`Searchable` enables native ListItems suggest/append behavior for editable combo styles. `ClearOnEscape` clears the current selection and closes the drop-down.
+
+```csharp
+var combo = new RTComboBox {
+    DropDownStyle = ComboBoxStyle.DropDown,
+    Searchable = true,
+    ClearOnEscape = true
+};
+combo.DataSource = products;
+combo.DisplayMember = "Name";
+combo.ValueMember = "Id";
+```
+
+For the fully RT-owned searchable popup editor use [RTComboEdit](RTComboEdit.md).
