@@ -2,4 +2,24 @@
 
 ![نمای مفهومی](../images/RTTreeList.svg)
 
-TreeList اکنون Lazy Load غیرهمزمان با Cancellation و ویرایش Inline ستون درخت را نیز دارد. برای منابع Remote از `SetLazyNodesAsync` و برای ذخیره تغییر نام/مقدار Node از رویداد `NodeEdited` استفاده کنید.
+TreeList اکنون API کامل Hierarchy را دارد: Lazy Load غیرهمزمان با Cancellation، Filter با حفظ والدین، CheckBox سه‌حالته، Icon برای Node، ویرایش Inline ستون درخت، جابه‌جایی Node با جلوگیری از Cycle، Drag & Drop، Summary و ذخیره Layout.
+
+```csharp
+var tree = new RTTreeList {
+    ShowCheckBoxes = true,
+    AllowNodeEditing = true
+};
+
+tree.SetLazyNodesAsync(
+    roots, columns, "Name",
+    node => node.Values["HasChildren"] is true,
+    async (node, ct) => await repository.LoadChildren(node.Key, ct));
+```
+
+`ExpandAllAsync` هم Cancellation دارد و هم سقف تعداد Node برای جلوگیری از بارگذاری نامحدود. خطای Loader از رویداد `NodeLoadFailed` اعلام می‌شود.
+
+CheckState به فرزندان Cascade می‌شود و وضعیت والد بر اساس فرزندان به Checked/Unchecked/Indeterminate تغییر می‌کند.
+
+`CaptureLayout` و `RestoreLayout` تنظیم ستون‌ها، Nodeهای باز، CheckState، Node انتخاب‌شده، Filter متنی، Indent و نمایش CheckBox را ذخیره می‌کنند.
+
+Imageهایی که با `SetNodeIcon` داده می‌شوند توسط برنامه میزبان مدیریت و Dispose می‌شوند.
