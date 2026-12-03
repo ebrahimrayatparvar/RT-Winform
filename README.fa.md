@@ -132,3 +132,7 @@ RTGridColumn به تنظیمات کامل نمایش، فرمت، Alignment، Fr
 
 ## نمودار XY
 [RTXYChartControl](docs/fa/RTXYChartControl.md) محور X عددی واقعی، Zoom، Hit Test، داده زنده و Decimation رندر را اضافه می‌کند.
+
+## پوسته مدرن برنامه
+- [RTModernForm](docs/fa/RTModernForm.md): فرم Borderless با TitleBar و Resize/Drag.
+- [RTRoundedPictureBox](docs/fa/RTRoundedPictureBox.md): نمایش تصویر با Clip گرد.

@@ -122,6 +122,9 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTTreeDragDropBehavior](docs/components/RTTreeDragDropBehavior.md) · [Persian](docs/fa/RTTreeDragDropBehavior.md)
 - [RTPivotDesigner](docs/components/RTPivotDesigner.md) · [Persian](docs/fa/RTPivotDesigner.md)
 
+- [RTModernForm](docs/components/RTModernForm.md) · [Persian](docs/fa/RTModernForm.md)
+- [RTRoundedPictureBox](docs/components/RTRoundedPictureBox.md) · [Persian](docs/fa/RTRoundedPictureBox.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
