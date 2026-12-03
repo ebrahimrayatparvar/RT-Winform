@@ -7,6 +7,7 @@ using RT.WinForms.Export;
 using RT.WinForms.Charts;
 using RT.WinForms.Navigation;
 using RT.WinForms.Printing;
+using RT.WinForms.Scheduler;
 using RT.WinForms.Design;
 
 internal static class Program
@@ -110,6 +111,7 @@ internal static class Program
         commands.Register(new RTCommand("command.palette","Command palette","Navigation",OpenPalette,Keys.Control|Keys.Shift|Keys.P));
         ribbon.AddCommand(ribbonPage,"Preview",()=>commands.Commands.First(x=>x.Id=="print.preview").Execute(),Keys.Control|Keys.P);ribbon.AddCommand(ribbonPage,"Commands",OpenPalette,Keys.Control|Keys.Shift|Keys.P);navigation.Controls.Add(ribbon);
         var side=new RTSideBar{Dock=DockStyle.Left};side.AddItem("Editors",()=>tabs.SelectedIndex=0);side.AddItem("Grid",()=>tabs.SelectedIndex=2);side.AddItem("Charts",()=>tabs.SelectedTab=chartPage);side.SelectedIndex=0;navigation.Controls.Add(side);
+        var schedulerPage=Page("Scheduler");var schedulerHost=new RTPanel{Dock=DockStyle.Fill};var scheduler=new RTSchedulerControl{Dock=DockStyle.Fill,DisplayDate=DateTime.Today};var schedulerNav=new RTSchedulerNavigator{Dock=DockStyle.Top};schedulerNav.Attach(scheduler);scheduler.SetAppointments(new[]{new RTSchedulerAppointment("Planning",DateTime.Today.AddHours(9),DateTime.Today.AddHours(10),Color.RoyalBlue,"Room A"),new RTSchedulerAppointment("Customer review",DateTime.Today.AddHours(13),DateTime.Today.AddHours(14).AddMinutes(30),Color.MediumPurple),new RTSchedulerAppointment("Deployment",DateTime.Today.AddDays(1).AddHours(16),DateTime.Today.AddDays(1).AddHours(17),Color.SeaGreen)});schedulerHost.Controls.Add(scheduler);schedulerHost.Controls.Add(schedulerNav);schedulerPage.Controls.Add(schedulerHost);
         var tilesPage=Page("Tiles");var tiles=new RTTileView{Dock=DockStyle.Fill,Padding=new Padding(12)};tiles.SetItems(new[]{new RTTileItem("orders","Orders","1,240 open records"),new RTTileItem("customers","Customers","Active accounts"),new RTTileItem("reports","Reports","Sales and inventory"),new RTTileItem("settings","Settings","Application preferences")});tilesPage.Controls.Add(tiles);
         var navPanePage=Page("Navigation Pane");var navPane=new RTNavigationPane{Dock=DockStyle.Fill};navPane.AddPage("home","Home",new RTLabel{Text="Home page",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter});navPane.AddPage("orders","Orders",new RTLabel{Text="Orders page",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter});navPane.AddPage("reports","Reports",new RTLabel{Text="Reports page",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter});navPanePage.Controls.Add(navPane);
         var documentsPage=Page("Documents");var documents=new RTDocumentManager{Dock=DockStyle.Fill};documentsPage.Controls.Add(documents);documents.Open("welcome","Welcome",()=>new RTCardPanel{Dock=DockStyle.Fill,Padding=new Padding(24),Controls={new RTLabel{Text="Single-instance tabbed document workspace",Dock=DockStyle.Top}}});documents.Open("orders","Orders",()=>{var g=new RTGridControl{Dock=DockStyle.Fill};g.SetSource(independent,columns);return g;});
