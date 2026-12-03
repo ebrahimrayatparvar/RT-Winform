@@ -1,4 +1,6 @@
 # RTGroupPanel
+
+![Concept preview](../images/RTGroupPanel.svg)
 Theme-aware native GroupBox. Inherits its public properties and events; theme changes update surface and foreground colors. Custom chrome and complete designer/accessibility verification remain pending.
 
 ```csharp

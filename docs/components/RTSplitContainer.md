@@ -1,4 +1,6 @@
 # RTSplitContainer
+
+![Concept preview](../images/RTSplitContainer.svg)
 Theme-aware native SplitContainer. Inherits its public properties and events; theme changes update surface and foreground colors. Custom chrome and complete designer/accessibility verification remain pending.
 
 ```csharp

@@ -1,4 +1,6 @@
 # RTTabControl
+
+![Concept preview](../images/RTTabControl.svg)
 Theme-aware native TabControl. Inherits its public properties and events; theme changes update surface and foreground colors. Custom chrome and complete designer/accessibility verification remain pending.
 
 ```csharp

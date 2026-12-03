@@ -1,4 +1,6 @@
 # RTFlowLayoutPanel
+
+![Concept preview](../images/RTFlowLayoutPanel.svg)
 Theme-aware native FlowLayoutPanel. Inherits its public properties and events; theme changes update surface and foreground colors. Custom chrome and complete designer/accessibility verification remain pending.
 
 ```csharp
