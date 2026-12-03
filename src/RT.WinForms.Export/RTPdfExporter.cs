@@ -74,7 +74,7 @@ public static class RTPdfExporter
         }
         using var stream=new MemoryStream();
         var encoder=ImageCodecInfo.GetImageEncoders().First(x=>x.FormatID==ImageFormat.Jpeg.Guid);
-        using var ep=new EncoderParameters(1);ep.Param[0]=new EncoderParameter(Encoder.Quality,o.JpegQuality);
+        using var ep=new EncoderParameters(1);ep.Param[0]=new EncoderParameter(System.Drawing.Imaging.Encoder.Quality,o.JpegQuality);
         bitmap.Save(stream,encoder,ep);return stream.ToArray();
     }
     private static int[] CalculateWidths(IReadOnlyList<RTGridColumn> columns,int total)
