@@ -44,9 +44,9 @@ public class RTSpreadsheetControl:UserControl
         if(grid.IsDisposed)return;grid.SuspendLayout();
         try
         {
-            grid.RowCount=rows;
             while(grid.Columns.Count<columns){int i=grid.Columns.Count;grid.Columns.Add(new DataGridViewTextBoxColumn{Name=RTCellAddress.ColumnName(i),HeaderText=RTCellAddress.ColumnName(i),Width=96,SortMode=DataGridViewColumnSortMode.NotSortable});}
             while(grid.Columns.Count>columns)grid.Columns.RemoveAt(grid.Columns.Count-1);
+            grid.RowCount=rows;
         }
         finally{grid.ResumeLayout();}
     }
@@ -188,7 +188,7 @@ public class RTSpreadsheetControl:UserControl
 
     private void RowPostPaint(object? sender,DataGridViewRowPostPaintEventArgs e)
     {
-        var text=(e.RowIndex+1).ToString(CultureInfo.InvariantCulture);TextRenderer.DrawText(e.Graphics,text,grid.Font,e.RowBounds,RTThemeManager.Profile.Palette.MutedText,TextFormatFlags.Right|TextFormatFlags.VerticalCenter);
+        var text=(e.RowIndex+1).ToString(CultureInfo.InvariantCulture);var header=new Rectangle(e.RowBounds.Left,e.RowBounds.Top,Math.Max(1,grid.RowHeadersWidth-4),e.RowBounds.Height);TextRenderer.DrawText(e.Graphics,text,grid.Font,header,RTThemeManager.Profile.Palette.MutedText,TextFormatFlags.Right|TextFormatFlags.VerticalCenter);
     }
     private void ModelChanged(object? s,EventArgs e){if(!IsDisposed)grid.Invalidate();}
     private void CalendarChanged(object? s,EventArgs e){grid.Invalidate();SyncFormulaBar();}
