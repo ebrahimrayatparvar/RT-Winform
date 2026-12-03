@@ -118,8 +118,10 @@ internal static class Program
         commands.Register(new RTCommand("print.preview","Print preview","Document",()=>{using var doc=new RTGridPrintDocument(independent,columns);doc.ShowPreview(form);},Keys.Control|Keys.P));
         commands.Register(new RTCommand("command.palette","Command palette","Navigation",OpenPalette,Keys.Control|Keys.Shift|Keys.P));
         commandBindings.AttachShortcuts(form,commands);
-        var appMenu=new RTMenuStrip{Dock=DockStyle.Top};var fileMenu=new ToolStripMenuItem("Commands");var previewMenu=new ToolStripMenuItem();var paletteMenu=new ToolStripMenuItem();fileMenu.DropDownItems.Add(previewMenu);fileMenu.DropDownItems.Add(paletteMenu);appMenu.Items.Add(fileMenu);commandBindings.Bind(previewMenu,commands,"print.preview");commandBindings.Bind(paletteMenu,commands,"command.palette");
-        var appTools=new RTToolBar{Dock=DockStyle.Top};var previewTool=new ToolStripButton();var paletteTool=new ToolStripButton();appTools.Items.Add(previewTool);appTools.Items.Add(paletteTool);commandBindings.Bind(previewTool,commands,"print.preview");commandBindings.Bind(paletteTool,commands,"command.palette");
+        var commandTree=new[]{RTCommandSurfaceNode.Menu("Commands",RTCommandSurfaceNode.Command("print.preview"),RTCommandSurfaceNode.Separator(),RTCommandSurfaceNode.Command("command.palette"))};
+        var appMenu=new RTMenuStrip{Dock=DockStyle.Top};RTCommandSurfaceBuilder.Build(appMenu,commands,commandBindings,commandTree);
+        var appTools=new RTToolBar{Dock=DockStyle.Top};RTCommandSurfaceBuilder.Build(appTools,commands,commandBindings,new[]{RTCommandSurfaceNode.Command("print.preview"),RTCommandSurfaceNode.Separator(),RTCommandSurfaceNode.Command("command.palette")});
+        var appContext=new RTContextMenu();RTCommandSurfaceBuilder.Build(appContext,commands,commandBindings,commandTree[0].Children!);navigation.ContextMenuStrip=appContext;
         navigation.Controls.Add(appTools);navigation.Controls.Add(appMenu);
         ribbon.AddCommand(ribbonPage,"Preview",()=>commands.Commands.First(x=>x.Id=="print.preview").Execute(),Keys.Control|Keys.P);ribbon.AddCommand(ribbonPage,"Commands",OpenPalette,Keys.Control|Keys.Shift|Keys.P);navigation.Controls.Add(ribbon);
         var side=new RTSideBar{Dock=DockStyle.Left};side.AddItem("Editors",()=>tabs.SelectedIndex=0);side.AddItem("Grid",()=>tabs.SelectedIndex=2);side.AddItem("Charts",()=>tabs.SelectedTab=chartPage);side.SelectedIndex=0;navigation.Controls.Add(side);
