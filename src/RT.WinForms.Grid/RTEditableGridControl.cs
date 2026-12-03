@@ -49,6 +49,9 @@ public class RTEditableGridControl:RTGridControl
         if(input is null||input==DBNull.Value){value=null;return !type.IsValueType||Nullable.GetUnderlyingType(type)!=null;}
         if(target.IsInstanceOfType(input)){value=input;return true;}
         if(target==typeof(DateTime)&&input is string text&&RTCalendar.TryParse(text,out var date)){value=date;return true;}
+        if(target==typeof(TimeOnly)&&input is string timeText&&(TimeOnly.TryParse(timeText,System.Globalization.CultureInfo.CurrentCulture,System.Globalization.DateTimeStyles.None,out var time)||TimeOnly.TryParse(timeText,System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out time))){value=time;return true;}
+        if(target==typeof(Guid)&&Guid.TryParse(Convert.ToString(input),out var guid)){value=guid;return true;}
+        if(target==typeof(Color)&&input is string colorText&&RTColorGridCell.TryParseColor(colorText,out var color)){value=color;return true;}
         if(target.IsEnum&&input is string enumText&&Enum.TryParse(target,enumText,true,out var enumValue)){value=enumValue;return true;}
         return RTGridQuery.TryParseValue(Convert.ToString(input)??"",type,out value);
     }
