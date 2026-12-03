@@ -16,7 +16,7 @@ tree.SetLazyNodesAsync(
     async (node, ct) => await repository.LoadChildren(node.Key, ct));
 ```
 
-`ExpandAllAsync` هم Cancellation دارد و هم سقف تعداد Node برای جلوگیری از بارگذاری نامحدود. خطای Loader از رویداد `NodeLoadFailed` اعلام می‌شود.
+`ExpandAllAsync` هم Cancellation دارد و هم سقف تعداد Node برای جلوگیری از بارگذاری نامحدود. خطای Loader از رویداد `NodeLoadFailed` و از طریق `e.Exception` اعلام می‌شود.
 
 CheckState به فرزندان Cascade می‌شود و وضعیت والد بر اساس فرزندان به Checked/Unchecked/Indeterminate تغییر می‌کند.
 
