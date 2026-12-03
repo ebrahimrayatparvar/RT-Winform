@@ -39,7 +39,7 @@ public class RTGroupPanel:GroupBox
         }
         else
         {
-            if(Dock is DockStyle.None or DockStyle.Top or DockStyle.Bottom&&expandedHeight>0)Height=expandedHeight;
+            if((Dock is DockStyle.None or DockStyle.Top or DockStyle.Bottom)&&expandedHeight>0)Height=expandedHeight;
             foreach(Control child in Controls)if(childVisibility.TryGetValue(child,out bool visible))child.Visible=visible;
             childVisibility.Clear();
         }
