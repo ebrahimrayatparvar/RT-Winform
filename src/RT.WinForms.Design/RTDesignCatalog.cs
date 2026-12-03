@@ -73,7 +73,8 @@ public static class RTDesignCatalog
         [typeof(RTTileView)]=("Navigation","Responsive dashboard tile view",new Size(620,320)),
         [typeof(RTSchedulerControl)]=("Data","Calendar-aware month week and day scheduler",new Size(760,460)),
         [typeof(RTSchedulerNavigator)]=("Navigation","Scheduler navigation toolbar",new Size(560,44)),
-        [typeof(RTGanttControl)]=("Data","Hierarchical gantt timeline",new Size(760,420))
+        [typeof(RTGanttControl)]=("Data","Hierarchical gantt timeline",new Size(760,420)),
+        [typeof(RTSchedulerAgendaView)]=("Data","Upcoming scheduler occurrence agenda",new Size(720,340))
     };
 
     private static readonly Lazy<IReadOnlyList<RTDesignComponent>> components=new(Build);
@@ -114,6 +115,7 @@ public static class RTDesignCatalog
         nameof(RTMultiSelectEdit)=>"docs/components/RTCheckedComboBox.md",
         nameof(RTSearchLookupEdit)=>"docs/components/RTLookupEdit.md",
         nameof(RTSchedulerNavigator)=>"docs/components/RTSchedulerControl.md",
+        nameof(RTSchedulerAgendaView)=>"docs/components/RTSchedulerAgendaView.md",
         _=>"docs/components/"+type.Name+".md"
     };
     private static string SplitName(string name)=>System.Text.RegularExpressions.Regex.Replace(name[2..],"([a-z])([A-Z])","$1 $2");
