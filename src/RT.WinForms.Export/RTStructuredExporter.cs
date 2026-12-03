@@ -65,7 +65,7 @@ public static class RTStructuredExporter
         ArgumentNullException.ThrowIfNull(output);ArgumentNullException.ThrowIfNull(source);ArgumentNullException.ThrowIfNull(columns);options??=new();
         using var w=new StreamWriter(output,new UTF8Encoding(true),4096,true);
         string dir=options.RightToLeft?"rtl":"ltr",align=options.RightToLeft?"right":"left";
-        w.Write("<!doctype html><html dir="");w.Write(dir);w.Write(""><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>");
+        w.Write("<!doctype html><html dir=\"");w.Write(dir);w.Write("\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>");
         w.Write(WebUtility.HtmlEncode(options.Title));w.Write("</title><style>body{font-family:Segoe UI,Tahoma,sans-serif;margin:24px;color:#1e293b}h1{font-size:20px}table{border-collapse:collapse;width:100%;font-size:13px}th{background:#ede9fe;font-weight:600}th,td{border:1px solid #d7dbea;padding:7px 9px;text-align:");
         w.Write(align);w.Write(";vertical-align:middle}tbody tr:nth-child(even){background:#f8fafc}.num{text-align:end;direction:ltr}</style></head><body><h1>");
         w.Write(WebUtility.HtmlEncode(options.Title));w.Write("</h1><table><thead><tr>");
@@ -74,10 +74,10 @@ public static class RTStructuredExporter
         w.Write("</tr></thead><tbody>");
         for(int row=0;row<source.RowCount;row++)
         {
-            w.Write("<tr>");if(options.IncludeRowNumbers){w.Write("<td class="num">");w.Write((row+1).ToString(CultureInfo.InvariantCulture));w.Write("</td>");}
+            w.Write("<tr>");if(options.IncludeRowNumbers){w.Write("<td class=\"num\">");w.Write((row+1).ToString(CultureInfo.InvariantCulture));w.Write("</td>");}
             foreach(var c in columns)
             {
-                object? value=source.GetValue(row,c.Key);bool numeric=IsNumeric(value);w.Write(numeric?"<td class="num">":"<td>");
+                object? value=source.GetValue(row,c.Key);bool numeric=IsNumeric(value);w.Write(numeric?"<td class=\"num\">":"<td>");
                 w.Write(WebUtility.HtmlEncode(Display(value,options.DateMode)));w.Write("</td>");
             }
             w.Write("</tr>");
