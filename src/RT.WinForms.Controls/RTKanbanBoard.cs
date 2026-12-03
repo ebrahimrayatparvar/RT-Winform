@@ -55,6 +55,7 @@ public class RTKanbanBoard:ScrollableControl
         if(columns.Any(c=>string.IsNullOrWhiteSpace(c.Key)||c.WipLimit<0)||columns.Select(c=>c.Key).Distinct(StringComparer.Ordinal).Count()!=columns.Length)throw new ArgumentException("Column keys must be unique and WIP limits nonnegative.");
         var keys=columns.Select(c=>c.Key).ToHashSet(StringComparer.Ordinal);
         if(incoming.Any(i=>string.IsNullOrWhiteSpace(i.Key)||!keys.Contains(i.ColumnKey)||i.Progress is <0 or >100)||incoming.Select(i=>i.Key).Distinct(StringComparer.Ordinal).Count()!=incoming.Length)throw new ArgumentException("Items require unique keys, valid columns and progress 0-100.");
+        foreach(var column in columns.Where(c=>c.WipLimit>0))if(incoming.Count(i=>i.ColumnKey.Equals(column.Key,StringComparison.Ordinal))>column.WipLimit)throw new ArgumentException("Initial items exceed WIP limit for column "+column.Key+".");
         items.Clear();items.AddRange(incoming);selectedKey=null;UpdateScroll();Invalidate();
     }
 
@@ -69,7 +70,7 @@ public class RTKanbanBoard:ScrollableControl
     {
         int sourceIndex=items.FindIndex(x=>x.Key.Equals(key,StringComparison.Ordinal));if(sourceIndex<0)return false;
         var targetColumn=columns.FirstOrDefault(c=>c.Key.Equals(targetColumnKey,StringComparison.Ordinal));if(targetColumn is null)return false;
-        var item=items[sourceIndex];var targetItems=VisibleItems(targetColumnKey).Where(x=>!x.Key.Equals(key,StringComparison.Ordinal)).ToList();
+        var item=items[sourceIndex];var targetItems=items.Where(x=>x.ColumnKey.Equals(targetColumnKey,StringComparison.Ordinal)&&!x.Key.Equals(key,StringComparison.Ordinal)).ToList();
         if(targetColumn.WipLimit>0&&targetItems.Count>=targetColumn.WipLimit&&!item.ColumnKey.Equals(targetColumnKey,StringComparison.Ordinal))return false;
         targetIndex=Math.Clamp(targetIndex,0,targetItems.Count);
         var args=new RTKanbanItemMovingEventArgs(item,targetColumnKey,targetIndex);ItemMoving?.Invoke(this,args);if(args.Cancel)return false;
@@ -110,7 +111,7 @@ public class RTKanbanBoard:ScrollableControl
             RTRenderer.Fill(e.Graphics,columnRect,LogicalToDeviceUnits(t.Radius),p.SurfaceAlt,p.SurfaceAlt);using(var pen=new Pen(t.Border))using(var path=RTRenderer.Rounded(columnRect,LogicalToDeviceUnits(t.Radius)))e.Graphics.DrawPath(pen,path);
             Color accent=column.Accent??t.Accent;using(var ab=new SolidBrush(accent))e.Graphics.FillRectangle(ab,new Rectangle(columnRect.Left,columnRect.Top,4,columnRect.Height));
             string header=column.Caption+"  "+colItems.Length+(column.WipLimit>0?"/"+column.WipLimit:string.Empty);
-            TextRenderer.DrawText(e.Graphics,header,new Font(Font,FontStyle.Bold),new Rectangle(x+12,columnRect.Top+7,cw-24,30),t.Text,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|(RightToLeft==RightToLeft.Yes?TextFormatFlags.RightToLeft|TextFormatFlags.Right:0));
+            using(var headerFont=new Font(Font,FontStyle.Bold))TextRenderer.DrawText(e.Graphics,header,headerFont,new Rectangle(x+12,columnRect.Top+7,cw-24,30),t.Text,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|(RightToLeft==RightToLeft.Yes?TextFormatFlags.RightToLeft|TextFormatFlags.Right:0));
             int y=columnRect.Top+44;
             for(int i=0;i<colItems.Length;i++,y+=ch+gap)PaintCard(e.Graphics,colItems[i],new Rectangle(x+gap,y,cw-gap*2,ch),i);
         }
@@ -122,7 +123,7 @@ public class RTKanbanBoard:ScrollableControl
         var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;bool selected=item.Key.Equals(selectedKey,StringComparison.Ordinal);Color fill=selected?RTRenderer.Blend(t.Accent,t.Surface,.86):t.Surface;
         RTRenderer.Fill(g,r,Math.Max(5,LogicalToDeviceUnits(t.Radius)),fill,fill);using(var path=RTRenderer.Rounded(r,Math.Max(5,LogicalToDeviceUnits(t.Radius))))using(var pen=new Pen(selected?t.Accent:t.Border,selected?2:1))g.DrawPath(pen,path);
         if(item.Accent is Color accent){using var b=new SolidBrush(accent);g.FillRectangle(b,r.Left,r.Top,4,r.Height);}
-        var title=new Rectangle(r.Left+12,r.Top+10,r.Width-24,24);TextRenderer.DrawText(g,item.Title,new Font(Font,FontStyle.Bold),title,t.Text,TextFormatFlags.EndEllipsis|TextFormatFlags.VerticalCenter|(RightToLeft==RightToLeft.Yes?TextFormatFlags.RightToLeft|TextFormatFlags.Right:0));
+        var title=new Rectangle(r.Left+12,r.Top+10,r.Width-24,24);using(var titleFont=new Font(Font,FontStyle.Bold))TextRenderer.DrawText(g,item.Title,titleFont,title,t.Text,TextFormatFlags.EndEllipsis|TextFormatFlags.VerticalCenter|(RightToLeft==RightToLeft.Yes?TextFormatFlags.RightToLeft|TextFormatFlags.Right:0));
         if(!string.IsNullOrWhiteSpace(item.Description)){var desc=new Rectangle(r.Left+12,title.Bottom+3,r.Width-24,Math.Max(20,r.Height-56));TextRenderer.DrawText(g,item.Description,Font,desc,p.MutedText,TextFormatFlags.WordBreak|TextFormatFlags.EndEllipsis|(RightToLeft==RightToLeft.Yes?TextFormatFlags.RightToLeft|TextFormatFlags.Right:0));}
         var progress=new Rectangle(r.Left+12,r.Bottom-12,r.Width-24,4);using(var track=new SolidBrush(t.Border))g.FillRectangle(track,progress);if(item.Progress>0){using var fillBrush=new SolidBrush(item.Accent??t.Accent);g.FillRectangle(fillBrush,new Rectangle(progress.Left,progress.Top,(int)Math.Round(progress.Width*item.Progress/100d),progress.Height));}
         itemBounds[item.Key]=r;
