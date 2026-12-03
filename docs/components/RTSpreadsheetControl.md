@@ -18,6 +18,8 @@ Lightweight spreadsheet module with no Office/Excel runtime dependency.
 - circular-reference and divide-by-zero display errors
 - Ctrl+C / Ctrl+V TSV clipboard
 - Ctrl+D fill down and Ctrl+R fill right with relative-reference translation
+- grouped undo/redo with Ctrl+Z / Ctrl+Y
+- find/replace through `RTSpreadsheetFindPanel`, including optional formula search
 
 ```csharp
 var sheet = new RTSpreadsheetControl();
@@ -44,3 +46,13 @@ book.LoadJson("report.rtwb.json");
 ```
 
 Formulas are currently sheet-local; cross-sheet references are intentionally not interpreted by the formula engine.
+
+
+## Find/replace
+
+```csharp
+var finder = new RTSpreadsheetFindPanel { Dock = DockStyle.Top };
+finder.Attach(sheet);
+```
+
+Paste, Fill Down, Fill Right and multi-cell Delete are recorded as grouped history operations, so one Undo reverses the complete action.
