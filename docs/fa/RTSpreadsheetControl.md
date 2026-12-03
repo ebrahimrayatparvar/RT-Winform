@@ -55,3 +55,10 @@ Conditional Formatting روی Range به فرم A1:D20 اعمال می‌شود 
 Referenceها می‌توانند نسبی یا مطلق/ترکیبی باشند: `A1`، `$A1`، `A$1` و `$A$1`. در Fill فقط بخش نسبی جابه‌جا می‌شود و متن شبیه A1 داخل رشته‌های نقل‌قول‌شده تغییر نمی‌کند.
 
 توابع منطقی IF/AND/OR/NOT، تاریخ TODAY/NOW/DATE/YEAR/MONTH/DAY و متن CONCAT/LEN/LEFT/RIGHT/MID/UPPER/LOWER/TEXT اضافه شده‌اند.
+
+
+## ورود و خروج XLSX
+
+`RTXlsxWorkbookSerializer` فایل `.xlsx` را بدون نیاز به Excel، Office Interop یا کتابخانه ثالث می‌خواند و می‌نویسد.
+
+چند Sheet، مقدارهای عددی/متنی/Boolean، DateTime میلادی و Formula منتقل می‌شوند. فرمت JSON بومی RT همچنان فرمت کامل‌تر برای نگهداری Ruleهای اختصاصی مثل Validation و Conditional Formatting است.
