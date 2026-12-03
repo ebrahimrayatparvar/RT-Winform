@@ -9,4 +9,4 @@ gantt.SetTasks(tasks, dependencies);
 gantt.Scale = RTGanttScale.Week;
 ```
 
-Expand/Collapse، تشخیص Cycle، انتخاب Task، Progress، Dependency، مقیاس Day/Week/Month، Scroll و کنترل کیبوردی پشتیبانی می‌شوند. تاریخ‌های روی Timeline می‌توانند شمسی نمایش داده شوند ولی داده داخلی تغییر نمی‌کند.
+Expand/Collapse، تشخیص Cycle در Parent و Dependency، انتخاب Task، Progress، Dependency، مقیاس Day/Week/Month، Scroll و کنترل کیبوردی پشتیبانی می‌شوند. رویداد `TaskChanging` قابل لغو است و متدهای `UpdateTask`، `ShiftTask`، `ResizeTask` و `SetProgress` ویرایش Task را انجام می‌دهند. Ctrl+Left/Right یک روز Task را جابه‌جا و +/- درصد پیشرفت را ۵ واحد تغییر می‌دهد. تاریخ‌های روی Timeline می‌توانند شمسی نمایش داده شوند ولی داده داخلی تغییر نمی‌کند.
