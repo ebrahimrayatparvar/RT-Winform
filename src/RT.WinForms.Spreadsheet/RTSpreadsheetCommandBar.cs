@@ -13,20 +13,21 @@ public class RTSpreadsheetCommandBar:UserControl
     private readonly RTButton deleteColumn=new(){Width=105,VisualStyle=RTButtonStyle.Outline};
     private readonly RTButton freeze=new(){Width=90,VisualStyle=RTButtonStyle.Outline};
     private readonly RTButton unfreeze=new(){Width=90,VisualStyle=RTButtonStyle.Flat};
+    private readonly RTButton names=new(){Width=105,VisualStyle=RTButtonStyle.Outline};
     private readonly RTLabel address=new(){Width=80,AutoSize=false,TextAlign=ContentAlignment.MiddleCenter,Tone=RTLabelTone.Muted};
     private RTSpreadsheetControl? sheet;
 
     public RTSpreadsheetCommandBar()
     {
         Height=44;var flow=new RTFlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false,Padding=new Padding(4)};
-        flow.Controls.AddRange(new Control[]{undo,redo,insertRow,deleteRow,insertColumn,deleteColumn,freeze,unfreeze,address});Controls.Add(flow);
+        flow.Controls.AddRange(new Control[]{undo,redo,insertRow,deleteRow,insertColumn,deleteColumn,freeze,unfreeze,names,address});Controls.Add(flow);
         undo.Click+=(_,_)=>sheet?.Model.Undo();redo.Click+=(_,_)=>sheet?.Model.Redo();
         insertRow.Click+=(_,_)=>{if(sheet?.CurrentAddress is RTCellAddress a)sheet.InsertRows(a.Row);};
         deleteRow.Click+=(_,_)=>{if(sheet?.CurrentAddress is RTCellAddress a&&sheet.SheetRows>1)sheet.DeleteRows(a.Row);};
         insertColumn.Click+=(_,_)=>{if(sheet?.CurrentAddress is RTCellAddress a)sheet.InsertColumns(a.Column);};
         deleteColumn.Click+=(_,_)=>{if(sheet?.CurrentAddress is RTCellAddress a&&sheet.SheetColumns>1)sheet.DeleteColumns(a.Column);};
         freeze.Click+=(_,_)=>{if(sheet?.CurrentAddress is RTCellAddress a)sheet.FreezePanes(a.Row,a.Column);};
-        unfreeze.Click+=(_,_)=>sheet?.UnfreezePanes();
+        unfreeze.Click+=(_,_)=>sheet?.UnfreezePanes();names.Click+=(_,_)=>{if(sheet is not null)RTSpreadsheetNameManager.Show(this,sheet);};
         RTSettings.Changed+=SettingsChanged;UpdateText();UpdateState();
     }
 
@@ -43,12 +44,12 @@ public class RTSpreadsheetCommandBar:UserControl
         undo.Text=RTLocalization.Text("Spreadsheet.Undo","Undo");redo.Text=RTLocalization.Text("Spreadsheet.Redo","Redo");
         insertRow.Text=RTLocalization.Text("Spreadsheet.InsertRow","Insert row");deleteRow.Text=RTLocalization.Text("Spreadsheet.DeleteRow","Delete row");
         insertColumn.Text=RTLocalization.Text("Spreadsheet.InsertColumn","Insert column");deleteColumn.Text=RTLocalization.Text("Spreadsheet.DeleteColumn","Delete column");
-        freeze.Text=RTLocalization.Text("Spreadsheet.Freeze","Freeze");unfreeze.Text=RTLocalization.Text("Spreadsheet.Unfreeze","Unfreeze");
+        freeze.Text=RTLocalization.Text("Spreadsheet.Freeze","Freeze");unfreeze.Text=RTLocalization.Text("Spreadsheet.Unfreeze","Unfreeze");names.Text=RTLocalization.Text("Spreadsheet.NameManager","Name manager");
     }
     private void UpdateState()
     {
         bool attached=sheet is not null;undo.Enabled=attached&&sheet!.Model.CanUndo;redo.Enabled=attached&&sheet!.Model.CanRedo;
-        insertRow.Enabled=deleteRow.Enabled=insertColumn.Enabled=deleteColumn.Enabled=freeze.Enabled=unfreeze.Enabled=attached;
+        insertRow.Enabled=deleteRow.Enabled=insertColumn.Enabled=deleteColumn.Enabled=freeze.Enabled=unfreeze.Enabled=names.Enabled=attached;
         address.Text=sheet?.CurrentAddress?.ToString()??"";
     }
     protected override void Dispose(bool disposing){if(disposing){Detach();RTSettings.Changed-=SettingsChanged;}base.Dispose(disposing);}
