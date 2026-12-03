@@ -307,14 +307,14 @@ public sealed class RTSpreadsheetModel
         }).OrderBy(x=>x.Row).ThenBy(x=>x.Column).ToArray();
     }
 
-    public int ReplaceAll(string find,string replace,bool formulas=false,StringComparison comparison=StringComparison.CurrentCultureIgnoreCase)
+    public int ReplaceAll(string find,string replace,bool searchFormulas=false,StringComparison comparison=StringComparison.CurrentCultureIgnoreCase)
     {
         if(string.IsNullOrEmpty(find))return 0;int count=0;using(BeginBatch())
         {
             foreach(var address in values.Keys.Concat(formulas.Keys).Distinct().ToArray())
             {
-                if(formulas&&GetFormula(address) is string formula&&formula.Contains(find,comparison)){SetFormula(address,Replace(formula,find,replace,comparison));count++;}
-                else if(!formulas&&GetRawValue(address) is string value&&value.Contains(find,comparison)){SetValue(address,Replace(value,find,replace,comparison));count++;}
+                if(searchFormulas&&GetFormula(address) is string formula&&formula.Contains(find,comparison)){SetFormula(address,Replace(formula,find,replace,comparison));count++;}
+                else if(!searchFormulas&&GetRawValue(address) is string value&&value.Contains(find,comparison)){SetValue(address,Replace(value,find,replace,comparison));count++;}
             }
         }
         return count;
