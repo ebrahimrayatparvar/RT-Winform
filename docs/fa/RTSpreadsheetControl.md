@@ -29,3 +29,10 @@ Ctrl+Z و Ctrl+Y برای Undo/Redo هستند. Paste، Fill و Delete چندس�
 `RTSpreadsheetCellStyle` از رنگ متن/پس‌زمینه، Bold، Italic، Underline، Alignment، Wrap و NumberFormat پشتیبانی می‌کند. تغییر Style داخل Undo/Redo قرار می‌گیرد و همراه JSON Workbook ذخیره می‌شود.
 
 `RTSpreadsheetFormatBar` نوار آماده اعمال این تنظیمات روی Selection است.
+
+
+## اعتبارسنجی داده
+
+`RTSpreadsheetValidation` از عدد صحیح، اعشاری، تاریخ، زمان، طول متن و لیست مقادیر مجاز پشتیبانی می‌کند. Min/Max، AllowBlank و پیام خطا قابل تنظیم هستند و همراه JSON Workbook ذخیره می‌شوند.
+
+`RTSpreadsheetValidationEdit` و Dialog آماده آن از طریق FormatBar در دسترس هستند. برای Validation نوع List هنگام ویرایش AutoComplete فعال می‌شود.
