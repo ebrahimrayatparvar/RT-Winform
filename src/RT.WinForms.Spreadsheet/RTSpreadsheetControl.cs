@@ -19,6 +19,9 @@ public class RTSpreadsheetControl:UserControl
     private readonly List<RTSpreadsheetConditionalRule> conditionalRules=new();
     private readonly List<RTCellRange> mergedRanges=new();
     private RTSpreadsheetProtectionState protection=new();
+    private readonly HashSet<int> filterHiddenRows=new();
+    private RTCellRange? activeFilterRange;
+    private RTSpreadsheetFilter[] activeFilters=Array.Empty<RTSpreadsheetFilter>();
 
     [DefaultValue(500)]public int SheetRows{get=>rows;set{if(value<1||value>1_048_576)throw new ArgumentOutOfRangeException(nameof(value));rows=value;ApplyDimensions();}}
     [DefaultValue(26)]public int SheetColumns{get=>columns;set{if(value<1||value>16_384)throw new ArgumentOutOfRangeException(nameof(value));columns=value;ApplyDimensions();}}
@@ -38,6 +41,8 @@ public class RTSpreadsheetControl:UserControl
     [Browsable(false)]public IReadOnlyList<RTCellRange> MergedRanges=>mergedRanges;
     [Browsable(false)]public RTSpreadsheetProtectionState Protection=>protection;
     [Browsable(false)]public bool IsProtected=>protection.Enabled;
+    [Browsable(false)]public IReadOnlyList<RTSpreadsheetFilter> ActiveFilters=>activeFilters;
+    [Browsable(false)]public RTCellRange? ActiveFilterRange=>activeFilterRange;
     public event EventHandler? ProtectionChanged;
 
     public event EventHandler? SelectionChanged;
@@ -127,13 +132,46 @@ public class RTSpreadsheetControl:UserControl
     {
         ArgumentNullException.ThrowIfNull(update);EnsureFormatAllowed();using(model.BeginBatch())foreach(DataGridViewCell cell in grid.SelectedCells){var address=new RTCellAddress(cell.RowIndex,cell.ColumnIndex);model.SetStyle(address,update(model.GetStyle(address)??new RTSpreadsheetCellStyle()));}grid.Invalidate();
     }
+    public void SortSelection(bool descending=false,bool hasHeader=true,int? keyColumn=null)
+    {
+        if(SelectedRange is not RTCellRange range)throw new InvalidOperationException("Select a range to sort.");
+        SortRange(range,keyColumn??CurrentAddress?.Column??range.FirstColumn,descending,hasHeader);
+    }
+    public void SortRange(RTCellRange range,int keyColumn,bool descending=false,bool hasHeader=true)
+    {
+        if(mergedRanges.Any(m=>RangesOverlap(m,range)))throw new InvalidOperationException("Unmerge cells that overlap the sort range before sorting.");
+        model.SortRows(range,keyColumn,descending,hasHeader);grid.Invalidate();CellChanged?.Invoke(this,EventArgs.Empty);
+    }
+    public void ApplyFilters(RTCellRange range,IEnumerable<RTSpreadsheetFilter> filters,bool hasHeader=true)
+    {
+        ValidateRange(range);ClearFilters();activeFilterRange=range;activeFilters=filters?.ToArray()??throw new ArgumentNullException(nameof(filters));
+        foreach(var filter in activeFilters)if(filter.Column<range.FirstColumn||filter.Column>range.LastColumn)throw new ArgumentOutOfRangeException(nameof(filters),"Filter column is outside the range.");
+        int first=range.FirstRow+(hasHeader?1:0);
+        for(int row=first;row<=range.LastRow;row++)
+        {
+            bool visible=activeFilters.All(filter=>filter.Matches(model.GetValue(new(row,filter.Column))));
+            if(!visible&&grid.Rows[row].Visible){grid.Rows[row].Visible=false;filterHiddenRows.Add(row);}
+        }
+        EnsureCurrentCellVisible();grid.Invalidate();
+    }
+    public void ClearFilters()
+    {
+        foreach(int row in filterHiddenRows)if(row>=0&&row<grid.RowCount)grid.Rows[row].Visible=true;
+        filterHiddenRows.Clear();activeFilters=Array.Empty<RTSpreadsheetFilter>();activeFilterRange=null;EnsureCurrentCellVisible();grid.Invalidate();
+    }
+    private void EnsureCurrentCellVisible()
+    {
+        if(grid.CurrentCell is null||grid.CurrentCell.RowIndex<0||grid.Rows[grid.CurrentCell.RowIndex].Visible)return;
+        for(int row=0;row<grid.RowCount;row++)if(grid.Rows[row].Visible){grid.CurrentCell=grid[Math.Min(grid.CurrentCell.ColumnIndex,grid.Columns.Count-1),row];return;}
+    }
+
     public void InsertRows(int index,int count=1)
     {
-        EnsureStructureAllowed();if(index<0||index>rows||count<1||rows+count>1_048_576)throw new ArgumentOutOfRangeException();model.InsertRows(index,count);RemapVisualRangesRows(index,count,false);rows+=count;ApplyDimensions();grid.Invalidate();
+        EnsureStructureAllowed();if(index<0||index>rows||count<1||rows+count>1_048_576)throw new ArgumentOutOfRangeException();model.InsertRows(index,count);RemapFilterRows(index,count,false);RemapVisualRangesRows(index,count,false);rows+=count;ApplyDimensions();grid.Invalidate();
     }
     public void DeleteRows(int index,int count=1)
     {
-        EnsureStructureAllowed();if(index<0||count<1||index+count>rows||rows-count<1)throw new ArgumentOutOfRangeException();model.DeleteRows(index,count);RemapVisualRangesRows(index,count,true);rows-=count;ApplyDimensions();grid.Invalidate();
+        EnsureStructureAllowed();if(index<0||count<1||index+count>rows||rows-count<1)throw new ArgumentOutOfRangeException();model.DeleteRows(index,count);RemapFilterRows(index,count,true);RemapVisualRangesRows(index,count,true);rows-=count;ApplyDimensions();grid.Invalidate();
     }
     public void InsertColumns(int index,int count=1)
     {
@@ -143,6 +181,18 @@ public class RTSpreadsheetControl:UserControl
     {
         EnsureStructureAllowed();if(index<0||count<1||index+count>columns||columns-count<1)throw new ArgumentOutOfRangeException();model.DeleteColumns(index,count);RemapVisualRangesColumns(index,count,true);columns-=count;ApplyDimensions();RefreshColumnHeaders();grid.Invalidate();
     }
+    private void RemapFilterRows(int index,int count,bool deleting)
+    {
+        var next=new HashSet<int>();int end=index+count;
+        foreach(int row in filterHiddenRows)
+        {
+            if(!deleting)next.Add(row>=index?row+count:row);
+            else if(row<index)next.Add(row);else if(row>=end)next.Add(row-count);
+        }
+        filterHiddenRows.Clear();foreach(int row in next)filterHiddenRows.Add(row);
+        if(activeFilterRange is RTCellRange range&&TryShiftRange(range,index,count,deleting,true,out var shifted))activeFilterRange=shifted;else if(deleting)activeFilterRange=null;
+    }
+
     private void RemapVisualRangesRows(int index,int count,bool deleting)
     {
         for(int i=mergedRanges.Count-1;i>=0;i--){if(!TryShiftRange(mergedRanges[i],index,count,deleting,true,out var next))mergedRanges.RemoveAt(i);else mergedRanges[i]=next;}
