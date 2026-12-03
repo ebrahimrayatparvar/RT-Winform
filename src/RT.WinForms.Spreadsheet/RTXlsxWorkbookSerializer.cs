@@ -434,7 +434,7 @@ public static class RTXlsxWorkbookSerializer
         if(kind==RTSpreadsheetValidationKind.List)
         {
             string content=(f1??"").Trim();if(content.Length>=2&&content[0]=='"'&&content[^1]=='"')content=content[1..^1];
-            var list=content.Length==0?Array.Empty<string>():content.Replace("""",""",StringComparison.Ordinal).Split(',').Select(x=>x.Trim()).ToArray();
+            var list=content.Length==0?Array.Empty<string>():content.Replace("\"\"","\"",StringComparison.Ordinal).Split(',').Select(x=>x.Trim()).ToArray();
             rule=new(kind,AllowedValues:list,AllowBlank:allowBlank,ErrorMessage:error);return true;
         }
         decimal? min=null,max=null;DateTime? minDate=null,maxDate=null;
