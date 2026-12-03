@@ -178,12 +178,12 @@ public static class RTPreviewFactory
     {
         switch(control)
         {
-            case RTButton b:b.Text="RT Button";b.BadgeText="3";break;
             case RTDropDownButton d:d.Text="Options";break;
+            case RTButton b:b.Text="RT Button";b.BadgeText="3";break;
             case RTRoundedTextEdit e:e.PlaceholderText="Type here…";e.Text="Sample text";break;
-            case RTButtonEdit be:be.Text="Editable value";break;
             case RTFilePathEdit fp:fp.Text=@"C:\Reports\sales.xlsx";break;
             case RTFolderPathEdit folder:folder.Text=@"C:\Reports";break;
+            case RTButtonEdit be:be.Text="Editable value";break;
             case RTSearchBox s:s.Query="customer";break;
             case RTNumericEdit n:n.Minimum=0;n.Maximum=10000;n.DecimalPlaces=2;n.Value=1250.50m;break;
             case RTImageComboBox imageCombo:imageCombo.SetItems(new[]{new RTImageComboItem(1,"Critical",Accent:Color.IndianRed),new RTImageComboItem(2,"Normal",Accent:Color.SeaGreen),new RTImageComboItem(3,"Information",Accent:Color.RoyalBlue)});imageCombo.Value=2;break;
@@ -231,12 +231,12 @@ public static class RTPreviewFactory
             case RTXYChartControl xy:
                 xy.Title="Telemetry";xy.XAxisTitle="Time";xy.YAxisTitle="Value";
                 xy.SetSeries(new[]{new RTXYSeries("Sensor",Enumerable.Range(0,20).Select(i=>new RTXYPoint(i,Math.Sin(i/3d)*10+20)).ToArray())});break;
-            case RTGridControl grid:
-                var source=new PreviewGridSource();grid.SetSource(source,new[]{new RTGridColumn("Name","Name",typeof(string),180),new RTGridColumn("Status","Status",typeof(string),120),new RTGridColumn("Total","Total",typeof(decimal),120){Alignment=DataGridViewContentAlignment.MiddleRight}});break;
             case RTTreeList tree:
                 tree.SetNodes(new[]{new RTTreeNode("root",null,new Dictionary<string,object?>{{"Name","Company"}}),new RTTreeNode("dev","root",new Dictionary<string,object?>{{"Name","Development"}}),new RTTreeNode("web","dev",new Dictionary<string,object?>{{"Name","Web"}}),new RTTreeNode("ops","root",new Dictionary<string,object?>{{"Name","Operations"}})},new[]{new RTGridColumn("Name","Department",typeof(string),260)},"Name");tree.ExpandAll();break;
             case RTPivotGrid pivot:
                 var rows=new[]{("North","A",120m),("North","B",80m),("South","A",160m),("South","B",95m)};pivot.Bind(rows,x=>x.Item1,x=>x.Item2,x=>x.Item3);break;
+            case RTGridControl grid:
+                var source=new PreviewGridSource();grid.SetSource(source,new[]{new RTGridColumn("Name","Name",typeof(string),180),new RTGridColumn("Status","Status",typeof(string),120),new RTGridColumn("Total","Total",typeof(decimal),120){Alignment=DataGridViewContentAlignment.MiddleRight}});break;
             case RTRibbonControl ribbon:
                 var page=ribbon.AddPage("Home");var group=ribbon.AddGroup(page,"Actions");ribbon.AddCommand(group,"Save",()=>{});ribbon.AddCommand(group,"Refresh",()=>{});break;
             case RTSideBar side:
