@@ -16,6 +16,8 @@ public class RTPivotWorkspace<T>:UserControl
     [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]public RTPivotDesigner<T> Designer=>designer;
     [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]public RTPivotGrid Pivot=>designer.Pivot;
     [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]public RTGridControl DrillDownGrid=>detail;
+    [Browsable(false)]public IReadOnlyList<RTFilter> Filters=>designer.Filters;
+    [Browsable(false)]public int FilteredRowCount=>designer.FilteredRowCount;
     [DefaultValue(true)]public bool ShowDrillDownPanel{get=>showDrillDown;set{showDrillDown=value;split.Panel2Collapsed=!value;if(value&&detail.Source is null)split.Panel2Collapsed=true;}}
     [DefaultValue(180)]public int DrillDownHeight{get;set;}=180;
     public event EventHandler<RTPivotDrillDownEventArgs>? DrillDownOpened;
@@ -34,6 +36,8 @@ public class RTPivotWorkspace<T>:UserControl
         designer.Bind(rows,pivotFields);split.Panel2Collapsed=true;
     }
     public void SetCalculatedValues(IEnumerable<RTPivotCalculatedValue>? values)=>designer.SetCalculatedValues(values);
+    public void SetFilters(IEnumerable<RTFilter>? filters)=>designer.SetFilters(filters);
+    public void ClearFilters()=>designer.ClearFilters();
     public string CaptureLayout()=>designer.CaptureLayout();
     public void RestoreLayout(string json)=>designer.RestoreLayout(json);
 
