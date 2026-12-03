@@ -155,3 +155,21 @@ Protection passwords are salted and PBKDF2-hashed in native JSON. **Sheet protec
 `ApplyFilters` accepts multiple `RTSpreadsheetFilter` conditions without mutating source values. `RTSpreadsheetFilterDialog` provides a ready-made filter editor.
 
 `CaptureViewState` / `RestoreViewState` preserve frozen panes, column widths/visibility, manually hidden rows and active filter definitions. Native RT workbook JSON stores this view state.
+
+
+## Notes and hyperlinks
+
+Cells can carry independent note and hyperlink metadata.
+
+```csharp
+sheet.SetCellNote(1, 0, "Review this item before approval.");
+sheet.SetCellHyperlink(1, 0, "https://example.com/item/42");
+
+sheet.HyperlinkActivated += (_, e) => {
+    // The host decides whether/how to navigate.
+};
+```
+
+Notes display a corner indicator and tooltip. Hyperlinks use accent/underline presentation and raise `HyperlinkActivated` on double-click. RT WinForms intentionally does not launch arbitrary URLs automatically.
+
+`RTSpreadsheetCellInfoDialog` edits both fields and native RT workbook JSON persists them.
