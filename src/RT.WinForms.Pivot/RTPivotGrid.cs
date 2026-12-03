@@ -117,12 +117,13 @@ public class RTPivotGrid : RTGridControl
         if(MaxColumns<1)throw new ArgumentOutOfRangeException(nameof(MaxColumns));
         var materialized=rows.ToArray();
         var data=new Source{ShowTotals=ShowGrandTotals};var rowKeys=new HashSet<string>(StringComparer.Ordinal);var colKeys=new HashSet<string>(StringComparer.Ordinal);
+        var baseColumns=new Dictionary<string,string>(StringComparer.Ordinal);
         foreach(var item in materialized)
         {
             string r=rowKey(item),baseColumn=columnKey(item);ArgumentNullException.ThrowIfNull(r);ArgumentNullException.ThrowIfNull(baseColumn);rowKeys.Add(r);
             foreach(var value in values)
             {
-                string column=baseColumn+" · "+value.Caption;colKeys.Add(column);data.Aggregates[column]=value.Aggregate;
+                string column=baseColumn+" · "+value.Caption;colKeys.Add(column);baseColumns[column]=baseColumn;data.Aggregates[column]=value.Aggregate;
                 if(colKeys.Count>MaxColumns)throw new InvalidOperationException("Pivot column limit exceeded.");
                 if(!data.Cells.TryGetValue((r,column),out var cell))data.Cells.Add((r,column),cell=new Cell());cell.Add(value.Selector(item));
             }
@@ -132,7 +133,7 @@ public class RTPivotGrid : RTGridControl
         columns.AddRange(data.Cols.Select((column,i)=>new RTGridColumn("c"+i.ToString(System.Globalization.CultureInfo.InvariantCulture),column,data.Aggregates[column]==RTPivotAggregate.Count?typeof(int):typeof(decimal))));
         SetSource(data,columns);
         var map=new Dictionary<string,string>(StringComparer.Ordinal);
-        for(int i=0;i<data.Cols.Length;i++)map["c"+i.ToString(System.Globalization.CultureInfo.InvariantCulture)]=data.Cols[i].Split(" · ",2,StringSplitOptions.None)[0];
+        for(int i=0;i<data.Cols.Length;i++)map["c"+i.ToString(System.Globalization.CultureInfo.InvariantCulture)]=baseColumns[data.Cols[i]];
         ConfigureDrillDown(materialized,rowKey,columnKey,data.Rows,map);
         if(ShowGrandTotals&&RowCount>0)Rows[RowCount-1].DefaultCellStyle.Font=new Font(Font,FontStyle.Bold);
     }
