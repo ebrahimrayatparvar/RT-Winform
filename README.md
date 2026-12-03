@@ -31,6 +31,7 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTMessageBox](docs/components/RTMessageBox.md) · [Persian](docs/fa/RTMessageBox.md)
 
 - [RTGridControl](docs/components/RTGridControl.md) · [Persian](docs/fa/RTGridControl.md)
+- [RTGridColumnManager](docs/components/RTGridColumnManager.md) · [Persian](docs/fa/RTGridColumnManager.md)
 
 - [RTTreeList](docs/components/RTTreeList.md) · [Persian](docs/fa/RTTreeList.md)
 - [RTPivotGrid](docs/components/RTPivotGrid.md) · [Persian](docs/fa/RTPivotGrid.md)
