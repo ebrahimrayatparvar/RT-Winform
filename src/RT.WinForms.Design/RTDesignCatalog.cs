@@ -4,6 +4,7 @@ using RT.WinForms.Controls;
 using RT.WinForms.Grid;
 using RT.WinForms.Navigation;
 using RT.WinForms.Pivot;
+using RT.WinForms.Scheduler;
 using RT.WinForms.TreeList;
 namespace RT.WinForms.Design;
 
@@ -69,7 +70,9 @@ public static class RTDesignCatalog
         [typeof(RTSideBar)]=("Navigation","Side navigation",new Size(220,340)),
         [typeof(RTBreadcrumb)]=("Navigation","Breadcrumb",new Size(520,40)),
         [typeof(RTNavigationPane)]=("Navigation","Collapsible application navigation pane",new Size(620,360)),
-        [typeof(RTTileView)]=("Navigation","Responsive dashboard tile view",new Size(620,320))
+        [typeof(RTTileView)]=("Navigation","Responsive dashboard tile view",new Size(620,320)),
+        [typeof(RTSchedulerControl)]=("Data","Calendar-aware month week and day scheduler",new Size(760,460)),
+        [typeof(RTSchedulerNavigator)]=("Navigation","Scheduler navigation toolbar",new Size(560,44))
     };
 
     private static readonly Lazy<IReadOnlyList<RTDesignComponent>> components=new(Build);
@@ -79,7 +82,7 @@ public static class RTDesignCatalog
     {
         var assemblies=new[]{
             typeof(RTButton).Assembly,typeof(RTGridControl).Assembly,typeof(RTTreeList).Assembly,
-            typeof(RTPivotGrid).Assembly,typeof(RTChartControl).Assembly,typeof(RTRibbonControl).Assembly
+            typeof(RTPivotGrid).Assembly,typeof(RTChartControl).Assembly,typeof(RTRibbonControl).Assembly,typeof(RTSchedulerControl).Assembly
         }.Distinct().ToArray();
         var result=new List<RTDesignComponent>();
         foreach(var type in assemblies.SelectMany(SafeTypes).Where(IsCatalogControl).Distinct())
@@ -167,6 +170,9 @@ public static class RTPreviewFactory
             case RTThemePicker picker:picker.ApplyImmediately=false;break;
             case RTTileView tiles:tiles.SetItems(new[]{new RTTileItem("orders","Orders","1,240 open"),new RTTileItem("customers","Customers","Active accounts"),new RTTileItem("reports","Reports","Sales and inventory")});break;
             case RTNavigationPane pane:pane.AddPage("home","Home",new RTLabel{Text="Navigation content",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter});pane.AddPage("data","Data",new RTLabel{Text="Data content",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter});break;
+            case RTSchedulerControl scheduler:
+                scheduler.SetAppointments(new[]{new RTSchedulerAppointment("Planning",DateTime.Today.AddHours(9),DateTime.Today.AddHours(10),Color.RoyalBlue),new RTSchedulerAppointment("Review",DateTime.Today.AddDays(1).AddHours(13),DateTime.Today.AddDays(1).AddHours(14).AddMinutes(30),Color.MediumPurple)});
+                break;
             case RTStepProgress s:s.SetSteps(new[]{new RTStepItem("Account"),new RTStepItem("Address"),new RTStepItem("Review"),new RTStepItem("Done")});s.CurrentStep=2;break;
             case RTAvatar av:av.Initials="ER";av.Status=RTAvatarStatus.Online;break;
             case RTChip chip:chip.Text="Active";chip.Checkable=true;chip.Checked=true;chip.ShowCloseButton=true;break;
