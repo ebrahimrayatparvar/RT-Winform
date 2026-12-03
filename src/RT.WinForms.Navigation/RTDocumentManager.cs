@@ -55,11 +55,11 @@ public class RTDocumentManager:UserControl
         if(!ShowCloseButtons||e.Button!=MouseButtons.Middle)return;
         for(int i=0;i<tabs.TabPages.Count;i++)if(tabs.GetTabRect(i).Contains(e.Location)&&tabs.TabPages[i].Tag is string key){Close(key);break;}
     }
-    protected override bool ProcessCmdKey(ref Message msg,Keys keyData)
+    protected override bool ProcessCmdKey(ref Message msg,System.Windows.Forms.Keys keyData)
     {
-        if(keyData==(Keys.Control|Keys.W)&&ActiveKey is string key){Close(key);return true;}
-        if(keyData==(Keys.Control|Keys.Tab)&&tabs.TabCount>1){tabs.SelectedIndex=(tabs.SelectedIndex+1)%tabs.TabCount;return true;}
-        if(keyData==(Keys.Control|Keys.Shift|Keys.Tab)&&tabs.TabCount>1){tabs.SelectedIndex=(tabs.SelectedIndex-1+tabs.TabCount)%tabs.TabCount;return true;}
+        if(keyData==(System.Windows.Forms.Keys.Control|System.Windows.Forms.Keys.W)&&ActiveKey is string key){Close(key);return true;}
+        if(keyData==(System.Windows.Forms.Keys.Control|System.Windows.Forms.Keys.Tab)&&tabs.TabCount>1){tabs.SelectedIndex=(tabs.SelectedIndex+1)%tabs.TabCount;return true;}
+        if(keyData==(System.Windows.Forms.Keys.Control|System.Windows.Forms.Keys.Shift|System.Windows.Forms.Keys.Tab)&&tabs.TabCount>1){tabs.SelectedIndex=(tabs.SelectedIndex-1+tabs.TabCount)%tabs.TabCount;return true;}
         return base.ProcessCmdKey(ref msg,keyData);
     }
 }
