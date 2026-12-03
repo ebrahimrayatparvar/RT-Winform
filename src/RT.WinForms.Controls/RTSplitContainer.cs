@@ -19,7 +19,7 @@ public class RTSplitContainer:SplitContainer
     public RTSplitContainer()
     {
         SplitterWidth=6;Panel1MinSize=20;Panel2MinSize=20;Paint+=PaintSplitter;
-        DoubleClick+=(_,_)=>{if(DoubleClickToCollapse)ToggleCollapsed();};
+        DoubleClick+=(_,_)=>{if(DoubleClickToCollapse&&SplitterRectangle.Contains(PointToClient(MousePosition)))ToggleCollapsed();};
         ApplyTheme();RTThemeManager.Changed+=ThemeChanged;
     }
 
