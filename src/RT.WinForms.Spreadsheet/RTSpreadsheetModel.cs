@@ -365,7 +365,44 @@ public sealed class RTSpreadsheetModel
                 "COUNT"=>nums.Length,
                 "ROUND"=>values.Count<2?throw new FormatException("ROUND requires value and digits."):Math.Round(Number(values[0]),(int)Number(values[1])),
                 "ABS"=>values.Count!=1?throw new FormatException("ABS requires one value."):Math.Abs(Number(values[0])),
+                "CONCAT"=>string.Concat(values.Select(v=>Convert.ToString(v,CultureInfo.CurrentCulture))),
+                "LEN"=>values.Count!=1?throw new FormatException("LEN requires one value."):(Convert.ToString(values[0],CultureInfo.CurrentCulture)??"").Length,
+                "LEFT"=>TextPart(values,true),
+                "RIGHT"=>TextPart(values,false),
+                "MID"=>Mid(values),
+                "UPPER"=>values.Count!=1?throw new FormatException("UPPER requires one value."):(Convert.ToString(values[0],CultureInfo.CurrentCulture)??"").ToUpper(CultureInfo.CurrentCulture),
+                "LOWER"=>values.Count!=1?throw new FormatException("LOWER requires one value."):(Convert.ToString(values[0],CultureInfo.CurrentCulture)??"").ToLower(CultureInfo.CurrentCulture),
+                "DATE"=>Date(values),
+                "YEAR"=>DatePart(values,0),
+                "MONTH"=>DatePart(values,1),
+                "DAY"=>DatePart(values,2),
+                "TEXT"=>TextFormat(values),
                 _=>throw new FormatException("Unknown function: "+name)};
+        }
+        private static string TextPart(IReadOnlyList<object?> values,bool left)
+        {
+            if(values.Count is <1 or >2)throw new FormatException((left?"LEFT":"RIGHT")+" requires text and optional length.");
+            string s=Convert.ToString(values[0],CultureInfo.CurrentCulture)??"";int count=values.Count==2?Math.Max(0,(int)Number(values[1])):1;count=Math.Min(count,s.Length);
+            return left?s[..count]:s[(s.Length-count)..];
+        }
+        private static string Mid(IReadOnlyList<object?> values)
+        {
+            if(values.Count!=3)throw new FormatException("MID requires text, start and length.");string s=Convert.ToString(values[0],CultureInfo.CurrentCulture)??"";
+            int start=Math.Max(1,(int)Number(values[1]))-1,count=Math.Max(0,(int)Number(values[2]));if(start>=s.Length)return "";return s.Substring(start,Math.Min(count,s.Length-start));
+        }
+        private static DateTime Date(IReadOnlyList<object?> values)
+        {
+            if(values.Count!=3)throw new FormatException("DATE requires year, month and day.");return new DateTime((int)Number(values[0]),(int)Number(values[1]),(int)Number(values[2]));
+        }
+        private static int DatePart(IReadOnlyList<object?> values,int part)
+        {
+            if(values.Count!=1)throw new FormatException("Date part requires one value.");DateTime d=values[0] switch{DateTime x=>x,DateOnly x=>x.ToDateTime(TimeOnly.MinValue),string s when RTCalendar.TryParse(s,out var parsed)=>parsed,_=>throw new FormatException("Expected date.")};
+            return part==0?d.Year:part==1?d.Month:d.Day;
+        }
+        private static string TextFormat(IReadOnlyList<object?> values)
+        {
+            if(values.Count!=2)throw new FormatException("TEXT requires value and format.");string format=Convert.ToString(values[1],CultureInfo.CurrentCulture)??"";
+            return values[0] is IFormattable formattable?formattable.ToString(format,CultureInfo.CurrentCulture)??"":Convert.ToString(values[0],CultureInfo.CurrentCulture)??"";
         }
         private decimal Numeric(){int start=pos;while(pos<text.Length&&(char.IsDigit(text[pos])||text[pos]=='.'))pos++;string s=text[start..pos];return decimal.Parse(s,NumberStyles.Number,CultureInfo.InvariantCulture);}
         private string String(){Expect('"');var b=new System.Text.StringBuilder();while(pos<text.Length){char ch=text[pos++];if(ch=='"'){if(pos<text.Length&&text[pos]=='"'){pos++;b.Append('"');continue;}return b.ToString();}b.Append(ch);}throw new FormatException("Unterminated string.");}
