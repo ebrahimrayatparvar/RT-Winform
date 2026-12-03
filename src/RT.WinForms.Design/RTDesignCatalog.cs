@@ -85,6 +85,7 @@ public static class RTDesignCatalog
         [typeof(RTSpreadsheetValidationEdit)]=("Data","Spreadsheet data validation editor",new Size(620,420)),
         [typeof(RTSpreadsheetConditionalFormatEdit)]=("Data","Spreadsheet conditional format editor",new Size(620,420)),
         [typeof(RTSpreadsheetCommandBar)]=("Data","Spreadsheet structural command toolbar",new Size(860,44)),
+        [typeof(RTWorkbookCommandBar)]=("Data","Workbook sheet and file command toolbar",new Size(900,44)),
         [typeof(RTGanttControl)]=("Data","Hierarchical gantt timeline",new Size(760,420)),
         [typeof(RTSchedulerAgendaView)]=("Data","Upcoming scheduler occurrence agenda",new Size(720,340))
     };
