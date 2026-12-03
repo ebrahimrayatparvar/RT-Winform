@@ -57,7 +57,7 @@ public class RTWorkbookControl:UserControl
     public void SaveJson(string path)
     {
         var dto=new WorkbookDto(sheets.Select(s=>new SheetDto(s.Name,s.Spreadsheet.SheetRows,s.Spreadsheet.SheetColumns,
-            s.Spreadsheet.Model.UsedCells().Select(c=>CellDto.From(c.Address,c.Value,c.Formula)).ToArray())).ToArray());
+            s.Spreadsheet.Model.StoredCells().Select(c=>CellDto.From(c.Address,c.RawValue,c.Formula)).ToArray())).ToArray());
         var full=Path.GetFullPath(path);Directory.CreateDirectory(Path.GetDirectoryName(full)!);File.WriteAllText(full,JsonSerializer.Serialize(dto,new JsonSerializerOptions{WriteIndented=true}));
     }
 
