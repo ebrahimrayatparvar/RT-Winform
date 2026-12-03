@@ -4,8 +4,49 @@ namespace RT.WinForms.Pivot;
 
 public enum RTPivotAggregate { Sum,Count,Average,Min,Max }
 
+public sealed class RTPivotDrillDownEventArgs:EventArgs
+{
+    public string RowKey{get;}
+    public string ColumnKey{get;}
+    public IReadOnlyList<object> Records{get;}
+    public RTPivotDrillDownEventArgs(string rowKey,string columnKey,IReadOnlyList<object> records){RowKey=rowKey;ColumnKey=columnKey;Records=records;}
+}
+
 public class RTPivotGrid : RTGridControl
 {
+    private readonly Dictionary<(string Row,string Col),List<object>> drillIndex=new();
+    private string[] drillRows=Array.Empty<string>();
+    private readonly Dictionary<string,string> drillColumns=new(StringComparer.Ordinal);
+    public event EventHandler<RTPivotDrillDownEventArgs>? DrillDownRequested;
+
+    public RTPivotGrid(){CellDoubleClick+=PivotDoubleClick;}
+
+    private void PivotDoubleClick(object? sender,DataGridViewCellEventArgs e)
+    {
+        if(e.RowIndex<0||e.ColumnIndex<=0||e.RowIndex>=RowCount)return;
+        string row=e.RowIndex<drillRows.Length?drillRows[e.RowIndex]:"__total";
+        string gridColumn=Columns[e.ColumnIndex].Name;if(!drillColumns.TryGetValue(gridColumn,out var column))return;
+        var records=DrillDown(row,column);DrillDownRequested?.Invoke(this,new RTPivotDrillDownEventArgs(row,column,records));
+    }
+
+    public IReadOnlyList<object> DrillDown(string rowKey,string columnKey)
+    {
+        if(rowKey=="__total"&&columnKey=="__total")return drillIndex.Values.SelectMany(x=>x).Distinct(ReferenceEqualityComparer.Instance).ToArray();
+        if(rowKey=="__total")return drillIndex.Where(x=>x.Key.Col==columnKey).SelectMany(x=>x.Value).ToArray();
+        if(columnKey=="__total")return drillIndex.Where(x=>x.Key.Row==rowKey).SelectMany(x=>x.Value).ToArray();
+        return drillIndex.TryGetValue((rowKey,columnKey),out var rows)?rows.ToArray():Array.Empty<object>();
+    }
+
+    internal void ConfigureDrillDown<T>(IEnumerable<T> records,Func<T,string> rowKey,Func<T,string> columnKey,IEnumerable<string> displayedRows,IReadOnlyDictionary<string,string> gridColumnMap)
+    {
+        drillIndex.Clear();drillColumns.Clear();drillRows=displayedRows.ToArray();
+        foreach(var pair in gridColumnMap)drillColumns[pair.Key]=pair.Value;
+        foreach(var item in records)
+        {
+            string row=rowKey(item),col=columnKey(item);if(!drillIndex.TryGetValue((row,col),out var list))drillIndex[(row,col)]=list=new List<object>();list.Add(item!);
+        }
+    }
+
     private sealed class Cell
     {
         public decimal Sum,Min,Max; public int Count;
@@ -51,8 +92,9 @@ public class RTPivotGrid : RTGridControl
     {
         ArgumentNullException.ThrowIfNull(rows);ArgumentNullException.ThrowIfNull(rowKey);ArgumentNullException.ThrowIfNull(columnKey);ArgumentNullException.ThrowIfNull(measure);
         if(MaxColumns<1)throw new ArgumentOutOfRangeException(nameof(MaxColumns));
+        var materialized=rows.ToArray();
         var data=new Source{Aggregate=aggregate,ShowTotals=ShowGrandTotals};var rowKeys=new HashSet<string>(StringComparer.Ordinal);var colKeys=new HashSet<string>(StringComparer.Ordinal);
-        foreach(var item in rows)
+        foreach(var item in materialized)
         {
             string r=rowKey(item),c=columnKey(item);ArgumentNullException.ThrowIfNull(r);ArgumentNullException.ThrowIfNull(c);rowKeys.Add(r);colKeys.Add(c);
             if(colKeys.Count>MaxColumns)throw new InvalidOperationException("Pivot column limit exceeded.");
@@ -63,6 +105,7 @@ public class RTPivotGrid : RTGridControl
         var columns=new List<RTGridColumn>{new("dimension","Dimension",typeof(string),180)};
         columns.AddRange(data.Cols.Select((c,i)=>new RTGridColumn("c"+i.ToString(System.Globalization.CultureInfo.InvariantCulture),c,aggregate==RTPivotAggregate.Count?typeof(int):typeof(decimal))));
         SetSource(data,columns);
+        ConfigureDrillDown(materialized,rowKey,columnKey,data.Rows,data.Cols.Select((col,i)=>(Key:"c"+i.ToString(System.Globalization.CultureInfo.InvariantCulture),Value:col)).Concat(new[]{(Key:"__none",Value:"__total")}).Where(x=>x.Key!="__none").ToDictionary(x=>x.Key,x=>x.Value,StringComparer.Ordinal));
         if(ShowGrandTotals&&RowCount>0)Rows[RowCount-1].DefaultCellStyle.Font=new Font(Font,FontStyle.Bold);
     }
 
@@ -72,8 +115,9 @@ public class RTPivotGrid : RTGridControl
         if(values.Count==0)throw new ArgumentException("At least one value field is required.",nameof(values));
         if(values.Any(v=>string.IsNullOrWhiteSpace(v.Caption)||v.Selector is null)||values.Select(v=>v.Caption).Distinct(StringComparer.CurrentCulture).Count()!=values.Count)throw new ArgumentException("Value captions must be nonempty and unique.",nameof(values));
         if(MaxColumns<1)throw new ArgumentOutOfRangeException(nameof(MaxColumns));
+        var materialized=rows.ToArray();
         var data=new Source{ShowTotals=ShowGrandTotals};var rowKeys=new HashSet<string>(StringComparer.Ordinal);var colKeys=new HashSet<string>(StringComparer.Ordinal);
-        foreach(var item in rows)
+        foreach(var item in materialized)
         {
             string r=rowKey(item),baseColumn=columnKey(item);ArgumentNullException.ThrowIfNull(r);ArgumentNullException.ThrowIfNull(baseColumn);rowKeys.Add(r);
             foreach(var value in values)
@@ -87,6 +131,9 @@ public class RTPivotGrid : RTGridControl
         var columns=new List<RTGridColumn>{new("dimension","Dimension",typeof(string),180)};
         columns.AddRange(data.Cols.Select((column,i)=>new RTGridColumn("c"+i.ToString(System.Globalization.CultureInfo.InvariantCulture),column,data.Aggregates[column]==RTPivotAggregate.Count?typeof(int):typeof(decimal))));
         SetSource(data,columns);
+        var map=new Dictionary<string,string>(StringComparer.Ordinal);
+        for(int i=0;i<data.Cols.Length;i++)map["c"+i.ToString(System.Globalization.CultureInfo.InvariantCulture)]=data.Cols[i].Split(" · ",2,StringSplitOptions.None)[0];
+        ConfigureDrillDown(materialized,rowKey,columnKey,data.Rows,map);
         if(ShowGrandTotals&&RowCount>0)Rows[RowCount-1].DefaultCellStyle.Font=new Font(Font,FontStyle.Bold);
     }
 
