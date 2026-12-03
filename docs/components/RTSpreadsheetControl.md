@@ -56,3 +56,17 @@ finder.Attach(sheet);
 ```
 
 Paste, Fill Down, Fill Right and multi-cell Delete are recorded as grouped history operations, so one Undo reverses the complete action.
+
+
+## Cell styling
+
+`RTSpreadsheetCellStyle` supports foreground/background ARGB, bold, italic, underline, alignment, wrap and numeric format strings. Style changes participate in Undo/Redo and are stored in workbook JSON.
+
+```csharp
+sheet.ApplyStyleToSelection(new RTSpreadsheetCellStyle(
+    BackColorArgb: Color.Lavender.ToArgb(),
+    Bold: true,
+    Alignment: DataGridViewContentAlignment.MiddleCenter));
+```
+
+`RTSpreadsheetFormatBar` provides ready-made formatting actions for the current selection.
