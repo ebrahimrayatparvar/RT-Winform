@@ -49,14 +49,18 @@ public sealed class RTDateGridEditingControl:DateTimePicker,IDataGridViewEditing
 {
     private DataGridView? grid;private bool changed;private int rowIndex;
     public RTDateGridEditingControl(){Format=DateTimePickerFormat.Custom;CustomFormat="yyyy/MM/dd";}
+    [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public object EditingControlFormattedValue{get=>RTCalendar.Format(Value);set{if(value is string s&&RTCalendar.TryParse(s,out var d))Value=d;}}
     public object GetEditingControlFormattedValue(DataGridViewDataErrorContexts context)=>Value;
     public void ApplyCellStyleToEditingControl(DataGridViewCellStyle style){Font=style.Font;CalendarForeColor=style.ForeColor;CalendarMonthBackground=style.BackColor;}
+    [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int EditingControlRowIndex{get=>rowIndex;set=>rowIndex=value;}
     public bool EditingControlWantsInputKey(Keys keyData,bool dataGridViewWantsInputKey)=>keyData is Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Home or Keys.End or Keys.PageDown or Keys.PageUp||!dataGridViewWantsInputKey;
     public void PrepareEditingControlForEdit(bool selectAll){}
     public bool RepositionEditingControlOnValueChange=>false;
+    [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public DataGridView? EditingControlDataGridView{get=>grid;set=>grid=value;}
+    [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool EditingControlValueChanged{get=>changed;set=>changed=value;}
     public Cursor EditingPanelCursor=>Cursors.Default;
     protected override void OnValueChanged(EventArgs eventargs){changed=true;grid?.NotifyCurrentCellDirty(true);base.OnValueChanged(eventargs);}
