@@ -75,6 +75,36 @@ public class RTSpreadsheetControl:UserControl
     {
         ArgumentNullException.ThrowIfNull(update);using(model.BeginBatch())foreach(DataGridViewCell cell in grid.SelectedCells){var address=new RTCellAddress(cell.RowIndex,cell.ColumnIndex);model.SetStyle(address,update(model.GetStyle(address)??new RTSpreadsheetCellStyle()));}grid.Invalidate();
     }
+    public void InsertRows(int index,int count=1)
+    {
+        if(index<0||index>rows||count<1||rows+count>1_048_576)throw new ArgumentOutOfRangeException();model.InsertRows(index,count);rows+=count;ApplyDimensions();grid.Invalidate();
+    }
+    public void DeleteRows(int index,int count=1)
+    {
+        if(index<0||count<1||index+count>rows||rows-count<1)throw new ArgumentOutOfRangeException();model.DeleteRows(index,count);rows-=count;ApplyDimensions();grid.Invalidate();
+    }
+    public void InsertColumns(int index,int count=1)
+    {
+        if(index<0||index>columns||count<1||columns+count>16_384)throw new ArgumentOutOfRangeException();model.InsertColumns(index,count);columns+=count;ApplyDimensions();RefreshColumnHeaders();grid.Invalidate();
+    }
+    public void DeleteColumns(int index,int count=1)
+    {
+        if(index<0||count<1||index+count>columns||columns-count<1)throw new ArgumentOutOfRangeException();model.DeleteColumns(index,count);columns-=count;ApplyDimensions();RefreshColumnHeaders();grid.Invalidate();
+    }
+    public void FreezePanes(int rowsToFreeze,int columnsToFreeze)
+    {
+        if(rowsToFreeze<0||rowsToFreeze>rows||columnsToFreeze<0||columnsToFreeze>columns)throw new ArgumentOutOfRangeException();
+        foreach(DataGridViewRow row in grid.Rows)row.Frozen=false;foreach(DataGridViewColumn column in grid.Columns)column.Frozen=false;
+        for(int r=0;r<rowsToFreeze;r++)grid.Rows[r].Frozen=true;for(int col=0;col<columnsToFreeze;col++)grid.Columns[col].Frozen=true;
+    }
+    public void UnfreezePanes()=>FreezePanes(0,0);
+    public void SetColumnVisible(int column,bool visible){if(column<0||column>=columns)throw new ArgumentOutOfRangeException(nameof(column));if(!visible&&grid.Columns.Cast<DataGridViewColumn>().Count(x=>x.Visible)<=1)throw new InvalidOperationException("At least one column must remain visible.");grid.Columns[column].Visible=visible;}
+    public void SetRowVisible(int row,bool visible)
+    {
+        if(row<0||row>=rows)throw new ArgumentOutOfRangeException(nameof(row));if(!visible&&grid.CurrentCell?.RowIndex==row){int next=Enumerable.Range(0,rows).FirstOrDefault(i=>i!=row&&grid.Rows[i].Visible);if(next!=row)grid.CurrentCell=grid[grid.CurrentCell.ColumnIndex,next];}grid.Rows[row].Visible=visible;
+    }
+    private void RefreshColumnHeaders(){for(int i=0;i<grid.Columns.Count;i++){grid.Columns[i].Name=RTCellAddress.ColumnName(i);grid.Columns[i].HeaderText=RTCellAddress.ColumnName(i);}}
+
     public void SelectCell(RTCellAddress address)
     {
         if(address.Row<0||address.Row>=rows||address.Column<0||address.Column>=columns)throw new ArgumentOutOfRangeException(nameof(address));
@@ -140,6 +170,7 @@ public class RTSpreadsheetControl:UserControl
         try{e.Value=model.GetValue(new(e.RowIndex,e.ColumnIndex));}
         catch(RTCircularFormulaException){e.Value="#CIRC!";}
         catch(DivideByZeroException){e.Value="#DIV/0!";}
+        catch(FormatException) when(model.GetFormula(new(e.RowIndex,e.ColumnIndex))?.Contains("#REF!",StringComparison.Ordinal)==true){e.Value="#REF!";}
         catch(Exception){e.Value="#ERR!";}
     }
 
