@@ -75,7 +75,7 @@ public class RTValidationSummary:UserControl
     private void FocusSelected(){if(list.SelectedItem is RTValidationIssue issue&&fields.TryGetValue(issue.Key,out var control)&&control.CanFocus){control.Focus();control.FindForm()?.ScrollControlIntoView(control);}}
     private void DrawItem(object? sender,DrawItemEventArgs e)
     {
-        if(e.Index<0||e.Index>=issues.Length)return;var issue=issues[e.Index];var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;Color color=issue.Severity switch{RTValidationSeverity.Error=>p.Danger,RTValidationSeverity.Warning=>p.Warning,_=>p.Info};
+        if(e.Index<0||e.Index>=issues.Length)return;var issue=issues[e.Index];var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;Color color=issue.Severity switch{RTValidationSeverity.Error=>p.Danger,RTValidationSeverity.Warning=>p.Warning,_=>p.Info};
         using var bg=new SolidBrush((e.State&DrawItemState.Selected)!=0?RTRenderer.Blend(t.Surface,t.Accent,.16):t.Surface);e.Graphics.FillRectangle(bg,e.Bounds);
         using var dot=new SolidBrush(color);e.Graphics.FillEllipse(dot,e.Bounds.X+8,e.Bounds.Y+8,8,8);
         TextRenderer.DrawText(e.Graphics,issue.Message,Font,new Rectangle(e.Bounds.X+24,e.Bounds.Y,e.Bounds.Width-28,e.Bounds.Height),t.Text,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|(RightToLeft==RightToLeft.Yes?TextFormatFlags.Right:TextFormatFlags.Left));
