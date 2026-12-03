@@ -35,7 +35,7 @@ public class RTSchedulerAppointmentEdit:UserControl
     public RTSchedulerAppointmentEdit()
     {
         AutoScroll=true;var layout=new RTLayoutControl{Dock=DockStyle.Fill};
-        layout.AddField("Title",title);layout.AddField("Start",start);layout.AddField("End",end);layout.AddField("Location",location);layout.AddField("Resource",resource);layout.AddField("Accent",accent);layout.AddField("Recurrence",recurrence);Controls.Add(layout);
+        layout.AddField(RT.WinForms.Core.RTLocalization.Text("Scheduler.Title","Title"),title);layout.AddField(RT.WinForms.Core.RTLocalization.Text("Scheduler.Start","Start"),start);layout.AddField(RT.WinForms.Core.RTLocalization.Text("Scheduler.End","End"),end);layout.AddField(RT.WinForms.Core.RTLocalization.Text("Scheduler.Location","Location"),location);layout.AddField(RT.WinForms.Core.RTLocalization.Text("Scheduler.Resource","Resource"),resource);layout.AddField(RT.WinForms.Core.RTLocalization.Text("Scheduler.Accent","Accent"),accent);layout.AddField(RT.WinForms.Core.RTLocalization.Text("Scheduler.Recurrence","Recurrence"),recurrence);Controls.Add(layout);
         title.TextChanged+=Changed;start.ValueChanged+=Changed;end.ValueChanged+=Changed;location.TextChanged+=Changed;resource.ValueChanged+=Changed;accent.ValueChanged+=Changed;recurrence.ValueChanged+=Changed;
     }
 
@@ -67,12 +67,12 @@ public static class RTSchedulerAppointmentDialog
     public static bool TryEdit(IWin32Window owner,RTSchedulerAppointment value,IEnumerable<RTSchedulerResource> resources,out RTSchedulerAppointment result)
     {
         ArgumentNullException.ThrowIfNull(owner);ArgumentNullException.ThrowIfNull(value);
-        using var form=new Form{Text="Appointment",StartPosition=FormStartPosition.CenterParent,Width=680,Height=650,MinimizeBox=false,MaximizeBox=false};
+        using var form=new Form{Text=RT.WinForms.Core.RTLocalization.Text("Scheduler.Appointment","Appointment"),StartPosition=FormStartPosition.CenterParent,Width=680,Height=650,MinimizeBox=false,MaximizeBox=false};
         var editor=new RTSchedulerAppointmentEdit{Dock=DockStyle.Fill};editor.SetResources(resources);editor.Value=value;
         var bar=new RTFlowLayoutPanel{Dock=DockStyle.Bottom,Height=50,FlowDirection=FlowDirection.RightToLeft};
-        var ok=new RTButton{Text="OK",DialogResult=DialogResult.OK};var cancel=new RTButton{Text="Cancel",VisualStyle=RTButtonStyle.Outline,DialogResult=DialogResult.Cancel};
+        var ok=new RTButton{Text=RT.WinForms.Core.RTLocalization.Text("Common.OK","OK"),DialogResult=DialogResult.OK};var cancel=new RTButton{Text=RT.WinForms.Core.RTLocalization.Text("Common.Cancel","Cancel"),VisualStyle=RTButtonStyle.Outline,DialogResult=DialogResult.Cancel};
         bar.Controls.Add(ok);bar.Controls.Add(cancel);form.Controls.Add(editor);form.Controls.Add(bar);form.AcceptButton=ok;form.CancelButton=cancel;
-        ok.Click+=(_,e)=>{if(editor.IsValid)return;form.DialogResult=DialogResult.None;RTMessageBox.Show(form,"Title, start and a valid end time are required.","Appointment");};
+        ok.Click+=(_,e)=>{if(editor.IsValid)return;form.DialogResult=DialogResult.None;RTMessageBox.Show(form,RT.WinForms.Core.RTLocalization.Text("Scheduler.Validation","Title, start and a valid end time are required."),RT.WinForms.Core.RTLocalization.Text("Scheduler.Appointment","Appointment"));};
         if(form.ShowDialog(owner)!=DialogResult.OK){result=value;return false;}
         result=editor.Value;return true;
     }
