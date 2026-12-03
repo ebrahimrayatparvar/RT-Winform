@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>RT.WinForms</PackageId>
+    <AssemblyName>RT.WinForms</AssemblyName>
+    <RootNamespace>RT.WinForms</RootNamespace>
+    <Description>Unified RT WinForms package containing the complete component suite.</Description>
+    <IsPackable>true</IsPackable>
+    <IncludeBuildOutput>true</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);IncludeRTWinFormsModulesInPackage</TargetsForTfmSpecificBuildOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../RT.WinForms.Core/RT.WinForms.Core.csproj" />
+    <ProjectReference Include="../RT.WinForms.Controls/RT.WinForms.Controls.csproj" />
+    <ProjectReference Include="../RT.WinForms.Grid/RT.WinForms.Grid.csproj" />
+    <ProjectReference Include="../RT.WinForms.TreeList/RT.WinForms.TreeList.csproj" />
+    <ProjectReference Include="../RT.WinForms.Pivot/RT.WinForms.Pivot.csproj" />
+    <ProjectReference Include="../RT.WinForms.Export/RT.WinForms.Export.csproj" />
+    <ProjectReference Include="../RT.WinForms.Charts/RT.WinForms.Charts.csproj" />
+    <ProjectReference Include="../RT.WinForms.Navigation/RT.WinForms.Navigation.csproj" />
+    <ProjectReference Include="../RT.WinForms.Printing/RT.WinForms.Printing.csproj" />
+    <ProjectReference Include="../RT.WinForms.Scheduler/RT.WinForms.Scheduler.csproj" />
+    <ProjectReference Include="../RT.WinForms.Spreadsheet/RT.WinForms.Spreadsheet.csproj" />
+    <ProjectReference Include="../RT.WinForms.Design/RT.WinForms.Design.csproj" />
+  </ItemGroup>
+
+  <Target Name="IncludeRTWinFormsModulesInPackage">
+    <ItemGroup>
+      <BuildOutputInPackage Include="$(OutputPath)RT.WinForms.*.dll"
+                            Exclude="$(OutputPath)$(AssemblyName).dll" />
+      <BuildOutputInPackage Include="$(OutputPath)RT.WinForms.*.xml"
+                            Exclude="$(OutputPath)$(AssemblyName).xml" />
+    </ItemGroup>
+  </Target>
+</Project>
