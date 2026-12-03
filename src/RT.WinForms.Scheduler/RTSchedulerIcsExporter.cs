@@ -98,6 +98,31 @@ public static class RTSchedulerIcsExporter
     }
 
     private static string Day(DayOfWeek day)=>day switch{DayOfWeek.Monday=>"MO",DayOfWeek.Tuesday=>"TU",DayOfWeek.Wednesday=>"WE",DayOfWeek.Thursday=>"TH",DayOfWeek.Friday=>"FR",DayOfWeek.Saturday=>"SA",_=>"SU"};
+    private static string Unescape(string value)
+    {
+        if(string.IsNullOrEmpty(value))return string.Empty;
+        var result=new StringBuilder(value.Length);
+        bool escaped=false;
+        foreach(char ch in value)
+        {
+            if(escaped)
+            {
+                result.Append(ch is 'n' or 'N' ? '\n' : ch);
+                escaped=false;
+            }
+            else if(ch=='\\')
+            {
+                escaped=true;
+            }
+            else
+            {
+                result.Append(ch);
+            }
+        }
+        if(escaped)result.Append('\\');
+        return result.ToString();
+    }
+
     private static string Escape(string value)=>value
         .Replace("\\","\\\\",StringComparison.Ordinal)
         .Replace(";","\\;",StringComparison.Ordinal)
