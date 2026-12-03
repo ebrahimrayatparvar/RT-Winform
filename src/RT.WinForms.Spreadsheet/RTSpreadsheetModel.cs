@@ -24,7 +24,7 @@ public readonly record struct RTCellAddress(int Row,int Column)
     }
     public static bool TryParse(string text,out RTCellAddress address)
     {
-        address=default;var m=Regex.Match((text??"").Trim(),@"^([A-Za-z]+)([1-9]d*)$");if(!m.Success)return false;
+        address=default;var m=Regex.Match((text??"").Trim(),@"^([A-Za-z]+)([1-9]\d*)$");if(!m.Success)return false;
         int col=0;foreach(char ch in m.Groups[1].Value.ToUpperInvariant()){checked{col=col*26+(ch-'A'+1);}}
         if(!int.TryParse(m.Groups[2].Value,NumberStyles.None,CultureInfo.InvariantCulture,out int row))return false;
         address=new(row-1,col-1);return true;
