@@ -340,8 +340,7 @@ public class RTSpreadsheetControl:UserControl
         using(model.BeginBatch())for(int r=r1;r<=r2;r++){var source=new RTCellAddress(r,c1);string? formula=model.GetFormula(source);object? raw=model.GetRawValue(source);for(int c=c1+1;c<=c2;c++){var target=new RTCellAddress(r,c);if(formula is not null)model.SetFormula(target,TranslateFormula(formula,0,c-c1));else model.SetValue(target,raw);}}
     }
 
-    private static string TranslateFormula(string formula,int rowDelta,int columnDelta)=>RTFormulaReferences.TranslateRelative(formula,rowDelta,columnDelta););
-    }
+    private static string TranslateFormula(string formula,int rowDelta,int columnDelta)=>RTFormulaReferences.TranslateRelative(formula,rowDelta,columnDelta);
 
     private void ValueNeeded(object? sender,DataGridViewCellValueEventArgs e)
     {
