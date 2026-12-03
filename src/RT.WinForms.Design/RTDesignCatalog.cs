@@ -90,7 +90,7 @@ public static class RTDesignCatalog
             metadata.TryGetValue(type,out var meta);
             string category=meta.Category??InferCategory(type);
             string description=meta.Description??SplitName(type.Name);
-            string doc="docs/components/"+type.Name+".md";
+            string doc=DocumentationFor(type);
             result.Add(new(category,type.Name,type,description,meta.Size,doc));
         }
         return result.OrderBy(x=>x.Category,StringComparer.Ordinal).ThenBy(x=>x.Name,StringComparer.Ordinal).ToArray();
@@ -107,6 +107,13 @@ public static class RTDesignCatalog
         if(n.Contains("Button",StringComparison.Ordinal))return "Buttons";
         return "Editors";
     }
+    private static string DocumentationFor(Type type)=>type.Name switch
+    {
+        nameof(RTMemoPopupEdit) or nameof(RTFilePathEdit) or nameof(RTFolderPathEdit)=>"docs/components/RTButtonEdit.md",
+        nameof(RTMultiSelectEdit) or nameof(RTSearchLookupEdit)=>"docs/components/RTCheckedComboBox.md",
+        nameof(RTSchedulerNavigator)=>"docs/components/RTSchedulerControl.md",
+        _=>"docs/components/"+type.Name+".md"
+    };
     private static string SplitName(string name)=>System.Text.RegularExpressions.Regex.Replace(name[2..],"([a-z])([A-Z])","$1 $2");
     public static IEnumerable<RTDesignComponent> ByCategory(string category)=>Components.Where(x=>string.Equals(x.Category,category,StringComparison.OrdinalIgnoreCase));
     public static RTDesignComponent? Find(string name)=>Components.FirstOrDefault(x=>x.Name.Equals(name,StringComparison.OrdinalIgnoreCase)||x.Type.FullName==name);
