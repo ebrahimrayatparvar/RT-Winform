@@ -1,0 +1,209 @@
+using System.ComponentModel;
+using System.Globalization;
+using RT.WinForms.Controls;
+using RT.WinForms.Core;
+
+namespace RT.WinForms.Spreadsheet;
+
+public class RTSpreadsheetControl:UserControl
+{
+    private readonly DataGridView grid=new();
+    private readonly RTTextBox nameBox=new(){Width=72,ReadOnly=true};
+    private readonly RTRoundedTextEdit formulaBar=new(){Dock=DockStyle.Fill,PlaceholderText="Value or =formula"};
+    private readonly RTPanel bar=new(){Dock=DockStyle.Top,Height=40,Padding=new Padding(5)};
+    private readonly RTSpreadsheetModel model=new();
+    private int rows=500,columns=26;
+    private bool syncingFormula;
+
+    [DefaultValue(500)]public int SheetRows{get=>rows;set{if(value<1||value>1_048_576)throw new ArgumentOutOfRangeException(nameof(value));rows=value;ApplyDimensions();}}
+    [DefaultValue(26)]public int SheetColumns{get=>columns;set{if(value<1||value>16_384)throw new ArgumentOutOfRangeException(nameof(value));columns=value;ApplyDimensions();}}
+    [DefaultValue(true)]public bool ShowFormulaBar{get=>bar.Visible;set=>bar.Visible=value;}
+    [Browsable(false)]public RTSpreadsheetModel Model=>model;
+    [Browsable(false)]public RTCellAddress? CurrentAddress=>grid.CurrentCell is null?null:new(grid.CurrentCell.RowIndex,grid.CurrentCell.ColumnIndex);
+    [Browsable(false)]public DataGridView Grid=>grid;
+
+    public event EventHandler? SelectionChanged;
+    public event EventHandler? CellChanged;
+
+    public RTSpreadsheetControl()
+    {
+        grid.Dock=DockStyle.Fill;grid.VirtualMode=true;grid.AllowUserToAddRows=false;grid.AllowUserToDeleteRows=false;grid.AllowUserToOrderColumns=false;
+        grid.RowHeadersVisible=true;grid.RowHeadersWidth=56;grid.ColumnHeadersHeight=34;grid.SelectionMode=DataGridViewSelectionMode.CellSelect;
+        grid.MultiSelect=true;grid.AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.None;grid.ClipboardCopyMode=DataGridViewClipboardCopyMode.Disable;
+        grid.CellValueNeeded+=ValueNeeded;grid.CellValuePushed+=ValuePushed;grid.CellFormatting+=Formatting;grid.CellBeginEdit+=BeginEdit;
+        grid.SelectionChanged+=GridSelectionChanged;grid.KeyDown+=GridKeyDown;grid.RowPostPaint+=RowPostPaint;grid.DataError+=(_,e)=>e.ThrowException=false;
+        formulaBar.KeyDown+=FormulaKeyDown;formulaBar.TextChanged+=(_,_)=>{if(!syncingFormula&&CurrentAddress is RTCellAddress)formulaBar.Invalid=false;};
+        bar.Controls.Add(formulaBar);bar.Controls.Add(nameBox);nameBox.Dock=DockStyle.Left;
+        Controls.Add(grid);Controls.Add(bar);
+        model.Changed+=ModelChanged;RTThemeManager.Changed+=ThemeChanged;RTCalendar.Changed+=CalendarChanged;
+        ApplyDimensions();ApplyTheme();
+    }
+
+    private void ApplyDimensions()
+    {
+        if(grid.IsDisposed)return;grid.SuspendLayout();
+        try
+        {
+            grid.RowCount=rows;
+            while(grid.Columns.Count<columns){int i=grid.Columns.Count;grid.Columns.Add(new DataGridViewTextBoxColumn{Name=RTCellAddress.ColumnName(i),HeaderText=RTCellAddress.ColumnName(i),Width=96,SortMode=DataGridViewColumnSortMode.NotSortable});}
+            while(grid.Columns.Count>columns)grid.Columns.RemoveAt(grid.Columns.Count-1);
+        }
+        finally{grid.ResumeLayout();}
+    }
+
+    public void SetCell(int row,int column,object? value)
+    {
+        var address=new RTCellAddress(row,column);
+        if(value is string s&&s.StartsWith("=",StringComparison.Ordinal))model.SetFormula(address,s);else model.SetValue(address,value);
+    }
+    public object? GetCell(int row,int column)=>model.GetValue(new(row,column));
+    public string? GetFormula(int row,int column)=>model.GetFormula(new(row,column));
+    public void ClearCell(int row,int column)=>model.Clear(new(row,column));
+
+    public void CopySelection()
+    {
+        if(grid.SelectedCells.Count==0)return;
+        int r1=grid.SelectedCells.Cast<DataGridViewCell>().Min(c=>c.RowIndex),r2=grid.SelectedCells.Cast<DataGridViewCell>().Max(c=>c.RowIndex);
+        int c1=grid.SelectedCells.Cast<DataGridViewCell>().Min(c=>c.ColumnIndex),c2=grid.SelectedCells.Cast<DataGridViewCell>().Max(c=>c.ColumnIndex);
+        var lines=new List<string>();
+        for(int r=r1;r<=r2;r++)lines.Add(string.Join("	",Enumerable.Range(c1,c2-c1+1).Select(c=>EscapeClipboard(DisplayValue(new(r,c))))));
+        Clipboard.SetText(string.Join(Environment.NewLine,lines));
+    }
+
+    public void PasteClipboard()
+    {
+        if(CurrentAddress is not RTCellAddress start||!Clipboard.ContainsText())return;
+        var lines=Clipboard.GetText().Replace("
+","
+").Replace('','
+').Split('
+');
+        for(int r=0;r<lines.Length;r++)
+        {
+            if(lines[r].Length==0&&r==lines.Length-1)continue;
+            var cells=lines[r].Split('	');
+            for(int c=0;c<cells.Length;c++)
+            {
+                int row=start.Row+r,col=start.Column+c;if(row>=rows||col>=columns)continue;
+                SetCell(row,col,ParseInput(cells[c]));
+            }
+        }
+        grid.Invalidate();CellChanged?.Invoke(this,EventArgs.Empty);
+    }
+
+    public void FillDown()
+    {
+        var cells=grid.SelectedCells.Cast<DataGridViewCell>().ToArray();if(cells.Length<2)return;
+        int c1=cells.Min(x=>x.ColumnIndex),c2=cells.Max(x=>x.ColumnIndex),r1=cells.Min(x=>x.RowIndex),r2=cells.Max(x=>x.RowIndex);
+        for(int c=c1;c<=c2;c++){var source=new RTCellAddress(r1,c);string? formula=model.GetFormula(source);object? raw=model.GetRawValue(source);for(int r=r1+1;r<=r2;r++){var target=new RTCellAddress(r,c);if(formula is not null)model.SetFormula(target,TranslateFormula(formula,r-r1,0));else model.SetValue(target,raw);}}
+    }
+
+    public void FillRight()
+    {
+        var cells=grid.SelectedCells.Cast<DataGridViewCell>().ToArray();if(cells.Length<2)return;
+        int c1=cells.Min(x=>x.ColumnIndex),c2=cells.Max(x=>x.ColumnIndex),r1=cells.Min(x=>x.RowIndex),r2=cells.Max(x=>x.RowIndex);
+        for(int r=r1;r<=r2;r++){var source=new RTCellAddress(r,c1);string? formula=model.GetFormula(source);object? raw=model.GetRawValue(source);for(int c=c1+1;c<=c2;c++){var target=new RTCellAddress(r,c);if(formula is not null)model.SetFormula(target,TranslateFormula(formula,0,c-c1));else model.SetValue(target,raw);}}
+    }
+
+    private static string TranslateFormula(string formula,int rowDelta,int columnDelta)
+    {
+        return System.Text.RegularExpressions.Regex.Replace(formula,@"([A-Za-z]+)([1-9]d*)",m=>{
+            if(!RTCellAddress.TryParse(m.Value,out var a))return m.Value;int row=Math.Max(0,a.Row+rowDelta),col=Math.Max(0,a.Column+columnDelta);return new RTCellAddress(row,col).ToString();
+        });
+    }
+
+    private void ValueNeeded(object? sender,DataGridViewCellValueEventArgs e)
+    {
+        try{e.Value=model.GetValue(new(e.RowIndex,e.ColumnIndex));}
+        catch(RTCircularFormulaException){e.Value="#CIRC!";}
+        catch(DivideByZeroException){e.Value="#DIV/0!";}
+        catch(Exception){e.Value="#ERR!";}
+    }
+
+    private void ValuePushed(object? sender,DataGridViewCellValueEventArgs e)
+    {
+        var address=new RTCellAddress(e.RowIndex,e.ColumnIndex);var input=e.Value;
+        if(input is string text)input=ParseInput(text);
+        if(input is string formula&&formula.StartsWith("=",StringComparison.Ordinal))model.SetFormula(address,formula);else model.SetValue(address,input);
+        CellChanged?.Invoke(this,EventArgs.Empty);SyncFormulaBar();
+    }
+
+    private void Formatting(object? sender,DataGridViewCellFormattingEventArgs e)
+    {
+        if(e.Value is DateTime d){e.Value=RTCalendar.Format(d);e.FormattingApplied=true;}
+        else if(e.Value is DateOnly day){e.Value=RTCalendar.Format(day.ToDateTime(TimeOnly.MinValue));e.FormattingApplied=true;}
+        else if(e.Value is decimal or double or float)e.CellStyle.Alignment=DataGridViewContentAlignment.MiddleRight;
+    }
+
+    private void BeginEdit(object? sender,DataGridViewCellCancelEventArgs e)
+    {
+        var address=new RTCellAddress(e.RowIndex,e.ColumnIndex);string? formula=model.GetFormula(address);
+        BeginInvoke((Action)(()=>{if(grid.EditingControl is TextBox edit&&formula is not null){edit.Text="="+formula;edit.SelectAll();}}));
+    }
+
+    private void GridSelectionChanged(object? sender,EventArgs e){SyncFormulaBar();SelectionChanged?.Invoke(this,EventArgs.Empty);}
+    private void SyncFormulaBar()
+    {
+        if(CurrentAddress is not RTCellAddress address){nameBox.Text="";return;}
+        nameBox.Text=address.ToString();syncingFormula=true;
+        try{formulaBar.Text=model.GetFormula(address) is string f?"="+f:Convert.ToString(model.GetRawValue(address),CultureInfo.CurrentCulture)??"";formulaBar.Invalid=false;}
+        finally{syncingFormula=false;}
+    }
+
+    private void FormulaKeyDown(object? sender,KeyEventArgs e)
+    {
+        if(e.KeyCode!=Keys.Enter||CurrentAddress is not RTCellAddress address)return;e.SuppressKeyPress=true;
+        try{SetCell(address.Row,address.Column,ParseInput(formulaBar.Text));formulaBar.Invalid=false;grid.InvalidateCell(address.Column,address.Row);CellChanged?.Invoke(this,EventArgs.Empty);}
+        catch(Exception){formulaBar.Invalid=true;}
+    }
+
+    private void GridKeyDown(object? sender,KeyEventArgs e)
+    {
+        if(e.Control&&e.KeyCode==Keys.C){CopySelection();e.SuppressKeyPress=true;}
+        else if(e.Control&&e.KeyCode==Keys.V){PasteClipboard();e.SuppressKeyPress=true;}
+        else if(e.Control&&e.KeyCode==Keys.D){FillDown();e.SuppressKeyPress=true;}
+        else if(e.Control&&e.KeyCode==Keys.R){FillRight();e.SuppressKeyPress=true;}
+        else if(e.KeyCode==Keys.Delete){foreach(DataGridViewCell cell in grid.SelectedCells)model.Clear(new(cell.RowIndex,cell.ColumnIndex));e.SuppressKeyPress=true;}
+    }
+
+    private static object? ParseInput(string text)
+    {
+        text=(text??"").Trim();if(text.Length==0)return null;if(text.StartsWith("="))return text;
+        if(decimal.TryParse(text,NumberStyles.Number,CultureInfo.CurrentCulture,out var number))return number;
+        if(bool.TryParse(text,out var boolean))return boolean;
+        if(RTCalendar.TryParse(text,out var date))return date;
+        return text;
+    }
+
+    private string DisplayValue(RTCellAddress address)
+    {
+        try
+        {
+            object? value=model.GetValue(address);return value switch{null=>"",DateTime d=>RTCalendar.Format(d),DateOnly d=>RTCalendar.Format(d.ToDateTime(TimeOnly.MinValue)),IFormattable f=>f.ToString(null,CultureInfo.CurrentCulture)??"",_=>value.ToString()??""};
+        }
+        catch(RTCircularFormulaException){return "#CIRC!";}catch(DivideByZeroException){return "#DIV/0!";}catch(Exception){return "#ERR!";}
+    }
+    private static string EscapeClipboard(string value)=>value.Replace("	"," ").Replace(""," ").Replace("
+"," ");
+
+    private void RowPostPaint(object? sender,DataGridViewRowPostPaintEventArgs e)
+    {
+        var text=(e.RowIndex+1).ToString(CultureInfo.InvariantCulture);TextRenderer.DrawText(e.Graphics,text,grid.Font,e.RowBounds,RTThemeManager.Profile.Palette.MutedText,TextFormatFlags.Right|TextFormatFlags.VerticalCenter);
+    }
+    private void ModelChanged(object? s,EventArgs e){if(!IsDisposed)grid.Invalidate();}
+    private void CalendarChanged(object? s,EventArgs e){grid.Invalidate();SyncFormulaBar();}
+    private void ThemeChanged(object? s,EventArgs e)=>ApplyTheme();
+    private void ApplyTheme()
+    {
+        var p=RTThemeManager.Profile,t=p.Theme;BackColor=bar.BackColor=grid.BackgroundColor=t.Surface;ForeColor=t.Text;grid.GridColor=t.Border;grid.EnableHeadersVisualStyles=false;
+        grid.DefaultCellStyle.BackColor=t.Surface;grid.DefaultCellStyle.ForeColor=t.Text;grid.DefaultCellStyle.SelectionBackColor=t.Accent;grid.DefaultCellStyle.SelectionForeColor=t.AccentText;
+        grid.AlternatingRowsDefaultCellStyle.BackColor=p.Palette.SurfaceAlt;grid.ColumnHeadersDefaultCellStyle.BackColor=p.Palette.SurfaceAlt;grid.ColumnHeadersDefaultCellStyle.ForeColor=t.Text;grid.RowHeadersDefaultCellStyle.BackColor=p.Palette.SurfaceAlt;grid.RowHeadersDefaultCellStyle.ForeColor=t.Text;
+        grid.RowTemplate.Height=Math.Max(26,p.Metrics.ControlHeight);grid.Invalidate();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if(disposing){model.Changed-=ModelChanged;RTThemeManager.Changed-=ThemeChanged;RTCalendar.Changed-=CalendarChanged;}
+        base.Dispose(disposing);
+    }
+}
