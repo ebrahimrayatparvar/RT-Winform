@@ -81,3 +81,6 @@ RTGridView با فیلتر ستون، مرتب‌سازی چندستونی، گ�
 ## تکمیل TreeList و PivotGrid
 - [RTTreeList](docs/fa/RTTreeList.md): فیلتر سلسله‌مراتبی، ExpandTo، انتخاب و ناوبری صفحه‌کلید.
 - [RTPivotGrid](docs/fa/RTPivotGrid.md): چند Measure، Totals و Grand Total.
+
+## Repository Editorهای گرید
+[RTRepositoryEditors](docs/fa/RTRepositoryEditors.md) برای Text، Numeric، CheckBox، Lookup، Date، Image و Button تکمیل شد و به RTEditableGridControl متصل است.

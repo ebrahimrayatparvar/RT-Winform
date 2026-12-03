@@ -99,7 +99,7 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTSettings](docs/components/RTSettings.md) · [Persian](docs/fa/RTSettings.md)
 - [RTAsyncGridSource](docs/components/RTAsyncGridSource.md) · [Persian](docs/fa/RTAsyncGridSource.md)
 - [RTFilterBuilder](docs/components/RTFilterBuilder.md) · [Persian](docs/fa/RTFilterBuilder.md)
-- [RTRepositoryEditors](docs/components/RTRepositoryEditors.md) · [Persian](docs/fa/RTRepositoryEditors.md)
+- [RTRepositoryEditors](docs/components/RTRepositoryEditors.md) · [Persian](docs/fa/RTRepositoryEditors.md) · [Persian](docs/fa/RTRepositoryEditors.md)
 
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
