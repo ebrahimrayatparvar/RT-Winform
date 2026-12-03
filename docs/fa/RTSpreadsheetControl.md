@@ -1,0 +1,17 @@
+# RTSpreadsheetControl و RTWorkbookControl
+
+![نمای مفهومی](../images/RTSpreadsheetControl.svg)
+
+Spreadsheet سبک بدون نیاز به Excel یا Office Runtime.
+
+امکانات شامل سلول قابل ویرایش، Formula Bar، آدرس سلول، مقدارهای عددی/Boolean/DateTime، نمایش شمسی/میلادی تاریخ، Formula، Range، SUM/AVERAGE/MIN/MAX/COUNT/ROUND/ABS/IF، تشخیص Circular Reference، Clipboard و Fill Down/Right است.
+
+```csharp
+sheet.SetCell(1, 0, 3m);
+sheet.SetCell(1, 1, 12.50m);
+sheet.SetCell(1, 2, "=A2*B2");
+```
+
+`RTWorkbookControl` چند Sheet قابل بستن و جابه‌جایی، Rename/Remove/Select، ذخیره JSON نوع‌دار و Import/Export CSV دارد.
+
+مقدار تاریخ داخل Workbook همچنان `DateTime` میلادی است و فقط نمایش از تقویم سراسری پیروی می‌کند. Formula بین Sheetهای مختلف فعلاً تفسیر نمی‌شود.
