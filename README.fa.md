@@ -116,3 +116,6 @@ Demo اکنون کنترل‌های جدید، Pivot چند Measure، Chart چن
 ## Design Host و Accessibility
 - [Design Host](docs/fa/design-host.md): پیش‌نمایش مستقل کامپوننت‌ها خارج از Process برنامه میزبان.
 - [RTAccessibility](docs/fa/RTAccessibility.md): نام‌گذاری دسترس‌پذیر، Role، RTL و بررسی کنترل‌های بدون AccessibleName.
+
+## مستندات تصویری یکپارچه
+برای کنترل‌های پایه و ماژول‌های قدیمی نیز تصویر مفهومی در `docs/images` و صفحه فارسی در `docs/fa` اضافه شد. صفحات انگلیسی در مرحله بعد به همین تصاویر مشترک متصل می‌شوند.
