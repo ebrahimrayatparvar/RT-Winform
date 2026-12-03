@@ -1,3 +1,4 @@
+using RT.WinForms.Core;
 using System.ComponentModel;
 namespace RT.WinForms.Grid;
 public class RTMasterDetailView:UserControl
@@ -11,7 +12,7 @@ public class RTMasterDetailView:UserControl
     private CancellationTokenSource? detailCts;
     [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]public RTGridControl Master=>master;
     [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]public RTGridControl Detail=>detail;
-    public event EventHandler<Exception>? DetailLoadFailed;
+    public event EventHandler<RTExceptionEventArgs>? DetailLoadFailed;
     public RTMasterDetailView(){split.Panel1.Controls.Add(master);split.Panel2.Controls.Add(detail);split.Panel2.Controls.Add(loading);Controls.Add(split);master.SelectionChanged+=async(_,_)=>await RefreshDetailAsync();}
     public void Bind(IRTGridSource source,IEnumerable<RTGridColumn> columns,Func<int,IRTGridSource> details,IEnumerable<RTGridColumn> detailDefinitions)
     {asyncDetailFactory=null;detailFactory=null;detailColumns=detailDefinitions.ToArray();master.SetSource(source,columns);detailFactory=details;_ = RefreshDetailAsync();}
@@ -32,7 +33,7 @@ public class RTMasterDetailView:UserControl
             if(!token.IsCancellationRequested&&!IsDisposed)detail.SetSource(result??new EmptySource(),detailColumns);
         }
         catch(OperationCanceledException)when(token.IsCancellationRequested){}
-        catch(Exception ex){if(!token.IsCancellationRequested&&!IsDisposed){detail.SetSource(new EmptySource(),detailColumns);DetailLoadFailed?.Invoke(this,ex);}}
+        catch(Exception ex){if(!token.IsCancellationRequested&&!IsDisposed){detail.SetSource(new EmptySource(),detailColumns);DetailLoadFailed?.Invoke(this,new RTExceptionEventArgs(ex));}}
         finally{if(!token.IsCancellationRequested&&!IsDisposed)loading.Visible=false;}
     }
     private sealed class EmptySource:IRTGridSource{public int RowCount=>0;public object? GetValue(int row,string column)=>throw new ArgumentOutOfRangeException(nameof(row));}
