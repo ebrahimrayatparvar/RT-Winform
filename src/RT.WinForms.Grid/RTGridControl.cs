@@ -13,6 +13,7 @@ public sealed record RTGridColumn(string Key,string Caption,Type ValueType,int W
     public bool Frozen{get;init;}
     public bool ReadOnly{get;init;}=true;
     public bool Resizable{get;init;}=true;
+    public bool AllowSort{get;init;}=true;
     public string? Format{get;init;}
     public object? NullValue{get;init;}
     public string? ToolTipText{get;init;}
@@ -68,7 +69,7 @@ public class RTGridControl : DataGridView
                 var column=new DataGridViewTextBoxColumn{
                     Name=spec.Key,HeaderText=spec.Caption,ValueType=spec.ValueType,Width=spec.Width,MinimumWidth=spec.MinimumWidth,
                     Visible=spec.Visible,ReadOnly=spec.ReadOnly,Resizable=spec.Resizable?DataGridViewTriState.True:DataGridViewTriState.False,
-                    ToolTipText=spec.ToolTipText??string.Empty,DefaultCellStyle=style,SortMode=DataGridViewColumnSortMode.Programmatic
+                    ToolTipText=spec.ToolTipText??string.Empty,DefaultCellStyle=style,SortMode=spec.AllowSort?DataGridViewColumnSortMode.Programmatic:DataGridViewColumnSortMode.NotSortable
                 };
                 column.HeaderCell.Style=headerStyle;Columns.Add(column);
             }
