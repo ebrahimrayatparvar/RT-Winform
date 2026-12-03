@@ -78,3 +78,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 ## Banded Grid و Command Palette
 - [گرید با Header گروه‌بندی‌شده](docs/fa/RTBandedGridControl.md)
 - [پالت فرمان سریع](docs/fa/RTCommandPalette.md)
+
+## مدیریت اسناد تب‌دار
+- [RTDocumentManager](docs/fa/RTDocumentManager.md)

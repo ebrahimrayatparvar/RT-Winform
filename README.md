@@ -147,6 +147,8 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTBandedGridControl](docs/components/RTBandedGridControl.md) · [Persian](docs/fa/RTBandedGridControl.md)
 - [RTCommandPalette](docs/components/RTCommandPalette.md) · [Persian](docs/fa/RTCommandPalette.md)
 
+- [RTDocumentManager](docs/components/RTDocumentManager.md) · [Persian](docs/fa/RTDocumentManager.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

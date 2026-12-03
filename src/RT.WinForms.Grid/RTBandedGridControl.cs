@@ -33,7 +33,7 @@ public class RTBandedGridControl:RTGridControl
         e.PaintBackground(e.ClipBounds,true);
         var lower=new Rectangle(e.CellBounds.X,e.CellBounds.Y+band,e.CellBounds.Width,e.CellBounds.Height-band);
         TextRenderer.DrawText(e.Graphics,Columns[e.ColumnIndex].HeaderText,ColumnHeadersDefaultCellStyle.Font??Font,Rectangle.Inflate(lower,-4,-1),t.Text,
-            TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|(RightToLeft==RightToLeft.Yes?TextFormatFlags.RightToLeft:0));
+            TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|(RightToLeft==RightToLeft.Yes?TextFormatFlags.RightToLeft:(TextFormatFlags)0));
         using var border=new Pen(t.Border);e.Graphics.DrawRectangle(border,e.CellBounds.X,e.CellBounds.Y,e.CellBounds.Width-1,e.CellBounds.Height-1);e.Handled=true;
     }
     protected override void OnPaint(PaintEventArgs e)
