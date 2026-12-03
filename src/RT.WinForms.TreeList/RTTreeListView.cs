@@ -43,7 +43,7 @@ public class RTTreeListView:UserControl
     private void ApplySearch()
     {
         string term=search.Text.Trim();
-        if(term.Length==0)tree.SetFilter(null);
+        if(term.Length==0)tree.ClearFilter();
         else tree.SetFilter(node=>searchColumns.Any(key=>node.Values.TryGetValue(key,out var value)&&(Convert.ToString(value,System.Globalization.CultureInfo.CurrentCulture)??string.Empty).Contains(term,StringComparison.CurrentCultureIgnoreCase)));
         UpdateStatus();SearchChanged?.Invoke(this,EventArgs.Empty);
     }
