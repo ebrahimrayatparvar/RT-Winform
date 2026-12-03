@@ -31,7 +31,7 @@ public sealed class RTGridView<T>:UserControl
     {
         Controls.Add(grid);Controls.Add(footer);Controls.Add(autoFilterBar);Controls.Add(bar);
         bar.Controls.Add(search);search.TextChanged+=(_,_)=>RefreshView();
-        AddButton("Columns",()=>grid.ShowColumnChooser(this));
+        AddButton("Columns",()=>grid.ShowColumnManager(this));
         AddButton("Clear filters",()=>{filters.Clear();autoFilters.Clear();distinctFilters.Clear();search.Clear();foreach(var input in autoFilterInputs.Values)input.Clear();RefreshView();});
         AddButton("Ungroup",()=>{groupDescriptors.Clear();RefreshView();});
         grid.ColumnHeaderMouseClick+=HeaderClick;
