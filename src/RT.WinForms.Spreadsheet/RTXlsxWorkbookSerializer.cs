@@ -172,6 +172,13 @@ public static class RTXlsxWorkbookSerializer
             foreach(var range in sheet.MergedRanges)merges.Add(new XElement(Main+"mergeCell",new XAttribute("ref",range.ToString())));
             root.Add(merges);
         }
+        var validations=sheet.Model.StoredValidations().ToArray();
+        if(validations.Length>0)
+        {
+            var validationRoot=new XElement(Main+"dataValidations",new XAttribute("count",validations.Length));
+            foreach(var item in validations)validationRoot.Add(ValidationXml(item.Address,item.Validation));
+            root.Add(validationRoot);
+        }
         var links=sheet.Model.StoredMetadata().Where(x=>!string.IsNullOrWhiteSpace(x.Hyperlink)).ToArray();
         if(links.Length>0)
         {
@@ -245,6 +252,20 @@ public static class RTXlsxWorkbookSerializer
                 _=>ReadNumeric(raw,importedStyle?.IsDate==true)};
             sheet.Model.SetValue(address,value);if(importedStyle?.Style is not null)sheet.Model.SetStyle(address,importedStyle.Style);
         }
+        foreach(var element in doc.Descendants(Main+"dataValidation"))
+        {
+            if(!TryReadValidation(element,out var rule))continue;
+            string refs=(string?)element.Attribute("sqref")??"";
+            foreach(var token in refs.Split(' ',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries))
+            {
+                if(RTCellRange.TryParse(token.Replace("$","",StringComparison.Ordinal),out var range))
+                {
+                    for(int row=range.FirstRow;row<=range.LastRow;row++)for(int col=range.FirstColumn;col<=range.LastColumn;col++)
+                        sheet.Model.SetValidation(new(row,col),rule);
+                }
+                else if(RTCellAddress.TryParse(token.Replace("$","",StringComparison.Ordinal),out var address))sheet.Model.SetValidation(address,rule);
+            }
+        }
         var merged=doc.Descendants(Main+"mergeCell").Select(x=>(string?)x.Attribute("ref")).Where(x=>!string.IsNullOrWhiteSpace(x)).Select(x=>RTCellRange.TryParse(x!,out var range)?range:(RTCellRange?)null).Where(x=>x is not null).Select(x=>x!.Value).ToArray();
         if(merged.Length>0)sheet.SetMergedRanges(merged);
         foreach(var hyperlink in doc.Descendants(Main+"hyperlink"))
@@ -252,6 +273,89 @@ public static class RTXlsxWorkbookSerializer
             string? reference=(string?)hyperlink.Attribute("ref"),id=(string?)hyperlink.Attribute(Rel+"id");if(reference is null||id is null||!hyperlinkRelations.TryGetValue(id,out var target)||!RTCellAddress.TryParse(reference,out var address))continue;
             sheet.Model.SetHyperlink(address,target);
         }
+    }
+
+    private static XElement ValidationXml(RTCellAddress address,RTSpreadsheetValidation rule)
+    {
+        string type=rule.Kind switch{
+            RTSpreadsheetValidationKind.WholeNumber=>"whole",
+            RTSpreadsheetValidationKind.Decimal=>"decimal",
+            RTSpreadsheetValidationKind.Date=>"date",
+            RTSpreadsheetValidationKind.Time=>"time",
+            RTSpreadsheetValidationKind.TextLength=>"textLength",
+            RTSpreadsheetValidationKind.List=>"list",
+            _=>"none"};
+        var element=new XElement(Main+"dataValidation",new XAttribute("type",type),new XAttribute("sqref",address.ToString()),new XAttribute("allowBlank",rule.AllowBlank?1:0));
+        if(!string.IsNullOrWhiteSpace(rule.ErrorMessage)){element.SetAttributeValue("showErrorMessage",1);element.SetAttributeValue("error",rule.ErrorMessage);}
+        if(rule.Kind==RTSpreadsheetValidationKind.List)
+        {
+            string joined=string.Join(",",rule.AllowedValues??Array.Empty<string>());
+            joined=joined.Replace(""","""",StringComparison.Ordinal);
+            element.Add(new XElement(Main+"formula1","""+joined+"""));return element;
+        }
+        string? min=ValidationBound(rule,true),max=ValidationBound(rule,false);
+        if(min is not null&&max is not null){element.SetAttributeValue("operator","between");element.Add(new XElement(Main+"formula1",min),new XElement(Main+"formula2",max));}
+        else if(min is not null){element.SetAttributeValue("operator","greaterThanOrEqual");element.Add(new XElement(Main+"formula1",min));}
+        else if(max is not null){element.SetAttributeValue("operator","lessThanOrEqual");element.Add(new XElement(Main+"formula1",max));}
+        return element;
+    }
+
+    private static string? ValidationBound(RTSpreadsheetValidation rule,bool minimum)
+    {
+        if(rule.Kind==RTSpreadsheetValidationKind.Date)
+        {
+            var date=minimum?rule.MinimumDate:rule.MaximumDate;return date is null?null:ExcelSerial(date.Value).ToString("R",CultureInfo.InvariantCulture);
+        }
+        var number=minimum?rule.Minimum:rule.Maximum;if(number is null)return null;
+        if(rule.Kind==RTSpreadsheetValidationKind.Time)return ((double)number.Value/(24d*60d)).ToString("R",CultureInfo.InvariantCulture);
+        return number.Value.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private static bool TryReadValidation(XElement element,out RTSpreadsheetValidation rule)
+    {
+        rule=new();string type=(string?)element.Attribute("type")??"none";
+        var kind=type switch{
+            "whole"=>RTSpreadsheetValidationKind.WholeNumber,
+            "decimal"=>RTSpreadsheetValidationKind.Decimal,
+            "date"=>RTSpreadsheetValidationKind.Date,
+            "time"=>RTSpreadsheetValidationKind.Time,
+            "textLength"=>RTSpreadsheetValidationKind.TextLength,
+            "list"=>RTSpreadsheetValidationKind.List,
+            _=>RTSpreadsheetValidationKind.Any};
+        if(kind==RTSpreadsheetValidationKind.Any)return false;
+        bool allowBlank=(string?)element.Attribute("allowBlank") is "1" or "true" or "TRUE";
+        string? error=(string?)element.Attribute("error");string? f1=element.Element(Main+"formula1")?.Value,f2=element.Element(Main+"formula2")?.Value;
+        string op=(string?)element.Attribute("operator")??"between";
+        if(kind==RTSpreadsheetValidationKind.List)
+        {
+            string content=(f1??"").Trim();if(content.Length>=2&&content[0]=='"'&&content[^1]=='"')content=content[1..^1];
+            var list=content.Length==0?Array.Empty<string>():content.Replace("""",""",StringComparison.Ordinal).Split(',').Select(x=>x.Trim()).ToArray();
+            rule=new(kind,AllowedValues:list,AllowBlank:allowBlank,ErrorMessage:error);return true;
+        }
+        decimal? min=null,max=null;DateTime? minDate=null,maxDate=null;
+        if(kind==RTSpreadsheetValidationKind.Date)
+        {
+            if(TryExcelDate(f1,out var d1)){if(op=="lessThanOrEqual")maxDate=d1;else minDate=d1;}
+            if(TryExcelDate(f2,out var d2))maxDate=d2;
+            if(op=="greaterThanOrEqual")maxDate=null;
+        }
+        else
+        {
+            decimal? n1=ValidationNumber(f1,kind),n2=ValidationNumber(f2,kind);
+            if(op=="lessThanOrEqual")max=n1;else min=n1;if(n2 is not null)max=n2;if(op=="greaterThanOrEqual")max=null;
+        }
+        rule=new(kind,min,max,minDate,maxDate,null,allowBlank,error);return true;
+    }
+
+    private static decimal? ValidationNumber(string? text,RTSpreadsheetValidationKind kind)
+    {
+        if(!decimal.TryParse(text,NumberStyles.Float,CultureInfo.InvariantCulture,out var number))return null;
+        return kind==RTSpreadsheetValidationKind.Time?number*24m*60m:number;
+    }
+    private static bool TryExcelDate(string? text,out DateTime date)
+    {
+        date=default;if(!double.TryParse(text,NumberStyles.Float,CultureInfo.InvariantCulture,out var serial))return false;
+        try{date=FromExcelSerial(serial);return true;}catch(ArgumentException){return false;}
     }
 
     private static object? ReadNumeric(string? raw,bool isDate)
