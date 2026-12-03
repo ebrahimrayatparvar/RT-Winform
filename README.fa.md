@@ -174,3 +174,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 ## Gantt و iCalendar
 - [RTGanttControl](docs/fa/RTGanttControl.md): Timeline پروژه با سلسله‌مراتب، Progress و Dependency.
 - [RTSchedulerIcsExporter](docs/fa/RTSchedulerIcsExporter.md): Import/Export فایل ICS و Recurrence.
+
+## Timeline
+- [RTTimelineControl](docs/fa/RTTimelineControl.md): تاریخچه و Audit Log افقی/عمودی با تاریخ میلادی داخلی و نمایش شمسی/میلادی.
