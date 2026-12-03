@@ -65,6 +65,8 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTChartControl](docs/components/RTChartControl.md) · [Persian](docs/fa/RTChartControl.md)
 - [RTXYChartControl](docs/components/RTXYChartControl.md) · [Persian](docs/fa/RTXYChartControl.md)
 - [RTNavigation](docs/components/RTNavigation.md) · [Persian](docs/fa/RTNavigation.md)
+- [RTNavigationPane](docs/components/RTNavigationPane.md) · [Persian](docs/fa/RTNavigationPane.md)
+- [RTTileView](docs/components/RTTileView.md) · [Persian](docs/fa/RTTileView.md)
 - [RTGridPrintDocument](docs/components/RTGridPrintDocument.md) · [Persian](docs/fa/RTGridPrintDocument.md)
 
 - [RTVectorIcon / RTSvgPictureBox](docs/components/RTVectorIcon.md) · [Persian](docs/fa/RTVectorIcon.md)
