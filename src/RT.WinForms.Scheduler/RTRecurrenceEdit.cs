@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using RT.WinForms.Controls;
+using RT.WinForms.Core;
+using System.Globalization;
 
 namespace RT.WinForms.Scheduler;
 
@@ -45,15 +47,19 @@ public class RTRecurrenceEdit:UserControl
         layout.AddField(RT.WinForms.Core.RTLocalization.Text("Scheduler.WeekDays","Week days"),weekDays);
         limitCount.Text=RT.WinForms.Core.RTLocalization.Text("Scheduler.Count","Count");limitUntil.Text=RT.WinForms.Core.RTLocalization.Text("Scheduler.Until","Until");
         Controls.Add(layout);
+        RTSettings.Changed+=SettingsChanged;
 
         frequency.SelectedIndexChanged+=Changed;interval.ValueChanged+=Changed;limitCount.CheckedChanged+=Changed;count.ValueChanged+=Changed;limitUntil.CheckedChanged+=Changed;until.ValueChanged+=Changed;
         LoadValue(null);
     }
 
-    private static string ShortDay(DayOfWeek day)=>day switch
+    private static string ShortDay(DayOfWeek day)=>CultureInfo.CurrentUICulture.DateTimeFormat.GetAbbreviatedDayName(day);
+    private void SettingsChanged(object? sender,EventArgs e)
     {
-        DayOfWeek.Saturday=>"Sat",DayOfWeek.Sunday=>"Sun",DayOfWeek.Monday=>"Mon",DayOfWeek.Tuesday=>"Tue",DayOfWeek.Wednesday=>"Wed",DayOfWeek.Thursday=>"Thu",_=>"Fri"
-    };
+        foreach(var pair in dayChecks)pair.Value.Text=ShortDay(pair.Key);
+    }
+
+    protected override void Dispose(bool disposing){if(disposing)RTSettings.Changed-=SettingsChanged;base.Dispose(disposing);}
 
     private void Changed(object? sender,EventArgs e)
     {
