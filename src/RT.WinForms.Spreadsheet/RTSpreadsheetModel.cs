@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using RT.WinForms.Core;
 
 namespace RT.WinForms.Spreadsheet;
 
@@ -72,7 +73,7 @@ public sealed class RTSpreadsheetModel
     public event EventHandler? HistoryChanged;
     public bool CanUndo=>undo.Count>0;
     public bool CanRedo=>redo.Count>0;
-    public int UsedRowCount=>values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Select(x=>x.Row+1).DefaultIfEmpty(0).Max();
+    public int UsedRowCount=>values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Concat(validations.Keys).Select(x=>x.Row+1).DefaultIfEmpty(0).Max();
     public int UsedColumnCount=>values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Select(x=>x.Column+1).DefaultIfEmpty(0).Max();
 
     public void SetValue(RTCellAddress address,object? value)
@@ -147,13 +148,13 @@ public sealed class RTSpreadsheetModel
 
     public IEnumerable<(RTCellAddress Address,object? Value,string? Formula)> UsedCells()
     {
-        foreach(var address in values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Distinct().OrderBy(x=>x.Row).ThenBy(x=>x.Column))
+        foreach(var address in values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Concat(validations.Keys).Distinct().OrderBy(x=>x.Row).ThenBy(x=>x.Column))
             yield return(address,GetValue(address),GetFormula(address));
     }
 
     public IEnumerable<(RTCellAddress Address,object? RawValue,string? Formula)> StoredCells()
     {
-        foreach(var address in values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Distinct().OrderBy(x=>x.Row).ThenBy(x=>x.Column))
+        foreach(var address in values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Concat(validations.Keys).Distinct().OrderBy(x=>x.Row).ThenBy(x=>x.Column))
             yield return(address,GetRawValue(address),GetFormula(address));
     }
 
