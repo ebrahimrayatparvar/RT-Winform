@@ -196,6 +196,8 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [RTMessageDialog](docs/components/RTMessageDialog.md) · [Persian](docs/fa/RTMessageDialog.md)
 
+- [Computed columns and persistent selection](docs/components/RTComputedGridSource.md) · [Persian](docs/fa/RTComputedGridSource.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

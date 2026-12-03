@@ -149,3 +149,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## MessageDialog اختصاصی
 - [RTMessageDialog](docs/fa/RTMessageDialog.md)
+
+## Computed Column و Selection پایدار Grid
+- [راهنما](docs/fa/RTComputedGridSource.md)
