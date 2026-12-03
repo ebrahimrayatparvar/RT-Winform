@@ -14,7 +14,7 @@ public class RTListView:ListView
     private void ApplyTheme(){var t=RTThemeManager.Current;BackColor=t.Surface;ForeColor=t.Text;Invalidate();}
     private void DrawHeader(object? sender,DrawListViewColumnHeaderEventArgs e)
     {
-        var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;using var b=new SolidBrush(p.SurfaceAlt);e.Graphics.FillRectangle(b,e.Bounds);using var pen=new Pen(t.Border);e.Graphics.DrawLine(pen,e.Bounds.Left,e.Bounds.Bottom-1,e.Bounds.Right,e.Bounds.Bottom-1);
+        var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;using var b=new SolidBrush(p.SurfaceAlt);e.Graphics.FillRectangle(b,e.Bounds);using var pen=new Pen(t.Border);e.Graphics.DrawLine(pen,e.Bounds.Left,e.Bounds.Bottom-1,e.Bounds.Right,e.Bounds.Bottom-1);
         var flags=TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|(e.Header.TextAlign switch{HorizontalAlignment.Center=>TextFormatFlags.HorizontalCenter,HorizontalAlignment.Right=>TextFormatFlags.Right,_=>TextFormatFlags.Left})|(RightToLeft==RightToLeft.Yes?TextFormatFlags.RightToLeft:0);
         TextRenderer.DrawText(e.Graphics,e.Header.Text,Font,Rectangle.Inflate(e.Bounds,-7,0),t.Text,flags);
     }
@@ -39,7 +39,7 @@ public class RTListView:ListView
     }
     private void DrawBackground(Graphics g,Rectangle bounds,int row,bool selected)
     {
-        var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;Color c=selected?t.Accent:AlternateRows&&row%2==1?p.SurfaceAlt:t.Surface;using var b=new SolidBrush(c);g.FillRectangle(b,bounds);
+        var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;Color c=selected?t.Accent:AlternateRows&&row%2==1?p.SurfaceAlt:t.Surface;using var b=new SolidBrush(c);g.FillRectangle(b,bounds);
     }
     private void ThemeChanged(object? s,EventArgs e)=>ApplyTheme();
     protected override void Dispose(bool disposing){if(disposing)RTThemeManager.Changed-=ThemeChanged;base.Dispose(disposing);}
