@@ -64,6 +64,8 @@ public sealed class RTSpreadsheetModel
     private readonly Dictionary<RTCellAddress,RTSpreadsheetCellStyle> styles=new();
     private readonly Dictionary<RTCellAddress,RTSpreadsheetValidation> validations=new();
     private readonly Dictionary<string,RTCellRange> namedRanges=new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<RTCellAddress,string> notes=new();
+    private readonly Dictionary<RTCellAddress,string> hyperlinks=new();
     private readonly Stack<CellChange[]> undo=new();
     private readonly Stack<CellChange[]> redo=new();
     private List<CellChange>? batch;
@@ -79,7 +81,7 @@ public sealed class RTSpreadsheetModel
     public bool CanRedo=>redo.Count>0;
     public void Recalculate(){cache.Clear();Changed?.Invoke(this,EventArgs.Empty);}
     public IReadOnlyDictionary<string,RTCellRange> NamedRanges=>new Dictionary<string,RTCellRange>(namedRanges,StringComparer.OrdinalIgnoreCase);
-    public int UsedRowCount=>values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Concat(validations.Keys).Select(x=>x.Row+1).DefaultIfEmpty(0).Max();
+    public int UsedRowCount=>values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Concat(validations.Keys).Concat(notes.Keys).Concat(hyperlinks.Keys).Select(x=>x.Row+1).DefaultIfEmpty(0).Max();
     public int UsedColumnCount=>values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Select(x=>x.Column+1).DefaultIfEmpty(0).Max();
 
     public void SetValue(RTCellAddress address,object? value)
@@ -94,6 +96,10 @@ public sealed class RTSpreadsheetModel
     }
 
     public string? GetFormula(RTCellAddress address)=>formulas.TryGetValue(address,out var f)?f:null;
+    public string? GetNote(RTCellAddress address)=>notes.TryGetValue(address,out var value)?value:null;
+    public string? GetHyperlink(RTCellAddress address)=>hyperlinks.TryGetValue(address,out var value)?value:null;
+    public void SetNote(RTCellAddress address,string? note){Validate(address);string value=(note??"").Trim();if(value.Length==0)notes.Remove(address);else notes[address]=value;Changed?.Invoke(this,EventArgs.Empty);}
+    public void SetHyperlink(RTCellAddress address,string? hyperlink){Validate(address);string value=(hyperlink??"").Trim();if(value.Length==0)hyperlinks.Remove(address);else hyperlinks[address]=value;Changed?.Invoke(this,EventArgs.Empty);}
     public void DefineName(string name,RTCellRange range)
     {
         name=(name??"").Trim();if(!System.Text.RegularExpressions.Regex.IsMatch(name,@"^[A-Za-z_][A-Za-z0-9_]*$")||RTFormulaReferences.TryParse(name,out _))throw new ArgumentException("Invalid or cell-like range name.",nameof(name));
@@ -220,6 +226,8 @@ public sealed class RTSpreadsheetModel
         var newFormulas=new Dictionary<RTCellAddress,string>();foreach(var pair in formulas)if(keep(pair.Key))newFormulas[map(pair.Key)]=formulaMap(pair.Value);
         var newStyles=new Dictionary<RTCellAddress,RTSpreadsheetCellStyle>();foreach(var pair in styles)if(keep(pair.Key))newStyles[map(pair.Key)]=pair.Value;
         var newValidations=new Dictionary<RTCellAddress,RTSpreadsheetValidation>();foreach(var pair in validations)if(keep(pair.Key))newValidations[map(pair.Key)]=pair.Value;
+        var newNotes=new Dictionary<RTCellAddress,string>();foreach(var pair in notes)if(keep(pair.Key))newNotes[map(pair.Key)]=pair.Value;
+        var newLinks=new Dictionary<RTCellAddress,string>();foreach(var pair in hyperlinks)if(keep(pair.Key))newLinks[map(pair.Key)]=pair.Value;
         var newNames=new Dictionary<string,RTCellRange>(StringComparer.OrdinalIgnoreCase);
         foreach(var pair in namedRanges)
         {
@@ -233,6 +241,8 @@ public sealed class RTSpreadsheetModel
         formulas.Clear();foreach(var pair in newFormulas)formulas[pair.Key]=pair.Value;
         styles.Clear();foreach(var pair in newStyles)styles[pair.Key]=pair.Value;
         validations.Clear();foreach(var pair in newValidations)validations[pair.Key]=pair.Value;
+        notes.Clear();foreach(var pair in newNotes)notes[pair.Key]=pair.Value;
+        hyperlinks.Clear();foreach(var pair in newLinks)hyperlinks[pair.Key]=pair.Value;
         namedRanges.Clear();foreach(var pair in newNames)namedRanges[pair.Key]=pair.Value;
         AcceptChanges();Invalidate(false);
     }
@@ -337,6 +347,12 @@ public sealed class RTSpreadsheetModel
     {
         if(batch is null)return;var changes=batch.ToArray();batch=null;if(changes.Length>0){undo.Push(changes);redo.Clear();HistoryChanged?.Invoke(this,EventArgs.Empty);}Invalidate(false);
     }
+    public IEnumerable<(RTCellAddress Address,string? Note,string? Hyperlink)> StoredMetadata()
+    {
+        foreach(var address in notes.Keys.Concat(hyperlinks.Keys).Distinct().OrderBy(x=>x.Row).ThenBy(x=>x.Column))
+            yield return(address,GetNote(address),GetHyperlink(address));
+    }
+
     public IEnumerable<(RTCellAddress Address,RTSpreadsheetValidation Validation)> StoredValidations()
     {
         foreach(var pair in validations.OrderBy(x=>x.Key.Row).ThenBy(x=>x.Key.Column))yield return(pair.Key,pair.Value);
