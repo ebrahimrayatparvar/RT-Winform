@@ -1,3 +1,4 @@
+using RT.WinForms.Core;
 using System.ComponentModel;
 namespace RT.WinForms.Controls;
 public sealed record RTLookupItem(object Key,string Caption);
@@ -19,7 +20,7 @@ public class RTLookupEdit:UserControl
     public object? Value{get=>value;set{if(Equals(this.value,value))return;this.value=value;_ = RefreshCaptionAsync();ValueChanged?.Invoke(this,EventArgs.Empty);}}
     [DefaultValue(50)]public int PageSize{get;set;}=50;
     public event EventHandler? ValueChanged;
-    public event EventHandler<Exception>? LoadFailed;
+    public event EventHandler<RTExceptionEventArgs>? LoadFailed;
     public RTLookupEdit(){Height=36;Controls.Add(text);Controls.Add(button);button.Click+=async(_,_)=>await OpenAsync();}
     public void SetItems(IEnumerable<RTLookupItem> values){provider=null;var list=values.ToArray();Validate(list);items=list;if(value is not null&&!items.Any(i=>Equals(i.Key,value)))value=null;RefreshCaptionLocal();}
     public void SetProvider(IRTLookupProvider value){provider=value??throw new ArgumentNullException(nameof(value));items=Array.Empty<RTLookupItem>();_ = RefreshCaptionAsync();}
@@ -31,7 +32,7 @@ public class RTLookupEdit:UserControl
         if(value is null){text.Text="";return;}
         try{var item=await provider.FindAsync(value,token);if(!token.IsCancellationRequested&&!IsDisposed)text.Text=item?.Caption??"";}
         catch(OperationCanceledException)when(token.IsCancellationRequested){}
-        catch(Exception ex){if(!token.IsCancellationRequested&&!IsDisposed)LoadFailed?.Invoke(this,ex);}
+        catch(Exception ex){if(!token.IsCancellationRequested&&!IsDisposed)LoadFailed?.Invoke(this,new RTExceptionEventArgs(ex));}
     }
     private async Task OpenAsync()
     {
@@ -53,7 +54,7 @@ public class RTLookupEdit:UserControl
                 if(token.IsCancellationRequested)return;foreach(var item in batch)list.Items.Add(item);offset+=batch.Count;more.Enabled=batch.Count==PageSize;if(list.Items.Count>0&&list.SelectedIndex<0)list.SelectedIndex=0;
             }
             catch(OperationCanceledException)when(token.IsCancellationRequested){}
-            catch(Exception ex){if(!token.IsCancellationRequested)LoadFailed?.Invoke(this,ex);}
+            catch(Exception ex){if(!token.IsCancellationRequested)LoadFailed?.Invoke(this,new RTExceptionEventArgs(ex));}
         }
         var debounce=new System.Windows.Forms.Timer{Interval=250};debounce.Tick+=async(_,_)=>{debounce.Stop();await Load(false);};
         search.TextChanged+=(_,_)=>{debounce.Stop();debounce.Start();};more.Click+=async(_,_)=>await Load(true);list.DoubleClick+=(_,_)=>{if(list.SelectedItem is RTLookupItem)form.DialogResult=DialogResult.OK;};
