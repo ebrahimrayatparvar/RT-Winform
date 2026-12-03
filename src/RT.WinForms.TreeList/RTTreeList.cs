@@ -297,7 +297,7 @@ public class RTTreeList:RTGridControl
     private HashSet<string>? BuildMatchSet()
     {
         if(filterText is null&&filterPredicate is null)return null;var matched=new HashSet<string>(StringComparer.Ordinal);
-        var order=new List<RTTreeNode>();var stack=new Stack<RTTreeNode>(roots.Reverse());
+        var order=new List<RTTreeNode>();var stack=new Stack<RTTreeNode>(roots.AsEnumerable().Reverse());
         while(stack.TryPop(out var node)){order.Add(node);if(data.Children.TryGetValue(node.Key,out var children))for(int i=children.Count-1;i>=0;i--)stack.Push(children[i]);}
         for(int i=order.Count-1;i>=0;i--)
         {
@@ -365,7 +365,7 @@ public class RTTreeList:RTGridControl
         {
             if(!enabled)return Rectangle.Empty;var r=rtl?new Rectangle(cursor-unit,cell.Top+(cell.Height-unit)/2,unit,unit):new Rectangle(cursor,cell.Top+(cell.Height-unit)/2,unit,unit);cursor+=rtl?-unit-2:unit+2;return r;
         }
-        var expand=Take(true),check=Take(showCheckBoxes),icon=Take(icons.ContainsKey(data.Rows[row].Node.Key));
+        var expand=Take(true);var check=Take(showCheckBoxes);var icon=Take(icons.ContainsKey(data.Rows[row].Node.Key));
         var text=rtl?new Rectangle(cell.Left+4,cell.Top,Math.Max(1,cursor-cell.Left-6),cell.Height):new Rectangle(cursor,cell.Top,Math.Max(1,cell.Right-cursor-4),cell.Height);
         return(expand,check,icon,text);
     }
