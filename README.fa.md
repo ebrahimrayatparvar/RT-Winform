@@ -143,3 +143,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 ## RichText و CheckedList
 - [RTRichTextEdit](docs/fa/RTRichTextEdit.md): ویرایشگر Rich Text با Toolbar سبک، RTF، فایل Text، تشخیص URL و رفتار بومی Clipboard/IME.
 - [RTCheckedListBox](docs/fa/RTCheckedListBox.md): CheckedListBox با Theme اختصاصی، ردیف یکی‌درمیان، Check All و دریافت مقدارهای انتخاب‌شده به‌صورت نوع‌دار.
+
+## گزارش چاپی حرفه‌ای
+- [RTGridReportDocument](docs/fa/RTGridReportDocument.md)

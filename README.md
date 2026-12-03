@@ -192,6 +192,8 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTRichTextEdit](docs/components/RTRichTextEdit.md) · [Persian](docs/fa/RTRichTextEdit.md)
 - [RTCheckedListBox](docs/components/RTCheckedListBox.md) · [Persian](docs/fa/RTCheckedListBox.md)
 
+- [RTGridReportDocument](docs/components/RTGridReportDocument.md) · [Persian](docs/fa/RTGridReportDocument.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
