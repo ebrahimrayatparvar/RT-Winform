@@ -36,6 +36,10 @@ RT.WinForms.Charts contains indexed charts and true numeric-X charts. Both suppo
 
 RT.WinForms.Scheduler provides Month, Week and Day scheduling views, a ready-made navigator, Gregorian/Persian display-calendar navigation, typed Gregorian DateTime appointments, recurring Daily/Weekly/Monthly/Yearly rules, and optional resource lanes. Recurrences are expanded only for the visible range. The Scheduler module also includes RTGanttControl for hierarchical project tasks, progress, dependency links and Day/Week/Month time scales.
 
+## Spreadsheet
+
+RT.WinForms.Spreadsheet provides a lightweight virtual spreadsheet and multi-sheet workbook without Office runtime dependencies. Cells can store typed values or formulas; date values remain Gregorian DateTime internally while display follows RTCalendar. The formula engine supports arithmetic, comparisons, ranges, common aggregates, IF, circular-reference detection, clipboard fill operations and typed JSON workbook persistence.
+
 ## Export and printing
 
 RT.WinForms.Export provides dependency-free CSV and XLSX, plus independent raster-PDF generation that supports Persian/RTL without relying on Microsoft Print to PDF. XLSX uses typed Excel dates by default and exposes explicit display-calendar/ISO text modes.
