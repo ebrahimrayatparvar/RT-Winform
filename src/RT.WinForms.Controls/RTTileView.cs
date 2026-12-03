@@ -37,7 +37,7 @@ public class RTTileView:ScrollableControl
     private int Columns=>Math.Max(1,(ClientSize.Width-Gap)/(TileWidth+Gap));
     private Rectangle TileRect(int index)
     {
-        int cols=Columns,row=index/cols,col=index%cols;return new Rectangle(Gap+col*(TileWidth+Gap)+AutoScrollPosition.X,Gap+row*(TileHeight+Gap)+AutoScrollPosition.Y,TileWidth,TileHeight);
+        int cols=Columns,row=index/cols,col=index%cols;if(RightToLeft==RightToLeft.Yes)col=cols-1-col;return new Rectangle(Gap+col*(TileWidth+Gap)+AutoScrollPosition.X,Gap+row*(TileHeight+Gap)+AutoScrollPosition.Y,TileWidth,TileHeight);
     }
     private int Hit(Point p){for(int i=0;i<items.Length;i++)if(TileRect(i).Contains(p))return i;return -1;}
     private void UpdateScroll(){int rows=(int)Math.Ceiling(items.Length/(double)Columns);AutoScrollMinSize=new Size(0,Gap+rows*(TileHeight+Gap));}
@@ -70,7 +70,14 @@ public class RTTileView:ScrollableControl
     {
         if(items.Length==0)return base.ProcessCmdKey(ref msg,keyData);int cols=Columns,next=SelectedIndex<0?0:SelectedIndex;
         if(keyData==Keys.Left)next--;else if(keyData==Keys.Right)next++;else if(keyData==Keys.Up)next-=cols;else if(keyData==Keys.Down)next+=cols;else if(keyData is Keys.Enter or Keys.Space){if(SelectedItem is RTTileItem item)ItemActivated?.Invoke(this,new(item));return true;}else return base.ProcessCmdKey(ref msg,keyData);
-        SelectedIndex=Math.Clamp(next,0,items.Length-1);return true;
+        SelectedIndex=Math.Clamp(next,0,items.Length-1);EnsureSelectedVisible();return true;
+    }
+
+    private void EnsureSelectedVisible()
+    {
+        if(SelectedIndex<0)return;var r=TileRect(SelectedIndex);int y=-AutoScrollPosition.Y;
+        if(r.Top<0)AutoScrollPosition=new Point(0,Math.Max(0,y+r.Top-Gap));
+        else if(r.Bottom>ClientSize.Height)AutoScrollPosition=new Point(0,Math.Max(0,y+r.Bottom-ClientSize.Height+Gap));
     }
 
     protected override void Dispose(bool disposing){if(disposing)RTThemeManager.Changed-=ThemeChanged;base.Dispose(disposing);}
