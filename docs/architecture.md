@@ -34,7 +34,7 @@ RT.WinForms.Charts contains indexed charts and true numeric-X charts. Both suppo
 
 ## Scheduler
 
-RT.WinForms.Scheduler provides Month, Week and Day scheduling views, a ready-made navigator, Gregorian/Persian display-calendar navigation, typed Gregorian DateTime appointments, recurring Daily/Weekly/Monthly/Yearly rules, and optional resource lanes. Recurrences are expanded only for the visible range.
+RT.WinForms.Scheduler provides Month, Week and Day scheduling views, a ready-made navigator, Gregorian/Persian display-calendar navigation, typed Gregorian DateTime appointments, recurring Daily/Weekly/Monthly/Yearly rules, and optional resource lanes. Recurrences are expanded only for the visible range. The Scheduler module also includes RTGanttControl for hierarchical project tasks, progress, dependency links and Day/Week/Month time scales.
 
 ## Export and printing
 
