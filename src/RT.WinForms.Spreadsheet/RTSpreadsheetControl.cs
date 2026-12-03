@@ -16,6 +16,7 @@ public class RTSpreadsheetControl:UserControl
     private bool syncingFormula;
     private readonly Dictionary<FontStyle,Font> styleFonts=new();
     private int frozenRowCount,frozenColumnCount;
+    private readonly List<RTSpreadsheetConditionalRule> conditionalRules=new();
 
     [DefaultValue(500)]public int SheetRows{get=>rows;set{if(value<1||value>1_048_576)throw new ArgumentOutOfRangeException(nameof(value));rows=value;ApplyDimensions();}}
     [DefaultValue(26)]public int SheetColumns{get=>columns;set{if(value<1||value>16_384)throw new ArgumentOutOfRangeException(nameof(value));columns=value;ApplyDimensions();}}
@@ -23,6 +24,7 @@ public class RTSpreadsheetControl:UserControl
     [Browsable(false)]public RTSpreadsheetModel Model=>model;
     [Browsable(false)]public RTCellAddress? CurrentAddress=>grid.CurrentCell is null?null:new(grid.CurrentCell.RowIndex,grid.CurrentCell.ColumnIndex);
     [Browsable(false)]public DataGridView Grid=>grid;
+    [Browsable(false)]public IReadOnlyList<RTSpreadsheetConditionalRule> ConditionalRules=>conditionalRules;
 
     public event EventHandler? SelectionChanged;
     public event EventHandler? CellChanged;
@@ -65,6 +67,9 @@ public class RTSpreadsheetControl:UserControl
     public void SetCellValidation(int row,int column,RTSpreadsheetValidation? validation)=>model.SetValidation(new(row,column),validation);
     public RTSpreadsheetValidation? GetCellValidation(int row,int column)=>model.GetValidation(new(row,column));
     public void ApplyValidationToSelection(RTSpreadsheetValidation? validation){foreach(DataGridViewCell cell in grid.SelectedCells)model.SetValidation(new(cell.RowIndex,cell.ColumnIndex),validation);grid.Invalidate();}
+    public void SetConditionalRules(IEnumerable<RTSpreadsheetConditionalRule> rules){conditionalRules.Clear();conditionalRules.AddRange(rules??throw new ArgumentNullException(nameof(rules)));grid.Invalidate();}
+    public void AddConditionalRule(RTSpreadsheetConditionalRule rule){ArgumentNullException.ThrowIfNull(rule);conditionalRules.Add(rule);grid.Invalidate();}
+    public void ClearConditionalRules(){conditionalRules.Clear();grid.Invalidate();}
     public RTSpreadsheetCellStyle? GetCellStyle(int row,int column)=>model.GetStyle(new(row,column));
     public void ApplyStyleToSelection(RTSpreadsheetCellStyle style)
     {
@@ -198,14 +203,22 @@ public class RTSpreadsheetControl:UserControl
         if(e.Value is DateTime d){e.Value=RTCalendar.Format(d);e.FormattingApplied=true;}
         else if(e.Value is DateOnly day){e.Value=RTCalendar.Format(day.ToDateTime(TimeOnly.MinValue));e.FormattingApplied=true;}
         else if(e.Value is decimal or double or float)e.CellStyle.Alignment=DataGridViewContentAlignment.MiddleRight;
-        if(style is null)return;
-        if(style.ForeColorArgb is int fore)e.CellStyle.ForeColor=Color.FromArgb(fore);
-        if(style.BackColorArgb is int back)e.CellStyle.BackColor=Color.FromArgb(back);
-        var fontStyle=(style.Bold?FontStyle.Bold:0)|(style.Italic?FontStyle.Italic:0)|(style.Underline?FontStyle.Underline:0);
-        if(fontStyle!=FontStyle.Regular)e.CellStyle.Font=StyleFont(fontStyle);
-        if(style.Alignment!=DataGridViewContentAlignment.NotSet)e.CellStyle.Alignment=style.Alignment;
-        e.CellStyle.WrapMode=style.Wrap?DataGridViewTriState.True:DataGridViewTriState.False;
-        if(!string.IsNullOrWhiteSpace(style.NumberFormat)&&e.Value is not DateTime&&e.Value is not DateOnly)e.CellStyle.Format=style.NumberFormat;
+        if(style is not null)ApplyCellStyle(e.CellStyle,style,e.Value);
+        foreach(var rule in conditionalRules)
+        {
+            if(!rule.Matches(address,e.Value))continue;ApplyCellStyle(e.CellStyle,rule.Style,e.Value);if(rule.StopIfTrue)break;
+        }
+    }
+
+    private void ApplyCellStyle(DataGridViewCellStyle target,RTSpreadsheetCellStyle style,object? value)
+    {
+        if(style.ForeColorArgb is int fore)target.ForeColor=Color.FromArgb(fore);
+        if(style.BackColorArgb is int back)target.BackColor=Color.FromArgb(back);
+        var fs=(style.Bold?FontStyle.Bold:0)|(style.Italic?FontStyle.Italic:0)|(style.Underline?FontStyle.Underline:0);
+        if(fs!=FontStyle.Regular)target.Font=StyleFont(fs);
+        if(style.Alignment!=DataGridViewContentAlignment.NotSet)target.Alignment=style.Alignment;
+        if(style.Wrap)target.WrapMode=DataGridViewTriState.True;
+        if(!string.IsNullOrWhiteSpace(style.NumberFormat)&&value is not DateTime&&value is not DateOnly)target.Format=style.NumberFormat;
     }
 
     private Font StyleFont(FontStyle style)
