@@ -71,6 +71,7 @@ public static class RTDesignCatalog
         [typeof(RTBreadcrumb)]=("Navigation","Breadcrumb",new Size(520,40)),
         [typeof(RTNavigationPane)]=("Navigation","Collapsible application navigation pane",new Size(620,360)),
         [typeof(RTTileView)]=("Navigation","Responsive dashboard tile view",new Size(620,320)),
+        [typeof(RTKanbanBoard)]=("Data","Interactive Kanban board",new Size(760,420)),
         [typeof(RTSchedulerControl)]=("Data","Calendar-aware month week and day scheduler",new Size(760,460)),
         [typeof(RTSchedulerNavigator)]=("Navigation","Scheduler navigation toolbar",new Size(560,44)),
         [typeof(RTGanttControl)]=("Data","Hierarchical gantt timeline",new Size(760,420)),
@@ -180,6 +181,7 @@ public static class RTPreviewFactory
             case RTRatingControl r:r.Value=4.5m;break;
             case RTThemePicker picker:picker.ApplyImmediately=false;break;
             case RTTileView tiles:tiles.SetItems(new[]{new RTTileItem("orders","Orders","1,240 open"),new RTTileItem("customers","Customers","Active accounts"),new RTTileItem("reports","Reports","Sales and inventory")});break;
+            case RTKanbanBoard kanban:kanban.SetBoard(new[]{new RTKanbanColumn("todo","Backlog",5),new RTKanbanColumn("doing","In progress",3,Color.MediumPurple),new RTKanbanColumn("done","Done",0,Color.SeaGreen)},new[]{new RTKanbanItem("a","todo","Prepare API","Review endpoints",35),new RTKanbanItem("b","doing","Grid polish","Column manager",70),new RTKanbanItem("c","done","Theme engine","Completed",100)});break;
             case RTNavigationPane pane:pane.AddPage("home","Home",new RTLabel{Text="Navigation content",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter});pane.AddPage("data","Data",new RTLabel{Text="Data content",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter});break;
             case RTSchedulerControl scheduler:
                 scheduler.SetAppointments(new[]{new RTSchedulerAppointment("Planning",DateTime.Today.AddHours(9),DateTime.Today.AddHours(10),Color.RoyalBlue),new RTSchedulerAppointment("Review",DateTime.Today.AddDays(1).AddHours(13),DateTime.Today.AddDays(1).AddHours(14).AddMinutes(30),Color.MediumPurple)});
