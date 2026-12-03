@@ -35,6 +35,7 @@ public static class RTDesignCatalog
         [typeof(RTSearchBox)]=("Editors","Debounced search box",new Size(280,36)),
         [typeof(RTRangeTrackBar)]=("Editors","Two-thumb range selector",new Size(300,48)),
         [typeof(RTRatingControl)]=("Editors","Star rating",new Size(170,36)),
+        [typeof(RTThemePicker)]=("Editors","Runtime skin density and accent selector",new Size(650,70)),
         [typeof(RTGridControl)]=("Data","Virtual data grid",new Size(620,300)),
         [typeof(RTEditableGridControl)]=("Data","Editable virtual grid",new Size(620,300)),
         [typeof(RTTreeList)]=("Data","Hierarchical virtual grid",new Size(620,300)),
@@ -153,6 +154,7 @@ public static class RTPreviewFactory
             case RTDateRangeEdit r:r.StartDate=DateTime.Today;r.EndDate=DateTime.Today.AddDays(7);break;
             case RTRangeTrackBar r:r.Minimum=0;r.Maximum=100;r.SetRange(25,75);break;
             case RTRatingControl r:r.Value=4.5m;break;
+            case RTThemePicker picker:picker.ApplyImmediately=false;break;
             case RTStepProgress s:s.SetSteps(new[]{new RTStepItem("Account"),new RTStepItem("Address"),new RTStepItem("Review"),new RTStepItem("Done")});s.CurrentStep=2;break;
             case RTAvatar av:av.Initials="ER";av.Status=RTAvatarStatus.Online;break;
             case RTChip chip:chip.Text="Active";chip.Checkable=true;chip.Checked=true;chip.ShowCloseButton=true;break;
