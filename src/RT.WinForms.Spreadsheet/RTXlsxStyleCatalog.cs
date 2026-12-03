@@ -8,6 +8,8 @@ internal sealed class RTXlsxStyleCatalog
     private static readonly XNamespace Main="http://schemas.openxmlformats.org/spreadsheetml/2006/main";
     private readonly List<Key> entries=new();
     private readonly Dictionary<Key,int> indexes=new();
+    private readonly List<RTSpreadsheetCellStyle> conditionalStyles=new();
+    private readonly Dictionary<RTSpreadsheetCellStyle,int> conditionalIndexes=new();
 
     internal readonly record struct Key(RTSpreadsheetCellStyle? Style,bool Date);
 
@@ -22,6 +24,8 @@ internal sealed class RTXlsxStyleCatalog
                 if(cell.Formula is not null)try{date=sheet.Spreadsheet.Model.GetValue(cell.Address) is DateTime or DateOnly;}catch{}
                 Add(new(sheet.Spreadsheet.Model.GetStyle(cell.Address),date));
             }
+            foreach(var rule in sheet.Spreadsheet.ConditionalRules)
+                if(!conditionalIndexes.ContainsKey(rule.Style)){conditionalIndexes[rule.Style]=conditionalStyles.Count;conditionalStyles.Add(rule.Style);}
         }
     }
 
@@ -31,6 +35,7 @@ internal sealed class RTXlsxStyleCatalog
     }
 
     public int IndexOf(RTSpreadsheetCellStyle? style,bool date)=>Add(new(style,date));
+    public int ConditionalStyleIndex(RTSpreadsheetCellStyle style)=>conditionalIndexes.TryGetValue(style,out var index)?index:throw new KeyNotFoundException("Conditional style is not registered.");
 
     public XDocument BuildXml()
     {
@@ -73,7 +78,22 @@ internal sealed class RTXlsxStyleCatalog
                 new XElement(Main+"borders",new XAttribute("count",1),new XElement(Main+"border",new XElement(Main+"left"),new XElement(Main+"right"),new XElement(Main+"top"),new XElement(Main+"bottom"),new XElement(Main+"diagonal"))),
                 new XElement(Main+"cellStyleXfs",new XAttribute("count",1),new XElement(Main+"xf",new XAttribute("numFmtId",0),new XAttribute("fontId",0),new XAttribute("fillId",0),new XAttribute("borderId",0))),
                 cellXfs,
-                new XElement(Main+"cellStyles",new XAttribute("count",1),new XElement(Main+"cellStyle",new XAttribute("name","Normal"),new XAttribute("xfId",0),new XAttribute("builtinId",0)))));
+                new XElement(Main+"cellStyles",new XAttribute("count",1),new XElement(Main+"cellStyle",new XAttribute("name","Normal"),new XAttribute("xfId",0),new XAttribute("builtinId",0))),
+                ConditionalDxfs()));
+    }
+
+    private XElement ConditionalDxfs()
+    {
+        var root=new XElement(Main+"dxfs",new XAttribute("count",conditionalStyles.Count));
+        foreach(var style in conditionalStyles)
+        {
+            var dxf=new XElement(Main+"dxf");
+            if(style.Bold||style.Italic||style.Underline||style.ForeColorArgb is not null)dxf.Add(Font(style));
+            if(style.BackColorArgb is int back)dxf.Add(Fill(back));
+            var alignment=Alignment(style);if(alignment is not null)dxf.Add(alignment);
+            root.Add(dxf);
+        }
+        return root;
     }
 
     private static XElement DefaultFont()=>new(Main+"font",new XElement(Main+"sz",new XAttribute("val",11)),new XElement(Main+"name",new XAttribute("val","Calibri")));
