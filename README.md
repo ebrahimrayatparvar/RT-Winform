@@ -137,6 +137,13 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [Multi-dimensional Pivot Designer](docs/components/RTPivotDesignerMulti.md) · [Persian](docs/fa/RTPivotDesignerMulti.md)
 - [Chart export and axis titles](docs/components/RTChartExport.md) · [Persian](docs/fa/RTChartExport.md)
 
+- [RTSearchBox](docs/components/RTSearchBox.md) · [Persian](docs/fa/RTSearchBox.md)
+- [RTRangeTrackBar](docs/components/RTRangeTrackBar.md) · [Persian](docs/fa/RTRangeTrackBar.md)
+- [RTRatingControl](docs/components/RTRatingControl.md) · [Persian](docs/fa/RTRatingControl.md)
+- [RTStepProgress](docs/components/RTStepProgress.md) · [Persian](docs/fa/RTStepProgress.md)
+- [RTAvatar](docs/components/RTAvatar.md) · [Persian](docs/fa/RTAvatar.md)
+- [RTChip](docs/components/RTChip.md) · [Persian](docs/fa/RTChip.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

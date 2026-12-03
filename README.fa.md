@@ -63,3 +63,11 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 ## Pivot چندبعدی و خروجی Chart
 - [طراح چندبعدی Pivot](docs/fa/RTPivotDesignerMulti.md)
 - [خروجی و عنوان‌های Chart](docs/fa/RTChartExport.md)
+
+## کنترل‌های تعاملی تکمیلی
+- [RTSearchBox](docs/fa/RTSearchBox.md): جست‌وجوی Debounceدار با Enter، Escape و دکمه پاک‌کردن.
+- [RTRangeTrackBar](docs/fa/RTRangeTrackBar.md): انتخاب بازه عددی با دو Thumb.
+- [RTRatingControl](docs/fa/RTRatingControl.md): امتیازدهی ستاره‌ای با مقدار نیم‌ستاره و کنترل صفحه‌کلید.
+- [RTStepProgress](docs/fa/RTStepProgress.md): نمایش روند چندمرحله‌ای افقی یا عمودی.
+- [RTAvatar](docs/fa/RTAvatar.md): آواتار دایره‌ای با تصویر/حروف و وضعیت حضور.
+- [RTChip](docs/fa/RTChip.md): چیپ کپسولی قابل انتخاب و حذف.
