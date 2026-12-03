@@ -16,3 +16,8 @@ File.WriteAllText("pivot-layout.json", workspace.CaptureLayout());
 ```
 
 The workspace keeps drill-down records typed as `T`; no reflection-based object mapping is required.
+
+
+The workspace forwards `SetFilters`, `ClearFilters`, `Filters` and `FilteredRowCount` to its embedded designer. Filters are included in `CaptureLayout()` / `RestoreLayout()`.
+
+The embedded `Pivot` and `DrillDownGrid` are normal RT grids and can be exported through `RTGridExportService`.
