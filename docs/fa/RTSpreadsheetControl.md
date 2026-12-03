@@ -85,3 +85,10 @@ Filter چندشرطی مقدار داده را تغییر نمی‌دهد و ف�
 هر سلول می‌تواند Note و Hyperlink مستقل داشته باشد. Note با علامت گوشه و Tooltip نمایش داده می‌شود. Hyperlink ظاهر Accent/Underline دارد و در DoubleClick فقط رویداد `HyperlinkActivated` را ایجاد می‌کند؛ کتابخانه URL را خودکار اجرا نمی‌کند.
 
 `RTSpreadsheetCellInfoDialog` برای ویرایش این دو مورد آماده است و JSON Workbook آن‌ها را ذخیره می‌کند.
+
+
+## Named Range و Cross-Sheet
+
+Formula می‌تواند به Sheet دیگر ارجاع دهد: `Sheet1!A1` یا برای نام دارای فاصله `'Sales 1405'!B2:C10`.
+
+با تغییر نام Sheet، Referenceهای وابسته بازنویسی می‌شوند و با حذف Sheet به `#REF!` تبدیل می‌شوند. Named Range با `DefineName` یا `RTSpreadsheetNameManager` تعریف می‌شود و در JSON/XLSX نگهداری می‌شود. Circular Reference بین Sheetها نیز تشخیص داده می‌شود.
