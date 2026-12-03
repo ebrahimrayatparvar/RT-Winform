@@ -18,6 +18,7 @@ public class RTSpreadsheetControl:UserControl
     private int frozenRowCount,frozenColumnCount;
     private readonly List<RTSpreadsheetConditionalRule> conditionalRules=new();
     private readonly List<RTCellRange> mergedRanges=new();
+    private RTSpreadsheetProtectionState protection=new();
 
     [DefaultValue(500)]public int SheetRows{get=>rows;set{if(value<1||value>1_048_576)throw new ArgumentOutOfRangeException(nameof(value));rows=value;ApplyDimensions();}}
     [DefaultValue(26)]public int SheetColumns{get=>columns;set{if(value<1||value>16_384)throw new ArgumentOutOfRangeException(nameof(value));columns=value;ApplyDimensions();}}
@@ -35,6 +36,9 @@ public class RTSpreadsheetControl:UserControl
     [Browsable(false)]public DataGridView Grid=>grid;
     [Browsable(false)]public IReadOnlyList<RTSpreadsheetConditionalRule> ConditionalRules=>conditionalRules;
     [Browsable(false)]public IReadOnlyList<RTCellRange> MergedRanges=>mergedRanges;
+    [Browsable(false)]public RTSpreadsheetProtectionState Protection=>protection;
+    [Browsable(false)]public bool IsProtected=>protection.Enabled;
+    public event EventHandler? ProtectionChanged;
 
     public event EventHandler? SelectionChanged;
     public event EventHandler? CellChanged;
@@ -73,26 +77,39 @@ public class RTSpreadsheetControl:UserControl
     public object? GetCell(int row,int column)=>model.GetValue(new(row,column));
     public string? GetFormula(int row,int column)=>model.GetFormula(new(row,column));
     public void ClearCell(int row,int column)=>model.Clear(new(row,column));
-    public void SetCellStyle(int row,int column,RTSpreadsheetCellStyle? style)=>model.SetStyle(new(row,column),style);
-    public void SetCellValidation(int row,int column,RTSpreadsheetValidation? validation)=>model.SetValidation(new(row,column),validation);
+    public void SetCellStyle(int row,int column,RTSpreadsheetCellStyle? style){EnsureFormatAllowed();model.SetStyle(new(row,column),style);}
+    public void SetCellValidation(int row,int column,RTSpreadsheetValidation? validation){EnsureFormatAllowed();model.SetValidation(new(row,column),validation);}
     public RTSpreadsheetValidation? GetCellValidation(int row,int column)=>model.GetValidation(new(row,column));
-    public void ApplyValidationToSelection(RTSpreadsheetValidation? validation){foreach(DataGridViewCell cell in grid.SelectedCells)model.SetValidation(new(cell.RowIndex,cell.ColumnIndex),validation);grid.Invalidate();}
+    public void ApplyValidationToSelection(RTSpreadsheetValidation? validation){EnsureFormatAllowed();foreach(DataGridViewCell cell in grid.SelectedCells)model.SetValidation(new(cell.RowIndex,cell.ColumnIndex),validation);grid.Invalidate();}
     public void SetConditionalRules(IEnumerable<RTSpreadsheetConditionalRule> rules){conditionalRules.Clear();conditionalRules.AddRange(rules??throw new ArgumentNullException(nameof(rules)));grid.Invalidate();}
     public void AddConditionalRule(RTSpreadsheetConditionalRule rule){ArgumentNullException.ThrowIfNull(rule);conditionalRules.Add(rule);grid.Invalidate();}
     public void ClearConditionalRules(){conditionalRules.Clear();grid.Invalidate();}
     public bool MergeSelection()
     {
-        if(SelectedRange is not RTCellRange range||range.Start.Equals(range.End))return false;return Merge(range);
+        EnsureFormatAllowed();if(SelectedRange is not RTCellRange range||range.Start.Equals(range.End))return false;return Merge(range);
     }
     public bool Merge(RTCellRange range)
     {
-        ValidateRange(range);if(mergedRanges.Any(existing=>RangesOverlap(existing,range)))return false;
+        EnsureFormatAllowed();ValidateRange(range);if(mergedRanges.Any(existing=>RangesOverlap(existing,range)))return false;
         mergedRanges.Add(range);grid.Invalidate();CellChanged?.Invoke(this,EventArgs.Empty);return true;
     }
     public bool UnmergeAt(RTCellAddress address)
     {
-        int index=mergedRanges.FindIndex(r=>r.Contains(address));if(index<0)return false;mergedRanges.RemoveAt(index);grid.Invalidate();CellChanged?.Invoke(this,EventArgs.Empty);return true;
+        EnsureFormatAllowed();int index=mergedRanges.FindIndex(r=>r.Contains(address));if(index<0)return false;mergedRanges.RemoveAt(index);grid.Invalidate();CellChanged?.Invoke(this,EventArgs.Empty);return true;
     }
+    public void Protect(string? password=null,bool allowFormatCells=false,bool allowStructure=false)
+    {
+        protection=RTSpreadsheetProtectionState.Create(password,allowFormatCells,allowStructure);grid.Invalidate();ProtectionChanged?.Invoke(this,EventArgs.Empty);
+    }
+    public bool Unprotect(string? password=null)
+    {
+        if(!protection.Enabled)return true;if(!protection.Verify(password))return false;protection=new();grid.Invalidate();ProtectionChanged?.Invoke(this,EventArgs.Empty);return true;
+    }
+    internal void RestoreProtection(RTSpreadsheetProtectionState? state){protection=state??new();grid.Invalidate();ProtectionChanged?.Invoke(this,EventArgs.Empty);}
+    public bool IsCellLocked(RTCellAddress address)=>model.GetStyle(address)?.Locked??true;
+    private void EnsureFormatAllowed(){if(IsProtected&&!protection.AllowFormatCells)throw new InvalidOperationException("The protected sheet does not allow cell formatting.");}
+    private void EnsureStructureAllowed(){if(IsProtected&&!protection.AllowStructure)throw new InvalidOperationException("The protected sheet does not allow structural changes.");}
+
     public void SetMergedRanges(IEnumerable<RTCellRange> ranges)
     {
         mergedRanges.Clear();foreach(var range in ranges??throw new ArgumentNullException(nameof(ranges))){ValidateRange(range);if(!mergedRanges.Any(existing=>RangesOverlap(existing,range)))mergedRanges.Add(range);}grid.Invalidate();
@@ -102,29 +119,29 @@ public class RTSpreadsheetControl:UserControl
     public RTSpreadsheetCellStyle? GetCellStyle(int row,int column)=>model.GetStyle(new(row,column));
     public void ApplyStyleToSelection(RTSpreadsheetCellStyle style)
     {
-        ArgumentNullException.ThrowIfNull(style);using(model.BeginBatch())foreach(DataGridViewCell cell in grid.SelectedCells)model.SetStyle(new(cell.RowIndex,cell.ColumnIndex),style);
+        ArgumentNullException.ThrowIfNull(style);EnsureFormatAllowed();using(model.BeginBatch())foreach(DataGridViewCell cell in grid.SelectedCells)model.SetStyle(new(cell.RowIndex,cell.ColumnIndex),style);
         grid.Invalidate();
     }
-    public void ClearStyleFromSelection(){using(model.BeginBatch())foreach(DataGridViewCell cell in grid.SelectedCells)model.ClearStyle(new(cell.RowIndex,cell.ColumnIndex));grid.Invalidate();}
+    public void ClearStyleFromSelection(){EnsureFormatAllowed();using(model.BeginBatch())foreach(DataGridViewCell cell in grid.SelectedCells)model.ClearStyle(new(cell.RowIndex,cell.ColumnIndex));grid.Invalidate();}
     public void UpdateSelectionStyle(Func<RTSpreadsheetCellStyle,RTSpreadsheetCellStyle> update)
     {
-        ArgumentNullException.ThrowIfNull(update);using(model.BeginBatch())foreach(DataGridViewCell cell in grid.SelectedCells){var address=new RTCellAddress(cell.RowIndex,cell.ColumnIndex);model.SetStyle(address,update(model.GetStyle(address)??new RTSpreadsheetCellStyle()));}grid.Invalidate();
+        ArgumentNullException.ThrowIfNull(update);EnsureFormatAllowed();using(model.BeginBatch())foreach(DataGridViewCell cell in grid.SelectedCells){var address=new RTCellAddress(cell.RowIndex,cell.ColumnIndex);model.SetStyle(address,update(model.GetStyle(address)??new RTSpreadsheetCellStyle()));}grid.Invalidate();
     }
     public void InsertRows(int index,int count=1)
     {
-        if(index<0||index>rows||count<1||rows+count>1_048_576)throw new ArgumentOutOfRangeException();model.InsertRows(index,count);RemapVisualRangesRows(index,count,false);rows+=count;ApplyDimensions();grid.Invalidate();
+        EnsureStructureAllowed();if(index<0||index>rows||count<1||rows+count>1_048_576)throw new ArgumentOutOfRangeException();model.InsertRows(index,count);RemapVisualRangesRows(index,count,false);rows+=count;ApplyDimensions();grid.Invalidate();
     }
     public void DeleteRows(int index,int count=1)
     {
-        if(index<0||count<1||index+count>rows||rows-count<1)throw new ArgumentOutOfRangeException();model.DeleteRows(index,count);RemapVisualRangesRows(index,count,true);rows-=count;ApplyDimensions();grid.Invalidate();
+        EnsureStructureAllowed();if(index<0||count<1||index+count>rows||rows-count<1)throw new ArgumentOutOfRangeException();model.DeleteRows(index,count);RemapVisualRangesRows(index,count,true);rows-=count;ApplyDimensions();grid.Invalidate();
     }
     public void InsertColumns(int index,int count=1)
     {
-        if(index<0||index>columns||count<1||columns+count>16_384)throw new ArgumentOutOfRangeException();model.InsertColumns(index,count);RemapVisualRangesColumns(index,count,false);columns+=count;ApplyDimensions();RefreshColumnHeaders();grid.Invalidate();
+        EnsureStructureAllowed();if(index<0||index>columns||count<1||columns+count>16_384)throw new ArgumentOutOfRangeException();model.InsertColumns(index,count);RemapVisualRangesColumns(index,count,false);columns+=count;ApplyDimensions();RefreshColumnHeaders();grid.Invalidate();
     }
     public void DeleteColumns(int index,int count=1)
     {
-        if(index<0||count<1||index+count>columns||columns-count<1)throw new ArgumentOutOfRangeException();model.DeleteColumns(index,count);RemapVisualRangesColumns(index,count,true);columns-=count;ApplyDimensions();RefreshColumnHeaders();grid.Invalidate();
+        EnsureStructureAllowed();if(index<0||count<1||index+count>columns||columns-count<1)throw new ArgumentOutOfRangeException();model.DeleteColumns(index,count);RemapVisualRangesColumns(index,count,true);columns-=count;ApplyDimensions();RefreshColumnHeaders();grid.Invalidate();
     }
     private void RemapVisualRangesRows(int index,int count,bool deleting)
     {
@@ -322,6 +339,7 @@ public class RTSpreadsheetControl:UserControl
         }
     }
 
+    private bool CanUserEdit(RTCellAddress address)=>!IsProtected||!IsCellLocked(address);
     private void CellValidating(object? sender,DataGridViewCellValidatingEventArgs e)
     {
         if(e.RowIndex<0||e.ColumnIndex<0||!grid.IsCurrentCellInEditMode)return;var address=new RTCellAddress(e.RowIndex,e.ColumnIndex);object? input=ParseInput(Convert.ToString(e.FormattedValue)??"");
@@ -341,7 +359,7 @@ public class RTSpreadsheetControl:UserControl
 
     private void BeginEdit(object? sender,DataGridViewCellCancelEventArgs e)
     {
-        var address=new RTCellAddress(e.RowIndex,e.ColumnIndex);string? formula=model.GetFormula(address);
+        var address=new RTCellAddress(e.RowIndex,e.ColumnIndex);if(!CanUserEdit(address)){e.Cancel=true;return;}string? formula=model.GetFormula(address);
         BeginInvoke((Action)(()=>{if(grid.EditingControl is TextBox edit&&formula is not null){edit.Text="="+formula;edit.SelectAll();}}));
     }
 
@@ -364,13 +382,15 @@ public class RTSpreadsheetControl:UserControl
     private void GridKeyDown(object? sender,KeyEventArgs e)
     {
         if(e.Control&&e.KeyCode==Keys.C){CopySelection();e.SuppressKeyPress=true;}
-        else if(e.Control&&e.KeyCode==Keys.V){PasteClipboard();e.SuppressKeyPress=true;}
-        else if(e.Control&&e.KeyCode==Keys.D){FillDown();e.SuppressKeyPress=true;}
-        else if(e.Control&&e.KeyCode==Keys.R){FillRight();e.SuppressKeyPress=true;}
+        else if(e.Control&&e.KeyCode==Keys.V){if(CanEditSelection())PasteClipboard();e.SuppressKeyPress=true;}
+        else if(e.Control&&e.KeyCode==Keys.D){if(CanEditSelection())FillDown();e.SuppressKeyPress=true;}
+        else if(e.Control&&e.KeyCode==Keys.R){if(CanEditSelection())FillRight();e.SuppressKeyPress=true;}
         else if(e.Control&&e.KeyCode==Keys.Z){model.Undo();e.SuppressKeyPress=true;}
         else if(e.Control&&e.KeyCode==Keys.Y){model.Redo();e.SuppressKeyPress=true;}
-        else if(e.KeyCode==Keys.Delete){using(model.BeginBatch())foreach(DataGridViewCell cell in grid.SelectedCells)model.Clear(new(cell.RowIndex,cell.ColumnIndex));e.SuppressKeyPress=true;}
+        else if(e.KeyCode==Keys.Delete){if(CanEditSelection())using(model.BeginBatch())foreach(DataGridViewCell cell in grid.SelectedCells)model.Clear(new(cell.RowIndex,cell.ColumnIndex));e.SuppressKeyPress=true;}
     }
+
+    private bool CanEditSelection()=>grid.SelectedCells.Cast<DataGridViewCell>().All(cell=>CanUserEdit(new(cell.RowIndex,cell.ColumnIndex)));
 
     private static object? ParseInput(string text)
     {
