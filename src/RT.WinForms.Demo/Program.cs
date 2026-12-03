@@ -12,6 +12,24 @@ using RT.WinForms.Design;
 internal static class Program
 {
     private sealed record Order(int Id,string Region,string Product,DateTime Date,decimal Total);
+    private sealed class DemoPageProvider:IRTPageProvider
+    {
+        private readonly Order[] rows;
+        public DemoPageProvider(Order[] rows)=>this.rows=rows;
+        private static object? Value(Order row,string key)=>key switch{"Id"=>row.Id,"Region"=>row.Region,"Product"=>row.Product,"Date"=>row.Date,"Total"=>row.Total,_=>null};
+        private List<Order> Query(IReadOnlyList<RTFilter> filters,IReadOnlyList<RTSort>? sorts=null)
+        {
+            var list=rows.Where(r=>filters.All(f=>RTGridQuery.Matches(Value(r,f.Column),f))).ToList();
+            if(sorts is {Count:>0})list.Sort((a,b)=>{foreach(var s in sorts){int x=RTGridQuery.CompareValue(Value(a,s.Column),Value(b,s.Column));if(x!=0)return s.Descending?-x:x;}return a.Id.CompareTo(b.Id);});
+            return list;
+        }
+        public async Task<int> CountAsync(IReadOnlyList<RTFilter> filters,CancellationToken cancellationToken){await Task.Delay(80,cancellationToken);return Query(filters).Count;}
+        public async Task<IReadOnlyList<IReadOnlyDictionary<string,object?>>> ReadAsync(RTPageRequest request,CancellationToken cancellationToken)
+        {
+            await Task.Delay(120,cancellationToken);
+            return Query(request.Filters,request.Sorts).Skip(request.Offset).Take(request.Count).Select(r=>(IReadOnlyDictionary<string,object?>)new Dictionary<string,object?>{{"Id",r.Id},{"Region",r.Region},{"Product",r.Product},{"Date",r.Date},{"Total",r.Total}}).ToArray();
+        }
+    }
     [STAThread]
     private static void Main()
     {
@@ -45,6 +63,10 @@ internal static class Program
         var columns=new[]{new RTGridColumn("Id","Order ID",typeof(int)),new RTGridColumn("Region","Region",typeof(string)),new RTGridColumn("Product","Product",typeof(string)),new RTGridColumn("Date","Order date",typeof(DateTime)),new RTGridColumn("Total","Total",typeof(decimal))};
         var source=new RTMemoryGridSource<Order>(orders,new Dictionary<string,Func<Order,object?>>{{"Id",o=>o.Id},{"Region",o=>o.Region},{"Product",o=>o.Product},{"Date",o=>o.Date},{"Total",o=>o.Total}});
         var grid=new RTGridControl{Dock=DockStyle.Fill};grid.SetSource(source,columns);
+        var serverGrid=new RTServerGridControl{Dock=DockStyle.Fill};
+        var serverPage=Page("Server Grid");serverPage.Controls.Add(serverGrid);
+        serverGrid.QueryFailed+=(_,ex)=>RTMessageBox.Show(form,ex.Message,"Server Grid",MessageBoxButtons.OK,MessageBoxIcon.Error);
+        form.Shown+=async(_,_)=>{try{await serverGrid.BindProviderAsync(new DemoPageProvider(orders),columns,pageSize:200,maxPages:12);}catch(Exception ex){RTMessageBox.Show(form,ex.Message,"Server Grid",MessageBoxButtons.OK,MessageBoxIcon.Error);}};
         var gridPage=Page("Virtual Grid");gridPage.Controls.Add(grid);
         var actions=new RTFlowLayoutPanel{Dock=DockStyle.Top,Height=55,Padding=new Padding(6)};gridPage.Controls.Add(actions);
         var filter=new RTTextBox{PlaceholderText="Filter region or product",Width=220};var summary=new RTLabel();
