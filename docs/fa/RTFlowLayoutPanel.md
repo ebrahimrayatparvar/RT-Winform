@@ -2,6 +2,14 @@
 
 ![نمای مفهومی](../images/RTFlowLayoutPanel.svg)
 
-چیدمان Flow برای کنترل‌های فرزند.
+FlowLayoutPanel با Double Buffer و هماهنگ با Theme. ویژگی `AlternateSurface` رنگ سطح دوم Theme را اعمال می‌کند و `UseThemePadding` فاصله داخلی را از Density فعال می‌گیرد.
 
-تصویر بالا نمای مفهومی مستندات است و اسکرین‌شات اجرای واقعی برنامه نیست.
+```csharp
+var panel = new RTFlowLayoutPanel {
+    AutoScroll = true,
+    AlternateSurface = true,
+    UseThemePadding = true
+};
+```
+
+رفتار اصلی FlowLayoutPanel ویندوز حفظ می‌شود.
