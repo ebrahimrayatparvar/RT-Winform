@@ -1,10 +1,16 @@
 # RTFlowLayoutPanel
 
 ![Concept preview](../images/RTFlowLayoutPanel.svg)
-Theme-aware native FlowLayoutPanel. Inherits its public properties and events; theme changes update surface and foreground colors. Custom chrome and complete designer/accessibility verification remain pending.
+
+Double-buffered FlowLayoutPanel that follows the RT theme. `AlternateSurface` switches to the semantic secondary surface and `UseThemePadding` uses spacing from the active density profile.
 
 ```csharp
-var control = new RTFlowLayoutPanel { AutoScroll = true };
-form.Controls.Add(control);
+var commands = new RTFlowLayoutPanel {
+    AutoScroll = true,
+    AlternateSurface = true,
+    UseThemePadding = true,
+    WrapContents = false
+};
 ```
-Call RTThemeManager.Apply on the UI thread. Dispose the control with its parent.
+
+Native flow layout, anchoring, docking and AutoScroll behavior are retained.
