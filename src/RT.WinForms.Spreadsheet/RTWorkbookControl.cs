@@ -57,7 +57,7 @@ public class RTWorkbookControl:UserControl
     public void SaveJson(string path)
     {
         var dto=new WorkbookDto(sheets.Select(s=>new SheetDto(s.Name,s.Spreadsheet.SheetRows,s.Spreadsheet.SheetColumns,
-            s.Spreadsheet.Model.StoredCells().Select(c=>CellDto.From(c.Address,c.RawValue,c.Formula,s.Spreadsheet.Model.GetStyle(c.Address),s.Spreadsheet.Model.GetValidation(c.Address))).ToArray())).ToArray());
+            s.Spreadsheet.Model.StoredCells().Select(c=>CellDto.From(c.Address,c.RawValue,c.Formula,s.Spreadsheet.Model.GetStyle(c.Address),s.Spreadsheet.Model.GetValidation(c.Address))).ToArray(),s.Spreadsheet.ConditionalRules.ToArray())).ToArray());
         var full=Path.GetFullPath(path);Directory.CreateDirectory(Path.GetDirectoryName(full)!);File.WriteAllText(full,JsonSerializer.Serialize(dto,new JsonSerializerOptions{WriteIndented=true}));
     }
 
@@ -77,7 +77,7 @@ public class RTWorkbookControl:UserControl
                 if(cell.Style is not null)sheet.Spreadsheet.Model.SetStyle(address,cell.Style);
                 if(cell.Validation is not null)sheet.Spreadsheet.Model.SetValidation(address,cell.Validation);
             }
-            sheet.Spreadsheet.Model.AcceptChanges();
+            sheet.Spreadsheet.SetConditionalRules(sheetDto.ConditionalRules??Array.Empty<RTSpreadsheetConditionalRule>());sheet.Spreadsheet.Model.AcceptChanges();
         }
         if(sheets.Count>0)tabs.SelectedIndex=0;WorkbookChanged?.Invoke(this,EventArgs.Empty);
     }
@@ -145,7 +145,7 @@ public class RTWorkbookControl:UserControl
     protected override void Dispose(bool disposing){if(disposing)ClearAll();base.Dispose(disposing);}
 
     private sealed record WorkbookDto(SheetDto[] Sheets);
-    private sealed record SheetDto(string Name,int Rows,int Columns,CellDto[] Cells);
+    private sealed record SheetDto(string Name,int Rows,int Columns,CellDto[] Cells,RTSpreadsheetConditionalRule[]? ConditionalRules);
     private sealed record CellDto(string Address,string? Formula,string? Type,string? Value,RTSpreadsheetCellStyle? Style,RTSpreadsheetValidation? Validation)
     {
         public static CellDto From(RTCellAddress address,object? value,string? formula,RTSpreadsheetCellStyle? style,RTSpreadsheetValidation? validation)
