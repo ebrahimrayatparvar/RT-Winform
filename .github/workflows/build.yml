@@ -18,9 +18,16 @@ jobs:
             10.0.x
       - name: SDK diagnostics
         run: dotnet --info
-      - name: Build gallery and referenced libraries
+      - name: Build unified suite and gallery
         run: |
+          dotnet build src/RT.WinForms/RT.WinForms.csproj -c Release -f ${{ matrix.framework }} 2>&1 | Tee-Object -FilePath suite-build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet build src/RT.WinForms.Demo/RT.WinForms.Demo.csproj -c Release -f ${{ matrix.framework }} -bl:build.binlog 2>&1 | Tee-Object -FilePath build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Pack unified package
+        if: matrix.framework == 'net8.0-windows'
+        run: |
+          dotnet pack src/RT.WinForms/RT.WinForms.csproj -c Release --no-build -o artifacts 2>&1 | Tee-Object -FilePath pack.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Run smoke tests
         run: |
@@ -32,7 +39,10 @@ jobs:
         with:
           name: diagnostics-${{ matrix.framework }}
           path: |
+            suite-build.log
             build.log
             build.binlog
+            pack.log
             tests.log
+            artifacts/*.nupkg
           if-no-files-found: warn
