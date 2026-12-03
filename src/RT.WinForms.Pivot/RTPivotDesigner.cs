@@ -17,7 +17,7 @@ public class RTPivotDesigner<T>:UserControl
     {
         var top=new FlowLayoutPanel{Dock=DockStyle.Top,Height=105,Padding=new Padding(8),AutoScroll=true,WrapContents=false};
         top.Controls.AddRange(new Control[]{new Label{Text="Rows",AutoSize=true,Margin=new Padding(4,10,2,0)},row,new Label{Text="Columns",AutoSize=true,Margin=new Padding(10,10,2,0)},column,new Label{Text="Values",AutoSize=true,Margin=new Padding(10,10,2,0)},measures,aggregate,apply});
-        Controls.Add(pivot);Controls.Add(top);apply.Click+=(_,_)=>Rebuild();measures.ItemCheck+=(_,_)=>BeginInvoke(Rebuild);
+        Controls.Add(pivot);Controls.Add(top);apply.Click+=(_,_)=>Rebuild();measures.ItemCheck+=(_,_)=>BeginInvoke((Action)Rebuild);
     }
     public void Bind(IReadOnlyList<T> data,IEnumerable<RTPivotField<T>> definitions)
     {

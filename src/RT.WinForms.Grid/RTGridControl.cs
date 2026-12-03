@@ -51,13 +51,14 @@ public class RTGridControl : DataGridView
                 if(!string.IsNullOrWhiteSpace(spec.Format))style.Format=spec.Format;
                 if(spec.NullValue is not null)style.NullValue=spec.NullValue;
                 var headerStyle=new DataGridViewCellStyle{Alignment=spec.HeaderAlignment};
-                Columns.Add(new DataGridViewTextBoxColumn{
+                var column=new DataGridViewTextBoxColumn{
                     Name=spec.Key,HeaderText=spec.Caption,ValueType=spec.ValueType,Width=spec.Width,MinimumWidth=spec.MinimumWidth,
-                    Visible=spec.Visible,Frozen=spec.Frozen,ReadOnly=spec.ReadOnly,Resizable=spec.Resizable?DataGridViewTriState.True:DataGridViewTriState.False,
-                    ToolTipText=spec.ToolTipText??string.Empty,DefaultCellStyle=style,HeaderCell={Style=headerStyle},SortMode=DataGridViewColumnSortMode.Programmatic
-                });
+                    Visible=spec.Visible,ReadOnly=spec.ReadOnly,Resizable=spec.Resizable?DataGridViewTriState.True:DataGridViewTriState.False,
+                    ToolTipText=spec.ToolTipText??string.Empty,DefaultCellStyle=style,SortMode=DataGridViewColumnSortMode.Programmatic
+                };
+                column.HeaderCell.Style=headerStyle;Columns.Add(column);
             }
-            if(Columns.Count>0)RowCount=data.RowCount;
+            if(Columns.Count>0){RowCount=data.RowCount;foreach(var spec in specs.Where(x=>x.Frozen))Columns[spec.Key]!.Frozen=true;}
         }
         finally{ResumeLayout();}
     }
