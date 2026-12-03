@@ -28,6 +28,12 @@ public sealed class RTTreeNodeCheckEventArgs:EventArgs
     public CheckState State{get;}
     public RTTreeNodeCheckEventArgs(RTTreeNode node,CheckState state){Node=node;State=state;}
 }
+public sealed class RTTreeNodeLoadFailedEventArgs:EventArgs
+{
+    public RTTreeNode Node{get;}
+    public Exception Exception{get;}
+    public RTTreeNodeLoadFailedEventArgs(RTTreeNode node,Exception exception){Node=node;Exception=exception;}
+}
 
 public class RTTreeList:RTGridControl
 {
@@ -70,7 +76,7 @@ public class RTTreeList:RTGridControl
 
     public event EventHandler? StructureChanged;
     public event EventHandler<RTTreeNodeEventArgs>? NodeLoaded;
-    public event EventHandler<Exception>? NodeLoadFailed;
+    public event EventHandler<RTTreeNodeLoadFailedEventArgs>? NodeLoadFailed;
     public event EventHandler<RTTreeNodeEditedEventArgs>? NodeEdited;
     public event EventHandler<RTTreeNodeCheckEventArgs>? NodeCheckStateChanged;
 
@@ -160,7 +166,7 @@ public class RTTreeList:RTGridControl
     private async void StartLazyLoad(RTTreeNode node)
     {
         try{await EnsureLoadedAsync(node,CancellationToken.None);RefreshStructure();}
-        catch(Exception ex){NodeLoadFailed?.Invoke(this,ex);}
+        catch(Exception ex){NodeLoadFailed?.Invoke(this,new RTTreeNodeLoadFailedEventArgs(node,ex));}
     }
 
     private async Task EnsureLoadedAsync(RTTreeNode parent,CancellationToken cancellationToken)
