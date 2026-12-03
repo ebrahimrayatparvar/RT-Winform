@@ -36,7 +36,7 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         using var form=new Form{Text="RT WinForms | Component Gallery",Width=1200,Height=760,AutoScaleMode=AutoScaleMode.Dpi,StartPosition=FormStartPosition.CenterScreen};
         var toolbar=new RTFlowLayoutPanel{Dock=DockStyle.Top,Height=62,Padding=new Padding(8)};
-        var tabs=new RTTabControl{Dock=DockStyle.Fill};
+        var tabs=new RTTabControl{Dock=DockStyle.Fill,ShowCloseButtons=true,AllowTabReorder=true};
         form.Controls.Add(tabs);form.Controls.Add(toolbar);
         var skins=new RTComboBox{Width=170,DropDownStyle=ComboBoxStyle.DropDownList,DataSource=Enum.GetValues<RTSkin>()};
         skins.SelectedIndexChanged+=(_,_)=>{if(skins.SelectedItem is RTSkin skin)RTThemeManager.Apply(skin);};
