@@ -31,7 +31,7 @@ public class RTSpreadsheetControl:UserControl
         grid.Dock=DockStyle.Fill;grid.VirtualMode=true;grid.AllowUserToAddRows=false;grid.AllowUserToDeleteRows=false;grid.AllowUserToOrderColumns=false;
         grid.RowHeadersVisible=true;grid.RowHeadersWidth=56;grid.ColumnHeadersHeight=34;grid.SelectionMode=DataGridViewSelectionMode.CellSelect;
         grid.MultiSelect=true;grid.AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.None;grid.ClipboardCopyMode=DataGridViewClipboardCopyMode.Disable;
-        grid.CellValueNeeded+=ValueNeeded;grid.CellValuePushed+=ValuePushed;grid.CellFormatting+=Formatting;grid.CellBeginEdit+=BeginEdit;
+        grid.CellValueNeeded+=ValueNeeded;grid.CellValuePushed+=ValuePushed;grid.CellFormatting+=Formatting;grid.CellBeginEdit+=BeginEdit;grid.CellValidating+=CellValidating;grid.EditingControlShowing+=EditingControlShowing;
         grid.SelectionChanged+=GridSelectionChanged;grid.KeyDown+=GridKeyDown;grid.RowPostPaint+=RowPostPaint;grid.DataError+=(_,e)=>e.ThrowException=false;
         formulaBar.KeyDown+=FormulaKeyDown;formulaBar.TextChanged+=(_,_)=>{if(!syncingFormula&&CurrentAddress is RTCellAddress)formulaBar.Invalid=false;};
         bar.Controls.Add(formulaBar);bar.Controls.Add(nameBox);nameBox.Dock=DockStyle.Left;
@@ -61,6 +61,9 @@ public class RTSpreadsheetControl:UserControl
     public string? GetFormula(int row,int column)=>model.GetFormula(new(row,column));
     public void ClearCell(int row,int column)=>model.Clear(new(row,column));
     public void SetCellStyle(int row,int column,RTSpreadsheetCellStyle? style)=>model.SetStyle(new(row,column),style);
+    public void SetCellValidation(int row,int column,RTSpreadsheetValidation? validation)=>model.SetValidation(new(row,column),validation);
+    public RTSpreadsheetValidation? GetCellValidation(int row,int column)=>model.GetValidation(new(row,column));
+    public void ApplyValidationToSelection(RTSpreadsheetValidation? validation){foreach(DataGridViewCell cell in grid.SelectedCells)model.SetValidation(new(cell.RowIndex,cell.ColumnIndex),validation);grid.Invalidate();}
     public RTSpreadsheetCellStyle? GetCellStyle(int row,int column)=>model.GetStyle(new(row,column));
     public void ApplyStyleToSelection(RTSpreadsheetCellStyle style)
     {
@@ -168,6 +171,23 @@ public class RTSpreadsheetControl:UserControl
     {
         if(styleFonts.TryGetValue(style,out var cached)&&Math.Abs(cached.Size-Font.Size)<.01f&&cached.FontFamily.Name==Font.FontFamily.Name)return cached;
         if(styleFonts.Remove(style,out var old))old.Dispose();var created=new Font(Font,style);styleFonts[style]=created;return created;
+    }
+
+    private void CellValidating(object? sender,DataGridViewCellValidatingEventArgs e)
+    {
+        if(e.RowIndex<0||e.ColumnIndex<0||!grid.IsCurrentCellInEditMode)return;var address=new RTCellAddress(e.RowIndex,e.ColumnIndex);object? input=ParseInput(Convert.ToString(e.FormattedValue)??"");
+        if(model.TryValidate(address,input,out var error)){grid[e.ColumnIndex,e.RowIndex].ErrorText="";return;}
+        e.Cancel=true;grid[e.ColumnIndex,e.RowIndex].ErrorText=error??"Invalid value.";
+    }
+
+    private void EditingControlShowing(object? sender,DataGridViewEditingControlShowingEventArgs e)
+    {
+        if(e.Control is not TextBox text||CurrentAddress is not RTCellAddress address)return;
+        text.AutoCompleteMode=AutoCompleteMode.None;text.AutoCompleteSource=AutoCompleteSource.None;text.AutoCompleteCustomSource=null;
+        if(model.GetValidation(address) is {Kind:RTSpreadsheetValidationKind.List,AllowedValues:{Count:>0} values})
+        {
+            var source=new AutoCompleteStringCollection();source.AddRange(values.ToArray());text.AutoCompleteCustomSource=source;text.AutoCompleteSource=AutoCompleteSource.CustomSource;text.AutoCompleteMode=AutoCompleteMode.SuggestAppend;
+        }
     }
 
     private void BeginEdit(object? sender,DataGridViewCellCancelEventArgs e)
