@@ -1,3 +1,4 @@
+using RT.WinForms.Core;
 using System.ComponentModel;
 
 namespace RT.WinForms.Grid;
@@ -12,7 +13,7 @@ public class RTServerGridControl:RTGridControl
     [Browsable(false)]public RTAsyncGridSource? AsyncSource=>asyncSource;
 
     public event EventHandler? LoadingChanged;
-    public event EventHandler<Exception>? QueryFailed;
+    public event EventHandler<RTExceptionEventArgs>? QueryFailed;
 
     public async Task BindProviderAsync(IRTPageProvider provider,IEnumerable<RTGridColumn> definitions,int pageSize=128,int maxPages=32,CancellationToken cancellationToken=default)
     {
@@ -44,7 +45,7 @@ public class RTServerGridControl:RTGridControl
         RefreshRows();
     }
 
-    private void SourceFailed(object? sender,Exception error)
+    private void SourceFailed(object? sender,RTExceptionEventArgs error)
     {
         if(IsDisposed)return;
         if(InvokeRequired){BeginInvoke((Action)(()=>SourceFailed(sender,error)));return;}
