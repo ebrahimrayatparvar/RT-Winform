@@ -131,3 +131,8 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## Lookup Async بزرگ
 - [RTAsyncLookupEdit](docs/fa/RTAsyncLookupEdit.md)
+
+## Sparkline و Gauge و KPI
+- [RTSparklineControl](docs/fa/RTSparklineControl.md): نمودار کوچک Line/Area/Bar/WinLoss با حافظه محدود و Append سریع.
+- [RTCircularGauge](docs/fa/RTCircularGauge.md): Gauge دایره‌ای با Min/Max/Value، زاویه قابل تنظیم و بازه‌های رنگی.
+- [RTKpiCard](docs/fa/RTKpiCard.md): کارت KPI برای داشبورد شامل عنوان، مقدار اصلی، تغییر مثبت/منفی و Sparkline.

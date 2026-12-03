@@ -185,6 +185,10 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [RTAsyncLookupEdit](docs/components/RTAsyncLookupEdit.md) · [Persian](docs/fa/RTAsyncLookupEdit.md)
 
+- [RTSparklineControl](docs/components/RTSparklineControl.md) · [Persian](docs/fa/RTSparklineControl.md)
+- [RTCircularGauge](docs/components/RTCircularGauge.md) · [Persian](docs/fa/RTCircularGauge.md)
+- [RTKpiCard](docs/components/RTKpiCard.md) · [Persian](docs/fa/RTKpiCard.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
