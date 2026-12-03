@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <IsPackable>true</IsPackable>
+    <IsPackable>false</IsPackable>
     <PackageId>RT.WinForms.Scheduler</PackageId>
     <Description>Calendar-aware scheduler controls for RT WinForms.</Description>
   </PropertyGroup>
