@@ -2,4 +2,6 @@
 
 ![نمای مفهومی](../images/RTProgressBar.svg)
 
-ProgressBar گرد با Minimum/Maximum دلخواه، حالت Determinate و Marquee، جهت RTL و متن درصد.
+ProgressBar با رسم اختصاصی، حالت Determinate و Marquee، پشتیبانی RTL، گوشه گرد و نمایش درصد.
+
+Timer انیمیشن فقط زمانی فعال می‌شود که کنترل Visible باشد و Style روی Marquee قرار داشته باشد؛ بنابراین ProgressBar عادی Timer پس‌زمینه بدون استفاده ندارد.
