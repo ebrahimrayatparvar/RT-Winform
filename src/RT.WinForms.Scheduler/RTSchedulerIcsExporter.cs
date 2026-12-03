@@ -7,8 +7,7 @@ public static class RTSchedulerIcsExporter
     public static void Write(Stream output,IEnumerable<RTSchedulerAppointment> appointments,string productId="-//RT WinForms//Scheduler//EN")
     {
         ArgumentNullException.ThrowIfNull(output);ArgumentNullException.ThrowIfNull(appointments);if(!output.CanWrite)throw new ArgumentException("Output stream must be writable.",nameof(output));
-        using var writer=new StreamWriter(output,new UTF8Encoding(false),1024,true){NewLine="
-"};
+        using var writer=new StreamWriter(output,new UTF8Encoding(false),1024,true){NewLine="\r\n"};
         writer.WriteLine("BEGIN:VCALENDAR");writer.WriteLine("VERSION:2.0");writer.WriteLine("CALSCALE:GREGORIAN");writer.WriteLine("PRODID:"+Escape(productId));
         foreach(var item in appointments)
         {
@@ -99,7 +98,11 @@ public static class RTSchedulerIcsExporter
     }
 
     private static string Day(DayOfWeek day)=>day switch{DayOfWeek.Monday=>"MO",DayOfWeek.Tuesday=>"TU",DayOfWeek.Wednesday=>"WE",DayOfWeek.Thursday=>"TH",DayOfWeek.Friday=>"FR",DayOfWeek.Saturday=>"SA",_=>"SU"};
-    private static string Escape(string value)=>value.Replace("\","\\").Replace(";","\;").Replace(",","\,").Replace("
-","\n").Replace("
-","\n");
+    private static string Escape(string value)=>value
+        .Replace("\\","\\\\",StringComparison.Ordinal)
+        .Replace(";","\\;",StringComparison.Ordinal)
+        .Replace(",","\\,",StringComparison.Ordinal)
+        .Replace("\r\n","\\n",StringComparison.Ordinal)
+        .Replace("\r","\\n",StringComparison.Ordinal)
+        .Replace("\n","\\n",StringComparison.Ordinal);
 }
