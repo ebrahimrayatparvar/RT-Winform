@@ -1,7 +1,14 @@
 # RTPivotGrid
-A sparse in-memory aggregation engine displayed through RTGridControl. One string row dimension, one string column dimension, and one decimal measure. Supports Sum, Count, Average, Min and Max; configurable column count limit.
+
+![Concept preview](../images/RTPivotGrid.svg)
+
+Pivot aggregation grid supporting Sum, Count, Average, Min and Max. BindAdvanced adds multiple measures, per-row totals and a grand-total row while preserving the original single-measure Bind API.
 
 ```csharp
-pivot.Bind(orders, o=>o.Region, o=>o.Product, o=>o.Total, RTPivotAggregate.Sum);
+pivot.BindAdvanced(rows, x => x.Region, x => x.Month, new[] {
+    new RTPivotMeasure<Sale>("sales", "Sales", x => x.Total),
+    new RTPivotMeasure<Sale>("qty", "Quantity", x => x.Quantity, RTPivotAggregate.Sum)
+});
 ```
-Use stable invariant keys. Date dimension grouping, display formatting, multi-level dimensions, field drag/drop, totals, drill-down and calculated fields are pending.
+
+The illustration is a conceptual reference, not a runtime screenshot.

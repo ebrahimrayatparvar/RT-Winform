@@ -77,3 +77,7 @@ RTGridView با فیلتر ستون، مرتب‌سازی چندستونی، گ�
 - [RTAsyncGridSource](docs/fa/RTAsyncGridSource.md): صفحه‌بندی غیرهمزمان، لغو درخواست قبلی و کش محدود.
 - [RTFilterBuilder](docs/fa/RTFilterBuilder.md): ساخت فیلترهای ترکیبی چندسطحی.
 - [RTRepositoryEditors](docs/fa/RTRepositoryEditors.md): کارخانه ایجاد ویرایشگرهای نوع‌دار سلول؛ اتصال خودکار هنوز باقی است.
+
+## تکمیل TreeList و PivotGrid
+- [RTTreeList](docs/fa/RTTreeList.md): فیلتر سلسله‌مراتبی، ExpandTo، انتخاب و ناوبری صفحه‌کلید.
+- [RTPivotGrid](docs/fa/RTPivotGrid.md): چند Measure، Totals و Grand Total.

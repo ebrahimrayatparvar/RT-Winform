@@ -1,9 +1,13 @@
 # RTTreeList
-Virtual grid-based hierarchy with parent keys, typed data columns, iterative expansion and cycle validation. Double-click a visible node to toggle expansion. Use a string-valued tree column.
+
+![Concept preview](../images/RTTreeList.svg)
+
+Hierarchical virtual grid with expand/collapse, keyboard navigation, ExpandTo, node selection, filtering that preserves matching ancestors, and access to visible nodes. The first string column is used as the tree column. Filtering automatically expands ancestor paths.
 
 ```csharp
-var tree = new RTTreeList();
-tree.SetNodes(new[] { new RTTreeNode("root", null, new Dictionary<string,object?> { ["Name"]="Root" }), new RTTreeNode("child","root",new Dictionary<string,object?> { ["Name"]="Child" }) }, new[] { new RTGridColumn("Name","Name",typeof(string)) }, "Name");
-tree.ExpandAll();
+tree.SetNodes(nodes, columns, "Name");
+tree.SetFilter(n => Convert.ToString(n.Values["Name"])?.Contains("server", StringComparison.OrdinalIgnoreCase) == true);
+tree.ExpandTo("node-42");
 ```
-Node icons, lazy remote loading, custom indentation rendering, node editing, filtering and drag/drop are pending.
+
+The illustration is a design reference, not a runtime screenshot.
