@@ -122,3 +122,7 @@ Demo اکنون کنترل‌های جدید، Pivot چند Measure، Chart چن
 
 ## Column Options
 RTGridColumn به تنظیمات کامل نمایش، فرمت، Alignment، Freeze، Visibility و ReadOnly مجهز شد.
+
+## UI پیشرفته Tree و Pivot
+- [RTTreeDragDropBehavior](docs/fa/RTTreeDragDropBehavior.md): تغییر Parent با Drag & Drop.
+- [RTPivotDesigner](docs/fa/RTPivotDesigner.md): انتخاب Row/Column/Measure و Aggregate در رابط کاربری.

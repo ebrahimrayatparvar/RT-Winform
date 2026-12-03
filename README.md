@@ -117,6 +117,9 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [Out-of-process design host](docs/design-host.md) · [Persian](docs/fa/design-host.md)
 - [RTAccessibility](docs/components/RTAccessibility.md) · [Persian](docs/fa/RTAccessibility.md)
 
+- [RTTreeDragDropBehavior](docs/components/RTTreeDragDropBehavior.md) · [Persian](docs/fa/RTTreeDragDropBehavior.md)
+- [RTPivotDesigner](docs/components/RTPivotDesigner.md) · [Persian](docs/fa/RTPivotDesigner.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
