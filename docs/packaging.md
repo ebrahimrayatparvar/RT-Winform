@@ -1,0 +1,2 @@
+# Preview packages
+Run scripts/pack.ps1 on Windows with .NET 8 and .NET 10 SDKs to create local preview packages. Add artifacts/packages as a local NuGet source. No package is published to nuget.org. Choose an explicit project license and verify package contents, dependencies and API compatibility before public release. The repository currently has no selected license; public visibility alone is not a license.

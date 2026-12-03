@@ -61,6 +61,10 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTNavigation](docs/components/RTNavigation.md)
 - [RTGridPrintDocument](docs/components/RTGridPrintDocument.md)
 
+- [RTVectorIcon / RTSvgPictureBox](docs/components/RTVectorIcon.md)
+
+[Local preview packaging](docs/packaging.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
