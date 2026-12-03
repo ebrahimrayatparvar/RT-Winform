@@ -71,3 +71,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 - [RTStepProgress](docs/fa/RTStepProgress.md): نمایش روند چندمرحله‌ای افقی یا عمودی.
 - [RTAvatar](docs/fa/RTAvatar.md): آواتار دایره‌ای با تصویر/حروف و وضعیت حضور.
 - [RTChip](docs/fa/RTChip.md): چیپ کپسولی قابل انتخاب و حذف.
+
+## تولید اسکرین‌شات واقعی کامپوننت‌ها
+[راهنمای Design Host و تولید تصاویر Runtime](docs/fa/design-host.md)

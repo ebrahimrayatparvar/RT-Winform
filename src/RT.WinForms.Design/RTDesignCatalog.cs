@@ -1,3 +1,4 @@
+using System.Reflection;
 using RT.WinForms.Charts;
 using RT.WinForms.Controls;
 using RT.WinForms.Grid;
@@ -5,43 +6,92 @@ using RT.WinForms.Navigation;
 using RT.WinForms.Pivot;
 using RT.WinForms.TreeList;
 namespace RT.WinForms.Design;
-public sealed record RTDesignComponent(string Category,string Name,Type Type,string Description);
+
+public sealed record RTDesignComponent(string Category,string Name,Type Type,string Description,Size? PreferredSize=null,string? Documentation=null);
+
 public static class RTDesignCatalog
 {
-    public static IReadOnlyList<RTDesignComponent> Components{get;}=new RTDesignComponent[]
+    private static readonly Dictionary<Type,(string Category,string Description,Size? Size)> metadata=new()
     {
-        new("Editors",nameof(RTRoundedTextEdit),typeof(RTRoundedTextEdit),"Rounded text editor"),
-        new("Editors",nameof(RTComboEdit),typeof(RTComboEdit),"Searchable combo editor"),
-        new("Editors",nameof(RTNumericEdit),typeof(RTNumericEdit),"Rounded numeric editor"),
-        new("Editors",nameof(RTDatePicker),typeof(RTDatePicker),"Gregorian/Persian date picker"),
-        new("Editors",nameof(RTDateRangeEdit),typeof(RTDateRangeEdit),"Date range editor"),
-        new("Editors",nameof(RTLookupEdit),typeof(RTLookupEdit),"Search lookup"),
-        new("Editors",nameof(RTTokenEdit),typeof(RTTokenEdit),"Token editor"),
-        new("Editors",nameof(RTSearchBox),typeof(RTSearchBox),"Debounced search box"),
-        new("Editors",nameof(RTRangeTrackBar),typeof(RTRangeTrackBar),"Range selector"),
-        new("Editors",nameof(RTRatingControl),typeof(RTRatingControl),"Star rating"),
-        new("Visualization",nameof(RTStepProgress),typeof(RTStepProgress),"Step progress"),
-        new("Visualization",nameof(RTAvatar),typeof(RTAvatar),"Avatar and presence"),
-        new("Visualization",nameof(RTChip),typeof(RTChip),"Checkable chip"),
-        new("Data",nameof(RTGridControl),typeof(RTGridControl),"Virtual data grid"),
-        new("Data",nameof(RTTreeList),typeof(RTTreeList),"Hierarchical grid"),
-        new("Data",nameof(RTPivotGrid),typeof(RTPivotGrid),"Pivot aggregation grid"),
-        new("Visualization",nameof(RTChartControl),typeof(RTChartControl),"Chart control"),
-        new("Containers",nameof(RTCardPanel),typeof(RTCardPanel),"Card container"),
-        new("Containers",nameof(RTAccordion),typeof(RTAccordion),"Accordion"),
-        new("Containers",nameof(RTLayoutControl),typeof(RTLayoutControl),"Form layout"),
-        new("Containers",nameof(RTWizardControl),typeof(RTWizardControl),"Wizard"),
-        new("Navigation",nameof(RTRibbonControl),typeof(RTRibbonControl),"Ribbon tabs"),
-        new("Navigation",nameof(RTSideBar),typeof(RTSideBar),"Side navigation"),
-        new("Navigation",nameof(RTBreadcrumb),typeof(RTBreadcrumb),"Breadcrumb")
+        [typeof(RTButton)]=("Buttons","Shaped themed button",new Size(140,40)),
+        [typeof(RTDropDownButton)]=("Buttons","Dropdown button",new Size(150,40)),
+        [typeof(RTSplitButton)]=("Buttons","Split action button",new Size(170,40)),
+        [typeof(RTButtonGroup)]=("Buttons","Selectable button group",new Size(320,46)),
+        [typeof(RTRoundedTextEdit)]=("Editors","Rounded text editor",new Size(240,36)),
+        [typeof(RTComboEdit)]=("Editors","Searchable combo editor",new Size(240,36)),
+        [typeof(RTNumericEdit)]=("Editors","Rounded numeric editor",new Size(180,36)),
+        [typeof(RTDatePicker)]=("Editors","Gregorian/Persian date picker",new Size(210,36)),
+        [typeof(RTDateRangeEdit)]=("Editors","Date range editor",new Size(430,36)),
+        [typeof(RTLookupEdit)]=("Editors","Search lookup",new Size(240,36)),
+        [typeof(RTCheckedComboBox)]=("Editors","Multi-select lookup",new Size(250,36)),
+        [typeof(RTTokenEdit)]=("Editors","Token editor",new Size(320,110)),
+        [typeof(RTSearchBox)]=("Editors","Debounced search box",new Size(280,36)),
+        [typeof(RTRangeTrackBar)]=("Editors","Two-thumb range selector",new Size(300,48)),
+        [typeof(RTRatingControl)]=("Editors","Star rating",new Size(170,36)),
+        [typeof(RTGridControl)]=("Data","Virtual data grid",new Size(620,300)),
+        [typeof(RTEditableGridControl)]=("Data","Editable virtual grid",new Size(620,300)),
+        [typeof(RTTreeList)]=("Data","Hierarchical virtual grid",new Size(620,300)),
+        [typeof(RTPivotGrid)]=("Data","Pivot aggregation grid",new Size(620,300)),
+        [typeof(RTChartControl)]=("Visualization","Category chart",new Size(620,320)),
+        [typeof(RTXYChartControl)]=("Visualization","Numeric XY chart",new Size(620,320)),
+        [typeof(RTStepProgress)]=("Visualization","Step progress",new Size(560,90)),
+        [typeof(RTAvatar)]=("Visualization","Avatar and presence",new Size(64,64)),
+        [typeof(RTChip)]=("Visualization","Checkable chip",new Size(120,32)),
+        [typeof(RTProgressBar)]=("Visualization","Determinate/marquee progress",new Size(240,24)),
+        [typeof(RTCardPanel)]=("Containers","Card container",new Size(360,220)),
+        [typeof(RTAccordion)]=("Containers","Accordion",new Size(380,280)),
+        [typeof(RTLayoutControl)]=("Containers","Form layout",new Size(440,280)),
+        [typeof(RTWizardControl)]=("Containers","Wizard",new Size(520,320)),
+        [typeof(RTDockPanel)]=("Containers","Docking surface",new Size(600,340)),
+        [typeof(RTRibbonControl)]=("Navigation","Ribbon tabs and groups",new Size(680,150)),
+        [typeof(RTSideBar)]=("Navigation","Side navigation",new Size(220,340)),
+        [typeof(RTBreadcrumb)]=("Navigation","Breadcrumb",new Size(520,40))
     };
+
+    private static readonly Lazy<IReadOnlyList<RTDesignComponent>> components=new(Build);
+    public static IReadOnlyList<RTDesignComponent> Components=>components.Value;
+
+    private static IReadOnlyList<RTDesignComponent> Build()
+    {
+        var assemblies=new[]{
+            typeof(RTButton).Assembly,typeof(RTGridControl).Assembly,typeof(RTTreeList).Assembly,
+            typeof(RTPivotGrid).Assembly,typeof(RTChartControl).Assembly,typeof(RTRibbonControl).Assembly
+        }.Distinct().ToArray();
+        var result=new List<RTDesignComponent>();
+        foreach(var type in assemblies.SelectMany(SafeTypes).Where(IsCatalogControl).Distinct())
+        {
+            metadata.TryGetValue(type,out var meta);
+            string category=meta.Category??InferCategory(type);
+            string description=meta.Description??SplitName(type.Name);
+            string doc="docs/components/"+type.Name+".md";
+            result.Add(new(category,type.Name,type,description,meta.Size,doc));
+        }
+        return result.OrderBy(x=>x.Category,StringComparer.Ordinal).ThenBy(x=>x.Name,StringComparer.Ordinal).ToArray();
+    }
+    private static IEnumerable<Type> SafeTypes(Assembly assembly){try{return assembly.GetExportedTypes();}catch(ReflectionTypeLoadException ex){return ex.Types.Where(x=>x is not null).Cast<Type>();}}
+    private static bool IsCatalogControl(Type type)=>type.IsClass&&!type.IsAbstract&&!type.ContainsGenericParameters&&typeof(Control).IsAssignableFrom(type)&&type.Name.StartsWith("RT",StringComparison.Ordinal)&&type.GetConstructor(Type.EmptyTypes) is not null&&type.Name!=nameof(RTDateGridEditingControl);
+    private static string InferCategory(Type type)
+    {
+        string n=type.Name;
+        if(n.Contains("Grid",StringComparison.Ordinal)||n.Contains("Tree",StringComparison.Ordinal)||n.Contains("Pivot",StringComparison.Ordinal))return "Data";
+        if(n.Contains("Chart",StringComparison.Ordinal)||n.Contains("Progress",StringComparison.Ordinal)||n.Contains("Avatar",StringComparison.Ordinal)||n.Contains("Badge",StringComparison.Ordinal))return "Visualization";
+        if(n.Contains("Panel",StringComparison.Ordinal)||n.Contains("Layout",StringComparison.Ordinal)||n.Contains("Container",StringComparison.Ordinal)||n.Contains("Accordion",StringComparison.Ordinal)||n.Contains("Wizard",StringComparison.Ordinal))return "Containers";
+        if(n.Contains("Ribbon",StringComparison.Ordinal)||n.Contains("SideBar",StringComparison.Ordinal)||n.Contains("Breadcrumb",StringComparison.Ordinal)||n.Contains("Menu",StringComparison.Ordinal)||n.Contains("ToolBar",StringComparison.Ordinal)||n.Contains("StatusBar",StringComparison.Ordinal))return "Navigation";
+        if(n.Contains("Button",StringComparison.Ordinal))return "Buttons";
+        return "Editors";
+    }
+    private static string SplitName(string name)=>System.Text.RegularExpressions.Regex.Replace(name[2..],"([a-z])([A-Z])","$1 $2");
     public static IEnumerable<RTDesignComponent> ByCategory(string category)=>Components.Where(x=>string.Equals(x.Category,category,StringComparison.OrdinalIgnoreCase));
+    public static RTDesignComponent? Find(string name)=>Components.FirstOrDefault(x=>x.Name.Equals(name,StringComparison.OrdinalIgnoreCase)||x.Type.FullName==name);
 }
+
 public static class RTDesignPresets
 {
     public static void ApplyStandardSize(Control control)
     {
         ArgumentNullException.ThrowIfNull(control);
+        var item=RTDesignCatalog.Components.FirstOrDefault(x=>x.Type==control.GetType());
+        if(item?.PreferredSize is Size preferred){control.Size=preferred;return;}
         var metrics=RT.WinForms.Core.RTThemeManager.Profile.Metrics;
         if(control is RTButton)control.Size=new Size(140,metrics.ControlHeight+4);
         else if(control is TextBoxBase or ComboBox or NumericUpDown)control.Height=metrics.ControlHeight;
@@ -50,6 +100,67 @@ public static class RTDesignPresets
     public static void ApplyRtl(Control root,bool rtl)
     {
         ArgumentNullException.ThrowIfNull(root);root.RightToLeft=rtl?RightToLeft.Yes:RightToLeft.No;
+        if(root is Form f)f.RightToLeftLayout=rtl;
         foreach(Control child in root.Controls)ApplyRtl(child,rtl);
+    }
+    public static void ApplyDensity(Control root,RT.WinForms.Core.RTDensity density)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        var metrics=RT.WinForms.Core.RTThemeProfile.FromSkin(RT.WinForms.Core.RTSkin.ModernLight,density).Metrics;
+        root.Padding=new Padding(metrics.Spacing);
+        foreach(Control child in root.Controls){child.Margin=new Padding(Math.Max(2,metrics.Spacing/2));ApplyDensity(child,density);}
+    }
+}
+
+public static class RTPreviewFactory
+{
+    public static Control Create(RTDesignComponent item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if(Activator.CreateInstance(item.Type) is not Control control)throw new InvalidOperationException("The selected type is not a Control.");
+        control.Name="preview"+item.Name;RTDesignPresets.ApplyStandardSize(control);Configure(control);return control;
+    }
+    public static void Configure(Control control)
+    {
+        switch(control)
+        {
+            case RTButton b:b.Text="RT Button";b.BadgeText="3";break;
+            case RTDropDownButton d:d.Text="Options";break;
+            case RTRoundedTextEdit e:e.PlaceholderText="Type here…";e.Text="Sample text";break;
+            case RTSearchBox s:s.Query="customer";break;
+            case RTNumericEdit n:n.Minimum=0;n.Maximum=10000;n.DecimalPlaces=2;n.Value=1250.50m;break;
+            case RTDatePicker d:d.Value=DateTime.Today;break;
+            case RTDateRangeEdit r:r.StartDate=DateTime.Today;r.EndDate=DateTime.Today.AddDays(7);break;
+            case RTRangeTrackBar r:r.Minimum=0;r.Maximum=100;r.SetRange(25,75);break;
+            case RTRatingControl r:r.Value=4.5m;break;
+            case RTStepProgress s:s.SetSteps(new[]{new RTStepItem("Account"),new RTStepItem("Address"),new RTStepItem("Review"),new RTStepItem("Done")});s.CurrentStep=2;break;
+            case RTAvatar av:av.Initials="ER";av.Status=RTAvatarStatus.Online;break;
+            case RTChip chip:chip.Text="Active";chip.Checkable=true;chip.Checked=true;chip.ShowCloseButton=true;break;
+            case RTProgressBar p:p.Value=68;p.ShowText=true;break;
+            case RTChartControl chart:
+                chart.Title="Revenue";chart.XAxisTitle="Month";chart.YAxisTitle="Value";
+                chart.SetSeries(new[]{new RTChartSeries("Revenue",new[]{new RTChartPoint("Jan",120),new RTChartPoint("Feb",180),new RTChartPoint("Mar",145),new RTChartPoint("Apr",230)})});break;
+            case RTXYChartControl xy:
+                xy.Title="Telemetry";xy.XAxisTitle="Time";xy.YAxisTitle="Value";
+                xy.SetSeries(new[]{new RTXYSeries("Sensor",Enumerable.Range(0,20).Select(i=>new RTXYPoint(i,Math.Sin(i/3d)*10+20)).ToArray())});break;
+            case RTGridControl grid:
+                var source=new PreviewGridSource();grid.SetSource(source,new[]{new RTGridColumn("Name","Name",typeof(string),180),new RTGridColumn("Status","Status",typeof(string),120),new RTGridColumn("Total","Total",typeof(decimal),120){Alignment=DataGridViewContentAlignment.MiddleRight}});break;
+            case RTTreeList tree:
+                tree.SetNodes(new[]{new RTTreeNode("root",null,new Dictionary<string,object?>{{"Name","Company"}}),new RTTreeNode("dev","root",new Dictionary<string,object?>{{"Name","Development"}}),new RTTreeNode("web","dev",new Dictionary<string,object?>{{"Name","Web"}}),new RTTreeNode("ops","root",new Dictionary<string,object?>{{"Name","Operations"}})},new[]{new RTGridColumn("Name","Department",typeof(string),260)},"Name");tree.ExpandAll();break;
+            case RTPivotGrid pivot:
+                var rows=new[]{("North","A",120m),("North","B",80m),("South","A",160m),("South","B",95m)};pivot.Bind(rows,x=>x.Item1,x=>x.Item2,x=>x.Item3);break;
+            case RTRibbonControl ribbon:
+                var page=ribbon.AddPage("Home");var group=ribbon.AddGroup(page,"Actions");ribbon.AddCommand(group,"Save",()=>{});ribbon.AddCommand(group,"Refresh",()=>{});break;
+            case RTSideBar side:
+                side.AddItem("Dashboard",()=>{});side.AddItem("Orders",()=>{});side.AddItem("Settings",()=>{});break;
+            case RTBreadcrumb crumb:
+                crumb.SetPath(new[]{("Home",(Action?)null),("Customers",(Action?)null),("Details",(Action?)null)});break;
+        }
+    }
+    private sealed class PreviewGridSource:IRTGridSource
+    {
+        private readonly (string Name,string Status,decimal Total)[] rows={("Alpha","Active",1250m),("Beta","Pending",890m),("Gamma","Active",2410m),("Delta","Disabled",430m)};
+        public int RowCount=>rows.Length;
+        public object? GetValue(int row,string column)=>column switch{"Name"=>rows[row].Name,"Status"=>rows[row].Status,"Total"=>rows[row].Total,_=>null};
     }
 }

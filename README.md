@@ -40,7 +40,7 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [RTCalendarRange](docs/components/RTCalendarRange.md) · [Persian](docs/fa/RTCalendarRange.md)
 
-[Component Gallery guide](docs/demo.md)
+[Component Gallery guide](docs/demo.md) | [Runtime screenshot renderer](docs/design-host.md)
 
 - [RTCalendarControl](docs/components/RTCalendarControl.md) · [Persian](docs/fa/RTCalendarControl.md)
 - [RTDatePicker](docs/components/RTDatePicker.md) · [Persian](docs/fa/RTDatePicker.md)
