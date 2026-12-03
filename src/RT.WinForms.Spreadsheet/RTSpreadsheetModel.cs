@@ -76,6 +76,7 @@ public sealed class RTSpreadsheetModel
     public event EventHandler? HistoryChanged;
     public bool CanUndo=>undo.Count>0;
     public bool CanRedo=>redo.Count>0;
+    public void Recalculate(){cache.Clear();Changed?.Invoke(this,EventArgs.Empty);}
     public IReadOnlyDictionary<string,RTCellRange> NamedRanges=>new Dictionary<string,RTCellRange>(namedRanges,StringComparer.OrdinalIgnoreCase);
     public int UsedRowCount=>values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Concat(validations.Keys).Select(x=>x.Row+1).DefaultIfEmpty(0).Max();
     public int UsedColumnCount=>values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Select(x=>x.Column+1).DefaultIfEmpty(0).Max();
