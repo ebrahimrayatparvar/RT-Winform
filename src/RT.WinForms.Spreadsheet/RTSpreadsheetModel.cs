@@ -3,6 +3,16 @@ using System.Text.RegularExpressions;
 
 namespace RT.WinForms.Spreadsheet;
 
+public sealed record RTSpreadsheetCellStyle(
+    int? ForeColorArgb=null,
+    int? BackColorArgb=null,
+    bool Bold=false,
+    bool Italic=false,
+    bool Underline=false,
+    DataGridViewContentAlignment Alignment=DataGridViewContentAlignment.NotSet,
+    bool Wrap=false,
+    string? NumberFormat=null);
+
 public readonly record struct RTCellAddress(int Row,int Column)
 {
     public override string ToString()=>ColumnName(Column)+(Row+1).ToString(CultureInfo.InvariantCulture);
@@ -31,32 +41,39 @@ public sealed class RTSpreadsheetModel
     private readonly Dictionary<RTCellAddress,object?> values=new();
     private readonly Dictionary<RTCellAddress,string> formulas=new();
     private readonly Dictionary<RTCellAddress,object?> cache=new();
+    private readonly Dictionary<RTCellAddress,RTSpreadsheetCellStyle> styles=new();
     private readonly Stack<CellChange[]> undo=new();
     private readonly Stack<CellChange[]> redo=new();
     private List<CellChange>? batch;
     private bool applyingHistory;
-    private sealed record CellState(object? Value,string? Formula);
+    private sealed record CellState(object? Value,string? Formula,RTSpreadsheetCellStyle? Style);
     private sealed record CellChange(RTCellAddress Address,CellState Before,CellState After);
 
     public event EventHandler? Changed;
     public event EventHandler? HistoryChanged;
     public bool CanUndo=>undo.Count>0;
     public bool CanRedo=>redo.Count>0;
-    public int UsedRowCount=>values.Keys.Concat(formulas.Keys).Select(x=>x.Row+1).DefaultIfEmpty(0).Max();
-    public int UsedColumnCount=>values.Keys.Concat(formulas.Keys).Select(x=>x.Column+1).DefaultIfEmpty(0).Max();
+    public int UsedRowCount=>values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Select(x=>x.Row+1).DefaultIfEmpty(0).Max();
+    public int UsedColumnCount=>values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Select(x=>x.Column+1).DefaultIfEmpty(0).Max();
 
     public void SetValue(RTCellAddress address,object? value)
     {
-        Validate(address);var before=State(address);var after=new CellState(value is string s&&s.Length==0?null:value,null);ApplyChange(new CellChange(address,before,after),true);
+        Validate(address);var before=State(address);var after=new CellState(value is string s&&s.Length==0?null:value,null,GetStyle(address));ApplyChange(new CellChange(address,before,after),true);
     }
 
     public void SetFormula(RTCellAddress address,string? formula)
     {
         Validate(address);string text=(formula??"").Trim();if(text.StartsWith("="))text=text[1..].Trim();
-        var before=State(address);var after=new CellState(null,text.Length==0?null:text);ApplyChange(new CellChange(address,before,after),true);
+        var before=State(address);var after=new CellState(null,text.Length==0?null:text,GetStyle(address));ApplyChange(new CellChange(address,before,after),true);
     }
 
     public string? GetFormula(RTCellAddress address)=>formulas.TryGetValue(address,out var f)?f:null;
+    public RTSpreadsheetCellStyle? GetStyle(RTCellAddress address)=>styles.TryGetValue(address,out var style)?style:null;
+    public void SetStyle(RTCellAddress address,RTSpreadsheetCellStyle? style)
+    {
+        Validate(address);var before=State(address);var after=before with{Style=style};ApplyChange(new CellChange(address,before,after),true);
+    }
+    public void ClearStyle(RTCellAddress address)=>SetStyle(address,null);
     public object? GetRawValue(RTCellAddress address)=>values.TryGetValue(address,out var v)?v:null;
     public object? GetValue(RTCellAddress address)=>Evaluate(address,new HashSet<RTCellAddress>());
 
@@ -64,7 +81,7 @@ public sealed class RTSpreadsheetModel
     {
         using(BeginBatch())foreach(var address in values.Keys.Concat(formulas.Keys).Distinct().ToArray())Clear(address);
     }
-    public void Clear(RTCellAddress address){Validate(address);var before=State(address);ApplyChange(new CellChange(address,before,new CellState(null,null)),true);}
+    public void Clear(RTCellAddress address){Validate(address);var before=State(address);ApplyChange(new CellChange(address,before,new CellState(null,null,before.Style)),true);}
 
     public IDisposable BeginBatch()
     {
@@ -90,13 +107,13 @@ public sealed class RTSpreadsheetModel
 
     public IEnumerable<(RTCellAddress Address,object? Value,string? Formula)> UsedCells()
     {
-        foreach(var address in values.Keys.Concat(formulas.Keys).Distinct().OrderBy(x=>x.Row).ThenBy(x=>x.Column))
+        foreach(var address in values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Distinct().OrderBy(x=>x.Row).ThenBy(x=>x.Column))
             yield return(address,GetValue(address),GetFormula(address));
     }
 
     public IEnumerable<(RTCellAddress Address,object? RawValue,string? Formula)> StoredCells()
     {
-        foreach(var address in values.Keys.Concat(formulas.Keys).Distinct().OrderBy(x=>x.Row).ThenBy(x=>x.Column))
+        foreach(var address in values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Distinct().OrderBy(x=>x.Row).ThenBy(x=>x.Column))
             yield return(address,GetRawValue(address),GetFormula(address));
     }
 
@@ -145,11 +162,12 @@ public sealed class RTSpreadsheetModel
         while(true){int i=source.IndexOf(find,start,comparison);if(i<0){sb.Append(source,start,source.Length-start);return sb.ToString();}sb.Append(source,start,i-start);sb.Append(replacement);start=i+find.Length;}
     }
 
-    private CellState State(RTCellAddress address)=>new(values.TryGetValue(address,out var value)?value:null,formulas.TryGetValue(address,out var formula)?formula:null);
+    private CellState State(RTCellAddress address)=>new(values.TryGetValue(address,out var value)?value:null,formulas.TryGetValue(address,out var formula)?formula:null,styles.TryGetValue(address,out var style)?style:null);
     private void ApplyState(RTCellAddress address,CellState state)
     {
         if(state.Formula is null)formulas.Remove(address);else formulas[address]=state.Formula;
         if(state.Formula is not null||state.Value is null)values.Remove(address);else values[address]=state.Value;
+        if(state.Style is null)styles.Remove(address);else styles[address]=state.Style;
     }
     private void ApplyChange(CellChange change,bool notify)
     {
@@ -164,6 +182,11 @@ public sealed class RTSpreadsheetModel
     {
         if(batch is null)return;var changes=batch.ToArray();batch=null;if(changes.Length>0){undo.Push(changes);redo.Clear();HistoryChanged?.Invoke(this,EventArgs.Empty);}Invalidate(false);
     }
+    public IEnumerable<(RTCellAddress Address,RTSpreadsheetCellStyle Style)> StoredStyles()
+    {
+        foreach(var pair in styles.OrderBy(x=>x.Key.Row).ThenBy(x=>x.Key.Column))yield return(pair.Key,pair.Value);
+    }
+
     private void Invalidate(bool history=true){cache.Clear();Changed?.Invoke(this,EventArgs.Empty);}
     private sealed class BatchScope:IDisposable{private RTSpreadsheetModel? owner;public BatchScope(RTSpreadsheetModel owner)=>this.owner=owner;public void Dispose(){owner?.EndBatch();owner=null;}}
     private sealed class NestedBatch:IDisposable{public void Dispose(){}}
