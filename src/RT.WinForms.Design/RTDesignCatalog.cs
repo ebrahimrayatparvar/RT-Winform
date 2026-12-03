@@ -42,6 +42,7 @@ public static class RTDesignCatalog
         [typeof(RTThemePicker)]=("Editors","Runtime skin density and accent selector",new Size(650,70)),
         [typeof(RTGridControl)]=("Data","Virtual data grid",new Size(620,300)),
         [typeof(RTEditableGridControl)]=("Data","Editable virtual grid",new Size(620,300)),
+        [typeof(RTServerGridControl)]=("Data","Server-mode async paged grid",new Size(620,300)),
         [typeof(RTTreeList)]=("Data","Hierarchical virtual grid",new Size(620,300)),
         [typeof(RTPivotGrid)]=("Data","Pivot aggregation grid",new Size(620,300)),
         [typeof(RTChartControl)]=("Visualization","Category chart",new Size(620,320)),
