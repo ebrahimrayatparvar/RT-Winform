@@ -10,13 +10,15 @@ public readonly record struct RTFormulaReference(RTCellAddress Address,bool Abso
 
 public static partial class RTFormulaReferences
 {
-    [GeneratedRegex(@"^s*($?)([A-Za-z]+)($?)([1-9]d*)s*$",RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^\s*(\$?)([A-Za-z]+)(\$?)([1-9]\d*)\s*$",RegexOptions.CultureInvariant)]
     private static partial Regex ReferenceRegex();
 
-    public static bool TryParse(string text,out RTFormulaReference reference)
+    public static bool TryParse(string? text,out RTFormulaReference reference)
     {
-        reference=default;var m=ReferenceRegex().Match(text??"");if(!m.Success)return false;
-        int column=0;try{foreach(char ch in m.Groups[2].Value.ToUpperInvariant())checked{column=column*26+(ch-'A'+1);}}catch(OverflowException){return false;}
+        reference=default;var m=ReferenceRegex().Match(text??string.Empty);if(!m.Success)return false;
+        int column=0;
+        try{foreach(char ch in m.Groups[2].Value.ToUpperInvariant())checked{column=column*26+(ch-'A'+1);}}
+        catch(OverflowException){return false;}
         if(!int.TryParse(m.Groups[4].Value,System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out int row)||row<1)return false;
         reference=new(new RTCellAddress(row-1,column-1),m.Groups[1].Value=="$",m.Groups[3].Value=="$");return true;
     }
@@ -30,6 +32,7 @@ public static partial class RTFormulaReferences
 
     public static string ShiftRows(string formula,int index,int count,bool deleting)
     {
+        if(index<0||count<1)throw new ArgumentOutOfRangeException();
         int end=checked(index+count);
         return Transform(formula,r=>{
             int row=r.Address.Row;
@@ -41,6 +44,7 @@ public static partial class RTFormulaReferences
 
     public static string ShiftColumns(string formula,int index,int count,bool deleting)
     {
+        if(index<0||count<1)throw new ArgumentOutOfRangeException();
         int end=checked(index+count);
         return Transform(formula,r=>{
             int col=r.Address.Column;
@@ -56,18 +60,8 @@ public static partial class RTFormulaReferences
         var output=new StringBuilder(formula.Length+16);int i=0;
         while(i<formula.Length)
         {
-            if(formula[i]=='"')
-            {
-                int start=i++;output.Append('"');
-                while(i<formula.Length)
-                {
-                    char ch=formula[i++];output.Append(ch);
-                    if(ch!='"')continue;
-                    if(i<formula.Length&&formula[i]=='"'){output.Append('"');i++;continue;}
-                    break;
-                }
-                continue;
-            }
+            if(formula[i]=='"'){CopyQuotedString(formula,output,ref i);continue;}
+            if(formula[i]=='\''){CopyQuotedSheetName(formula,output,ref i);continue;}
 
             bool boundary=i==0||!IsReferenceChar(formula[i-1]);
             if(boundary&&(formula[i]=='$'||char.IsLetter(formula[i])))
@@ -79,7 +73,8 @@ public static partial class RTFormulaReferences
                     if(j<formula.Length&&formula[j]=='$')j++;
                     int digits=j;while(j<formula.Length&&char.IsDigit(formula[j]))j++;
                     bool endBoundary=j==formula.Length||!IsReferenceChar(formula[j]);
-                    if(j>digits&&endBoundary)
+                    bool isSheetToken=j<formula.Length&&formula[j]=='!';
+                    if(j>digits&&endBoundary&&!isSheetToken)
                     {
                         string token=formula[i..j];
                         if(TryParse(token,out var reference)){output.Append(transform(reference));i=j;continue;}
@@ -96,24 +91,27 @@ public static partial class RTFormulaReferences
 
     private static string TransformSheet(string formula,string oldName,string replacement,bool removed)
     {
-        ArgumentNullException.ThrowIfNull(formula);var output=new StringBuilder(formula.Length+16);int i=0;
+        ArgumentNullException.ThrowIfNull(formula);ArgumentException.ThrowIfNullOrWhiteSpace(oldName);
+        var output=new StringBuilder(formula.Length+16);int i=0;
         while(i<formula.Length)
         {
-            if(formula[i]=='"')
-            {
-                output.Append('"');i++;
-                while(i<formula.Length){char ch=formula[i++];output.Append(ch);if(ch!='"')continue;if(i<formula.Length&&formula[i]=='"'){output.Append('"');i++;continue;}break;}
-                continue;
-            }
+            if(formula[i]=='"'){CopyQuotedString(formula,output,ref i);continue;}
 
-            int save=i;string? sheet=null;bool quoted=false;
+            int save=i;string? sheet=null;
             if(formula[i]=='\'')
             {
-                quoted=true;i++;var b=new StringBuilder();
+                i++;var b=new StringBuilder();bool closed=false;
                 while(i<formula.Length)
                 {
-                    char ch=formula[i++];if(ch=='\''){if(i<formula.Length&&formula[i]=='\''){b.Append('\'');i++;continue;}sheet=b.ToString();break;}b.Append(ch);
+                    char ch=formula[i++];
+                    if(ch=='\'')
+                    {
+                        if(i<formula.Length&&formula[i]=='\''){b.Append('\'');i++;continue;}
+                        closed=true;break;
+                    }
+                    b.Append(ch);
                 }
+                if(closed)sheet=b.ToString();else i=save;
             }
             else if(char.IsLetter(formula[i])||formula[i]=='_')
             {
@@ -135,10 +133,32 @@ public static partial class RTFormulaReferences
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         bool simple=(char.IsLetter(name[0])||name[0]=='_')&&name.All(ch=>char.IsLetterOrDigit(ch)||ch is '_' or '.');
-        return simple?name:"'"+name.Replace("'","''") + "'";
+        return simple?name:"'"+name.Replace("'","''",StringComparison.Ordinal)+"'";
     }
 
-    private static bool IsReferenceChar(char ch)=>char.IsLetterOrDigit(ch)||ch is '_' or '
-}
-;
+    private static void CopyQuotedString(string formula,StringBuilder output,ref int i)
+    {
+        output.Append('"');i++;
+        while(i<formula.Length)
+        {
+            char ch=formula[i++];output.Append(ch);
+            if(ch!='"')continue;
+            if(i<formula.Length&&formula[i]=='"'){output.Append('"');i++;continue;}
+            break;
+        }
+    }
+
+    private static void CopyQuotedSheetName(string formula,StringBuilder output,ref int i)
+    {
+        output.Append('\'');i++;
+        while(i<formula.Length)
+        {
+            char ch=formula[i++];output.Append(ch);
+            if(ch!='\'')continue;
+            if(i<formula.Length&&formula[i]=='\''){output.Append('\'');i++;continue;}
+            break;
+        }
+    }
+
+    private static bool IsReferenceChar(char ch)=>char.IsLetterOrDigit(ch)||ch is '_' or '$';
 }
