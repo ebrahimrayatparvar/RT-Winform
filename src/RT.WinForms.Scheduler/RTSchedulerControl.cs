@@ -37,6 +37,13 @@ public sealed class RTSchedulerAppointmentEventArgs:EventArgs
     public RTSchedulerAppointmentEventArgs(RTSchedulerAppointment appointment):this(appointment,appointment.Start,appointment.End){}
 }
 
+public sealed class RTSchedulerAppointmentChangingEventArgs:CancelEventArgs
+{
+    public RTSchedulerAppointment Original{get;}
+    public RTSchedulerAppointment Proposed{get;set;}
+    public RTSchedulerAppointmentChangingEventArgs(RTSchedulerAppointment original,RTSchedulerAppointment proposed){Original=original;Proposed=proposed;}
+}
+
 public sealed class RTSchedulerDateEventArgs:EventArgs
 {
     public DateTime Date{get;}
@@ -74,6 +81,8 @@ public class RTSchedulerControl:Control
     public event EventHandler<RTSchedulerAppointmentEventArgs>? AppointmentActivated;
     public event EventHandler<RTSchedulerDateEventArgs>? DateActivated;
     public event EventHandler? SelectedAppointmentChanged;
+    public event EventHandler<RTSchedulerAppointmentChangingEventArgs>? AppointmentChanging;
+    public event EventHandler<RTSchedulerAppointmentEventArgs>? AppointmentChanged;
 
     public RTSchedulerControl()
     {
@@ -104,6 +113,33 @@ public class RTSchedulerControl:Control
     {
         ArgumentNullException.ThrowIfNull(item);if(item.End<=item.Start)throw new ArgumentException("Appointment end must be after start.");if(appointments.Any(x=>x.Id==item.Id))throw new ArgumentException("Duplicate appointment ID.");
         appointments.Add(item);Invalidate();
+    }
+
+    public bool UpdateAppointment(RTSchedulerAppointment replacement)
+    {
+        ArgumentNullException.ThrowIfNull(replacement);if(replacement.End<=replacement.Start)throw new ArgumentException("Appointment end must be after start.",nameof(replacement));
+        int index=appointments.FindIndex(x=>x.Id==replacement.Id);if(index<0)return false;var original=appointments[index];
+        var args=new RTSchedulerAppointmentChangingEventArgs(original,replacement);AppointmentChanging?.Invoke(this,args);if(args.Cancel)return false;
+        replacement=args.Proposed;if(replacement.Id!=original.Id)throw new InvalidOperationException("Appointment ID cannot change.");if(replacement.End<=replacement.Start)throw new InvalidOperationException("Proposed appointment end must be after start.");
+        appointments[index]=replacement;if(selected?.Id==replacement.Id)selected=replacement;Invalidate();AppointmentChanged?.Invoke(this,new(replacement));return true;
+    }
+
+    public bool MoveAppointment(Guid id,TimeSpan delta,string? resourceKey=null)
+    {
+        var item=appointments.FirstOrDefault(x=>x.Id==id);if(item is null)return false;
+        return UpdateAppointment(item with{Start=item.Start+delta,End=item.End+delta,ResourceKey=resourceKey??item.ResourceKey});
+    }
+
+    public bool ResizeAppointment(Guid id,DateTime newStart,DateTime newEnd)
+    {
+        var item=appointments.FirstOrDefault(x=>x.Id==id);if(item is null)return false;
+        return UpdateAppointment(item with{Start=newStart,End=newEnd});
+    }
+
+    public IReadOnlyList<RTSchedulerOccurrence> GetOccurrences(DateTime from,DateTime to)
+    {
+        if(to<=from)throw new ArgumentException("Occurrence range end must be after start.");
+        return Occurrences(from,to).OrderBy(x=>x.Start).ThenBy(x=>x.Appointment.Title,StringComparer.CurrentCulture).ToArray();
     }
 
     public bool RemoveAppointment(Guid id)
