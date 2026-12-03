@@ -1,4 +1,3 @@
 # RTSettings and RTLocalization
-Apply application-wide theme, calendar and culture on the UI thread, save/load JSON, and register culture-specific dictionaries. RightToLeft is a stored preference; host forms must apply it explicitly. Register translations for your application keys before use.
 
-![Concept illustration](../images/RTSettings.svg)
+Application-wide skin, density, calendar, culture and RTL preferences with JSON persistence. `ApplyTo` recursively applies direction and the profile font to an existing control tree. Saves use a temporary file before replacement. `RTLocalization` includes basic English/Persian strings and accepts application dictionaries.

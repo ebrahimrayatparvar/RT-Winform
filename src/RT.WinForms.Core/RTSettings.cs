@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 namespace RT.WinForms.Core;
-public sealed record RTApplicationSettings(RTSkin Skin=RTSkin.ModernLight,RTCalendarKind Calendar=RTCalendarKind.Gregorian,string Culture="en-US",bool RightToLeft=false);
+public sealed record RTApplicationSettings(RTSkin Skin=RTSkin.ModernLight,RTCalendarKind Calendar=RTCalendarKind.Gregorian,string Culture="en-US",bool RightToLeft=false,RTDensity Density=RTDensity.Comfortable);
 public static class RTSettings
 {
     public static RTApplicationSettings Current{get;private set;}=new();
@@ -9,22 +9,38 @@ public static class RTSettings
     public static void Apply(RTApplicationSettings value)
     {
         ArgumentNullException.ThrowIfNull(value);
-        if(!Enum.IsDefined(value.Skin)||!Enum.IsDefined(value.Calendar))throw new ArgumentException("Unknown skin or calendar.");
+        if(!Enum.IsDefined(value.Skin)||!Enum.IsDefined(value.Calendar)||!Enum.IsDefined(value.Density))throw new ArgumentException("Unknown skin, calendar or density.");
         var culture=CultureInfo.GetCultureInfo(value.Culture);
         Current=value;CultureInfo.CurrentCulture=culture;CultureInfo.CurrentUICulture=culture;
-        RTThemeManager.Apply(value.Skin);RTCalendar.Apply(value.Calendar);Changed?.Invoke(null,EventArgs.Empty);
+        RTThemeManager.Apply(value.Skin,value.Density);RTCalendar.Apply(value.Calendar);Changed?.Invoke(null,EventArgs.Empty);
     }
-    public static void Save(string path){File.WriteAllText(path,JsonSerializer.Serialize(Current,new JsonSerializerOptions{WriteIndented=true}));}
+    public static void ApplyTo(Control root)
+    {
+        ArgumentNullException.ThrowIfNull(root);RTAccessibility.ApplyDirection(root,Current.RightToLeft);
+        var profile=RTThemeManager.Profile;
+        if(!string.IsNullOrWhiteSpace(profile.FontFamily))root.Font=new Font(profile.FontFamily,root.Font.Size,root.Font.Style,root.Font.Unit);
+    }
+    public static void Save(string path)
+    {
+        var full=Path.GetFullPath(path);Directory.CreateDirectory(Path.GetDirectoryName(full)!);string temp=full+".tmp";
+        File.WriteAllText(temp,JsonSerializer.Serialize(Current,new JsonSerializerOptions{WriteIndented=true}));File.Move(temp,full,true);
+    }
     public static void Load(string path)=>Apply(JsonSerializer.Deserialize<RTApplicationSettings>(File.ReadAllText(path))??throw new FormatException("Invalid settings."));
 }
 public static class RTLocalization
 {
     private static readonly Dictionary<string,Dictionary<string,string>> resources=new(StringComparer.OrdinalIgnoreCase);
+    static RTLocalization(){RegisterDefaults();}
     public static void Register(string culture,IReadOnlyDictionary<string,string> translations){CultureInfo.GetCultureInfo(culture);resources[culture]=translations.ToDictionary(x=>x.Key,x=>x.Value,StringComparer.Ordinal);}
     public static string Text(string key,string? fallback=null)
     {
         var c=CultureInfo.CurrentUICulture;
         while(!string.IsNullOrEmpty(c.Name)){if(resources.TryGetValue(c.Name,out var table)&&table.TryGetValue(key,out var value))return value;c=c.Parent;}
         return fallback??key;
+    }
+    public static void RegisterDefaults()
+    {
+        Register("en",new Dictionary<string,string>{{"Common.OK","OK"},{"Common.Cancel","Cancel"},{"Common.Apply","Apply"},{"Common.Search","Search"},{"Grid.Columns","Columns"},{"Grid.ClearFilters","Clear filters"},{"Grid.Ungroup","Ungroup"},{"Dialog.Select","Select"}});
+        Register("fa",new Dictionary<string,string>{{"Common.OK","تأیید"},{"Common.Cancel","انصراف"},{"Common.Apply","اعمال"},{"Common.Search","جستجو"},{"Grid.Columns","ستون‌ها"},{"Grid.ClearFilters","حذف فیلترها"},{"Grid.Ungroup","حذف گروه‌بندی"},{"Dialog.Select","انتخاب"}});
     }
 }

@@ -1,6 +1,3 @@
 # Navigation
-RTSideBar.AddItem, RTRibbonControl.AddPage/AddCommand and RTBreadcrumb.SetPath provide simple themed navigation and command composition. Ribbon uses tabs and flow layout; advanced ribbon groups, keyboard key tips, customization and docking remain pending.
-```csharp
-var page = ribbon.AddPage("Home");
-ribbon.AddCommand(page, "Save", Save);
-```
+
+RTSideBar, RTRibbonControl and RTBreadcrumb provide themed application navigation. Ribbon pages can contain named groups, commands can register keyboard shortcuts, and `Collapsed` switches to a compact header height.
