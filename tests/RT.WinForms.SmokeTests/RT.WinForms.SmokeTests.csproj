@@ -1,1 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType></PropertyGroup><ItemGroup><ProjectReference Include="../../src/RT.WinForms.Core/RT.WinForms.Core.csproj" /><ProjectReference Include="../../src/RT.WinForms.Grid/RT.WinForms.Grid.csproj" /><ProjectReference Include="../../src/RT.WinForms.Export/RT.WinForms.Export.csproj" /></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType></PropertyGroup><ItemGroup><ProjectReference Include="../../src/RT.WinForms.Core/RT.WinForms.Core.csproj" /><ProjectReference Include="../../src/RT.WinForms.Grid/RT.WinForms.Grid.csproj" /><ProjectReference Include="../../src/RT.WinForms.Export/RT.WinForms.Export.csproj" />
+<ProjectReference Include="../../src/RT.WinForms.Spreadsheet/RT.WinForms.Spreadsheet.csproj" />
+<ProjectReference Include="../../src/RT.WinForms.Pivot/RT.WinForms.Pivot.csproj" />
+<ProjectReference Include="../../src/RT.WinForms.TreeList/RT.WinForms.TreeList.csproj" /></ItemGroup></Project>
