@@ -61,6 +61,7 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTDropDownButton](docs/components/RTDropDownButton.md) · [Persian](docs/fa/RTDropDownButton.md)
 
 - [RTChartControl](docs/components/RTChartControl.md) · [Persian](docs/fa/RTChartControl.md)
+- [RTXYChartControl](docs/components/RTXYChartControl.md) · [Persian](docs/fa/RTXYChartControl.md)
 - [RTNavigation](docs/components/RTNavigation.md)
 - [RTGridPrintDocument](docs/components/RTGridPrintDocument.md) · [Persian](docs/fa/RTGridPrintDocument.md)
 

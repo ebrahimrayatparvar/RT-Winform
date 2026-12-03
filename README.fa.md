@@ -129,3 +129,6 @@ RTGridColumn به تنظیمات کامل نمایش، فرمت، Alignment، Fr
 
 ## Pivot چندبعدی
 [RTPivotMatrix](docs/fa/RTPivotMatrix.md) برای Dimensionهای چندسطحی Row/Column و Measureهای محاسباتی اضافه شد.
+
+## نمودار XY
+[RTXYChartControl](docs/fa/RTXYChartControl.md) محور X عددی واقعی، Zoom، Hit Test، داده زنده و Decimation رندر را اضافه می‌کند.
