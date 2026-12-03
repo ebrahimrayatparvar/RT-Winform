@@ -8,7 +8,10 @@
   <Project Path="src/RT.WinForms.Charts/RT.WinForms.Charts.csproj" />
   <Project Path="src/RT.WinForms.Navigation/RT.WinForms.Navigation.csproj" />
   <Project Path="src/RT.WinForms.Printing/RT.WinForms.Printing.csproj" />
+  <Project Path="src/RT.WinForms.Scheduler/RT.WinForms.Scheduler.csproj" />
+  <Project Path="src/RT.WinForms.Spreadsheet/RT.WinForms.Spreadsheet.csproj" />
   <Project Path="src/RT.WinForms.Design/RT.WinForms.Design.csproj" />
+  <Project Path="src/RT.WinForms/RT.WinForms.csproj" />
   <Project Path="src/RT.WinForms.Demo/RT.WinForms.Demo.csproj" />
   <Project Path="src/RT.WinForms.DesignHost/RT.WinForms.DesignHost.csproj" />
   <Project Path="src/RT.WinForms.Benchmarks/RT.WinForms.Benchmarks.csproj" />
