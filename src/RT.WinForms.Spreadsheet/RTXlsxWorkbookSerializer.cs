@@ -392,9 +392,11 @@ public static class RTXlsxWorkbookSerializer
         if(!string.IsNullOrWhiteSpace(rule.ErrorMessage)){element.SetAttributeValue("showErrorMessage",1);element.SetAttributeValue("error",rule.ErrorMessage);}
         if(rule.Kind==RTSpreadsheetValidationKind.List)
         {
-            string joined=string.Join(",",rule.AllowedValues??Array.Empty<string>());
-            joined=joined.Replace(""","""",StringComparison.Ordinal);
-            element.Add(new XElement(Main+"formula1","""+joined+"""));return element;
+            var values=rule.AllowedValues??Array.Empty<string>();
+            if(values.Any(x=>x.Contains(',')||x.Contains('\r')||x.Contains('\n')))throw new InvalidOperationException("XLSX inline list validation cannot preserve values containing commas or line breaks. Use a range-backed Excel validation source instead.");
+            string joined=string.Join(",",values);if(joined.Length>255)throw new InvalidOperationException("XLSX inline list validation exceeds Excel's 255-character limit.");
+            joined=joined.Replace("\"","\"\"",StringComparison.Ordinal);
+            element.Add(new XElement(Main+"formula1","\""+joined+"\""));return element;
         }
         string? min=ValidationBound(rule,true),max=ValidationBound(rule,false);
         if(min is not null&&max is not null){element.SetAttributeValue("operator","between");element.Add(new XElement(Main+"formula1",min),new XElement(Main+"formula2",max));}
