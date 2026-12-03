@@ -16,6 +16,7 @@ public class RTGridLookupEdit:UserControl
     private RTGridLookupColumn[] columns=Array.Empty<RTGridLookupColumn>();
     private string[] searchColumns=Array.Empty<string>();
     private object? value;
+    private string displayColumn="";
 
     [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public object? Value
@@ -28,7 +29,16 @@ public class RTGridLookupEdit:UserControl
         }
     }
 
-    [DefaultValue("")]public string DisplayColumn{get;set;}="";
+    [DefaultValue("")]
+    public string DisplayColumn
+    {
+        get=>displayColumn;
+        set
+        {
+            string next=value??string.Empty;if(displayColumn==next)return;displayColumn=next;
+            if(columns.Length>0&&!columns.Any(x=>x.Key==displayColumn))displayColumn=columns[0].Key;RefreshCaption();
+        }
+    }
     [DefaultValue(640)]public int PopupWidth{get;set;}=640;
     [DefaultValue(480)]public int PopupHeight{get;set;}=480;
     [DefaultValue(true)]public bool AllowClear{get;set;}=true;
