@@ -2,6 +2,11 @@ using System.ComponentModel;
 using RT.WinForms.Grid;
 namespace RT.WinForms.TreeList;
 public sealed record RTTreeNode(string Key,string? ParentKey,IReadOnlyDictionary<string,object?> Values);
+public sealed class RTTreeNodeEditedEventArgs:EventArgs
+{
+    public RTTreeNode OldNode{get;}public RTTreeNode NewNode{get;}
+    public RTTreeNodeEditedEventArgs(RTTreeNode oldNode,RTTreeNode newNode){OldNode=oldNode;NewNode=newNode;}
+}
 public class RTTreeList:RTGridControl
 {
     private sealed class Source:IRTGridSource
@@ -29,7 +34,15 @@ public class RTTreeList:RTGridControl
     private readonly Dictionary<string,RTTreeNode> index=new(StringComparer.Ordinal);
     private Func<RTTreeNode,bool>? filter;
     private Func<RTTreeNode,IEnumerable<RTTreeNode>>? lazyLoader;
+    private Func<RTTreeNode,CancellationToken,Task<IEnumerable<RTTreeNode>>>? asyncLazyLoader;
+    private readonly Dictionary<string,CancellationTokenSource> lazyRequests=new(StringComparer.Ordinal);
+    private bool allowNodeEditing;
     [DefaultValue(false)]public bool ShowCheckBoxes{get=>data.ShowChecks;set{data.ShowChecks=value;Invalidate();}}
+    [DefaultValue(false)]public bool AllowNodeEditing
+    {
+        get=>allowNodeEditing;
+        set{allowNodeEditing=value;ReadOnly=!value;if(Columns.Count>0)foreach(DataGridViewColumn c in Columns)c.ReadOnly=!value||c.Name!=data.TreeColumn;}
+    }
     [DefaultValue(18)]public int IndentWidth{get;set;}=18;
     [DefaultValue(18)]public int NodeImageSize{get;set;}=18;
     [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -40,18 +53,22 @@ public class RTTreeList:RTGridControl
     public string? SelectedKey=>CurrentCell is null||CurrentCell.RowIndex<0||CurrentCell.RowIndex>=data.Rows.Count?null:data.Rows[CurrentCell.RowIndex].Node.Key;
     public RTTreeList()
     {
-        CellFormatting+=FormatTreeCell;CellPainting+=PaintTreeIcon;
+        CellFormatting+=FormatTreeCell;CellPainting+=PaintTreeIcon;CellValuePushed+=PushTreeValue;CellBeginEdit+=BeginTreeEdit;
         CellDoubleClick+=(_,e)=>{if(e.RowIndex>=0&&e.RowIndex<data.Rows.Count)Toggle(data.Rows[e.RowIndex].Node.Key);};
         KeyDown+=(_,e)=>{if(CurrentCell is null||CurrentCell.RowIndex<0||CurrentCell.RowIndex>=data.Rows.Count)return;var key=data.Rows[CurrentCell.RowIndex].Node.Key;if(e.KeyCode==Keys.Right){Expand(key);e.Handled=true;}else if(e.KeyCode==Keys.Left){Collapse(key);e.Handled=true;}else if(e.KeyCode==Keys.Space&&ShowCheckBoxes){SetChecked(key,data.Checks.GetValueOrDefault(key)!=CheckState.Checked,true);e.Handled=true;}};
     }
     public void SetNodes(IEnumerable<RTTreeNode> nodes,IEnumerable<RTGridColumn> columns,string treeColumn)
     {
         ArgumentNullException.ThrowIfNull(nodes);ArgumentNullException.ThrowIfNull(columns);var items=nodes.ToArray();var specs=columns.ToArray();
-        ValidateColumns(specs,treeColumn);LoadIndex(items);lazyLoader=null;data.LazyCandidates.Clear();data.TreeColumn=treeColumn;data.Expanded.Clear();filter=null;RebuildHierarchy();Rebuild();SetSource(data,specs);
+        ValidateColumns(specs,treeColumn);LoadIndex(items);lazyLoader=null;asyncLazyLoader=null;CancelLazyRequests();data.LazyCandidates.Clear();data.TreeColumn=treeColumn;data.Expanded.Clear();filter=null;RebuildHierarchy();Rebuild();SetSource(data,specs);ApplyEditability();
     }
     public void SetLazyNodes(IEnumerable<RTTreeNode> nodes,IEnumerable<RTGridColumn> columns,string treeColumn,Func<RTTreeNode,bool> mayHaveChildren,Func<RTTreeNode,IEnumerable<RTTreeNode>> loader)
     {
-        ArgumentNullException.ThrowIfNull(mayHaveChildren);ArgumentNullException.ThrowIfNull(loader);SetNodes(nodes,columns,treeColumn);lazyLoader=loader;data.LazyCandidates.UnionWith(index.Values.Where(mayHaveChildren).Select(x=>x.Key));Rebuild();RefreshRows();
+        ArgumentNullException.ThrowIfNull(mayHaveChildren);ArgumentNullException.ThrowIfNull(loader);SetNodes(nodes,columns,treeColumn);lazyLoader=loader;asyncLazyLoader=null;data.LazyCandidates.UnionWith(index.Values.Where(mayHaveChildren).Select(x=>x.Key));Rebuild();RefreshRows();
+    }
+    public void SetLazyNodesAsync(IEnumerable<RTTreeNode> nodes,IEnumerable<RTGridColumn> columns,string treeColumn,Func<RTTreeNode,bool> mayHaveChildren,Func<RTTreeNode,CancellationToken,Task<IEnumerable<RTTreeNode>>> loader)
+    {
+        ArgumentNullException.ThrowIfNull(mayHaveChildren);ArgumentNullException.ThrowIfNull(loader);SetNodes(nodes,columns,treeColumn);lazyLoader=null;asyncLazyLoader=loader;data.LazyCandidates.UnionWith(index.Values.Where(mayHaveChildren).Select(x=>x.Key));Rebuild();RefreshRows();
     }
     private static void ValidateColumns(RTGridColumn[] specs,string treeColumn){if(!specs.Any(c=>c.Key==treeColumn&&c.ValueType==typeof(string)))throw new ArgumentException("Tree column must be a string column.",nameof(treeColumn));}
     private void LoadIndex(IEnumerable<RTTreeNode> items)
@@ -66,23 +83,38 @@ public class RTTreeList:RTGridControl
     }
     private void RebuildHierarchy(){data.Children=index.Values.Where(n=>n.ParentKey is not null).GroupBy(n=>n.ParentKey!,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.ToList(),StringComparer.Ordinal);roots=index.Values.Where(n=>n.ParentKey is null).ToArray();}
     public void Toggle(string key){if(data.Expanded.Contains(key))Collapse(key);else Expand(key);}
-    public void Expand(string key)
+    public void Expand(string key)=>_ = ExpandAsync(key);
+    public async Task ExpandAsync(string key)
     {
         if(!index.TryGetValue(key,out var node))return;
-        if(data.LazyCandidates.Remove(key)&&lazyLoader is not null)
+        if(data.LazyCandidates.Contains(key)&&asyncLazyLoader is not null)
         {
-            var children=lazyLoader(node).ToArray();
-            foreach(var child in children)
+            if(lazyRequests.ContainsKey(key))return;
+            var cts=new CancellationTokenSource();lazyRequests[key]=cts;
+            try
             {
-                if(child.ParentKey!=key)throw new InvalidOperationException("Lazy child ParentKey must match the expanded node.");
-                if(!index.TryAdd(child.Key,child))throw new InvalidOperationException("Lazy loader returned a duplicate key.");
-                data.Checks.TryAdd(child.Key,CheckState.Unchecked);
+                var loaded=(await asyncLazyLoader(node,cts.Token)).ToArray();if(cts.IsCancellationRequested||IsDisposed)return;
+                data.LazyCandidates.Remove(key);AddLazyChildren(key,loaded);RebuildHierarchy();
             }
-            RebuildHierarchy();
+            catch(OperationCanceledException)when(cts.IsCancellationRequested){return;}
+            finally{lazyRequests.Remove(key);cts.Dispose();}
+        }
+        else if(data.LazyCandidates.Remove(key)&&lazyLoader is not null)
+        {
+            var children=lazyLoader(node).ToArray();AddLazyChildren(key,children);RebuildHierarchy();
         }
         if((data.Children.ContainsKey(key)||data.LazyCandidates.Contains(key))&&data.Expanded.Add(key)){Rebuild();RefreshRows();}
     }
-    public void Collapse(string key){if(data.Expanded.Remove(key)){Rebuild();RefreshRows();}}
+    private void AddLazyChildren(string key,IEnumerable<RTTreeNode> children)
+    {
+        foreach(var child in children)
+        {
+            if(child.ParentKey!=key)throw new InvalidOperationException("Lazy child ParentKey must match the expanded node.");
+            if(!index.TryAdd(child.Key,child))throw new InvalidOperationException("Lazy loader returned a duplicate key.");
+            data.Checks.TryAdd(child.Key,CheckState.Unchecked);
+        }
+    }
+    public void Collapse(string key){if(lazyRequests.Remove(key,out var request)){request.Cancel();request.Dispose();}if(data.Expanded.Remove(key)){Rebuild();RefreshRows();}}
     public void ExpandAll(){data.Expanded.UnionWith(data.Children.Keys);Rebuild();RefreshRows();}
     public void CollapseAll(){data.Expanded.Clear();Rebuild();RefreshRows();}
     public bool ExpandTo(string key){if(!index.TryGetValue(key,out var node))return false;while(node.ParentKey is not null&&index.TryGetValue(node.ParentKey,out var parent)){data.Expanded.Add(parent.Key);node=parent;}Rebuild();RefreshRows();return SelectNode(key);}
@@ -115,6 +147,15 @@ public class RTTreeList:RTGridControl
         object? result=null;foreach(var v in values)if(result is null||(kind==RTSummaryKind.Minimum?Comparer<object>.Default.Compare(v!,result)<0:Comparer<object>.Default.Compare(v!,result)>0))result=v;return result;
     }
     private IEnumerable<RTTreeNode> Descendants(string key){if(!data.Children.TryGetValue(key,out var children))yield break;foreach(var child in children){yield return child;foreach(var d in Descendants(child.Key))yield return d;}}
+    private void ApplyEditability(){ReadOnly=!allowNodeEditing;foreach(DataGridViewColumn c in Columns)c.ReadOnly=!allowNodeEditing||c.Name!=data.TreeColumn;}
+    private void BeginTreeEdit(object? sender,DataGridViewCellCancelEventArgs e){if(!allowNodeEditing||e.RowIndex<0||e.ColumnIndex<0||Columns[e.ColumnIndex].Name!=data.TreeColumn)e.Cancel=true;}
+    private void PushTreeValue(object? sender,DataGridViewCellValueEventArgs e)
+    {
+        if(!allowNodeEditing||e.RowIndex<0||e.RowIndex>=data.Rows.Count||e.ColumnIndex<0||Columns[e.ColumnIndex].Name!=data.TreeColumn)return;
+        var node=data.Rows[e.RowIndex].Node;var values=node.Values.ToDictionary(x=>x.Key,x=>x.Value,StringComparer.Ordinal);values[data.TreeColumn]=e.Value;var replacement=node with{Values=values};index[node.Key]=replacement;RebuildHierarchy();Rebuild();RefreshRows();NodeEdited?.Invoke(this,new RTTreeNodeEditedEventArgs(node,replacement));
+    }
+    public event EventHandler<RTTreeNodeEditedEventArgs>? NodeEdited;
+    private void CancelLazyRequests(){foreach(var request in lazyRequests.Values){request.Cancel();request.Dispose();}lazyRequests.Clear();}
     private void FormatTreeCell(object? sender,DataGridViewCellFormattingEventArgs e)
     {
         if(e.RowIndex<0||e.RowIndex>=data.Rows.Count||e.ColumnIndex<0||Columns[e.ColumnIndex].Name!=data.TreeColumn)return;
@@ -132,4 +173,5 @@ public class RTTreeList:RTGridControl
     }
     public IReadOnlyList<RTTreeNode> VisibleNodes()=>data.Rows.Select(x=>x.Node).ToArray();
     private void Rebuild(){data.Rows.Clear();var stack=new Stack<(RTTreeNode Node,int Level)>();for(int i=roots.Length-1;i>=0;i--)stack.Push((roots[i],0));while(stack.TryPop(out var entry)){if(data.VisibleKeys is not null&&!data.VisibleKeys.Contains(entry.Node.Key))continue;data.Rows.Add(entry);if(data.Expanded.Contains(entry.Node.Key)&&data.Children.TryGetValue(entry.Node.Key,out var children))for(int i=children.Count-1;i>=0;i--)stack.Push((children[i],entry.Level+1));}}
+    protected override void Dispose(bool disposing){if(disposing)CancelLazyRequests();base.Dispose(disposing);}
 }
