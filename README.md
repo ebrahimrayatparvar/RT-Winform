@@ -200,6 +200,8 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [Automatic object grid binding](docs/components/RTObjectGridSource.md) · [Persian](docs/fa/RTObjectGridSource.md)
 
+- [RTVirtualListView and RTDataPager](docs/components/RTVirtualListView.md) · [Persian](docs/fa/RTVirtualListView.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

@@ -155,3 +155,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## Binding خودکار Model به Grid
 - [RTObjectGridSource](docs/fa/RTObjectGridSource.md)
+
+## Virtual List و Pager
+- [RTVirtualListView و RTDataPager](docs/fa/RTVirtualListView.md)

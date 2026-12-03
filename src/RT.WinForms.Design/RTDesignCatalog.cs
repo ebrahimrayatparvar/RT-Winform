@@ -49,6 +49,8 @@ public static class RTDesignCatalog
         [typeof(RTChip)]=("Visualization","Checkable chip",new Size(120,32)),
         [typeof(RTProgressBar)]=("Visualization","Determinate/marquee progress",new Size(240,24)),
         [typeof(RTListView)]=("Data","Owner-drawn list view",new Size(500,280)),
+        [typeof(RTVirtualListView)]=("Data","Virtual list view",new Size(520,300)),
+        [typeof(RTDataPager)]=("Data","Reusable data pager",new Size(580,44)),
         [typeof(RTPropertyGrid)]=("Data","Themed property inspector",new Size(360,420)),
         [typeof(RTDataForm)]=("Data","Automatic model editor",new Size(480,360)),
         [typeof(RTCardPanel)]=("Containers","Card container",new Size(360,220)),
