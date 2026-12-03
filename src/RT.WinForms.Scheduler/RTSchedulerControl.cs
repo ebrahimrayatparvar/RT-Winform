@@ -220,10 +220,10 @@ public class RTSchedulerControl:Control
     {
         if(RTCalendar.DisplayCalendar==RTCalendarKind.Gregorian)
         {
-            var start=new DateTime(DisplayDate.Year,DisplayDate.Month,1);return(start,start.AddMonths(1),start.ToString("MMMM yyyy",CultureInfo.CurrentCulture));
+            var gregorianStart=new DateTime(DisplayDate.Year,DisplayDate.Month,1);return(gregorianStart,gregorianStart.AddMonths(1),gregorianStart.ToString("MMMM yyyy",CultureInfo.CurrentCulture));
         }
-        var p=new PersianCalendar();int y=p.GetYear(DisplayDate),m=p.GetMonth(DisplayDate);var start=p.ToDateTime(y,m,1,0,0,0,0);var end=m==12?p.ToDateTime(y+1,1,1,0,0,0,0):p.ToDateTime(y,m+1,1,0,0,0,0);
-        return(start,end,$"{PersianMonthName(m)} {y}");
+        var p=new PersianCalendar();int y=p.GetYear(DisplayDate),m=p.GetMonth(DisplayDate);var persianStart=p.ToDateTime(y,m,1,0,0,0,0);var end=m==12?p.ToDateTime(y+1,1,1,0,0,0,0):p.ToDateTime(y,m+1,1,0,0,0,0);
+        return(persianStart,end,$"{PersianMonthName(m)} {y}");
     }
 
     private static string PersianMonthName(int month)=>new[]{"فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"}[month-1];
