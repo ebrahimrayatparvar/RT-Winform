@@ -62,3 +62,12 @@ RTGridView با فیلتر ستون، مرتب‌سازی چندستونی، گ�
 - [RTHyperLinkEdit](docs/fa/RTHyperLinkEdit.md): رویداد فعال‌سازی لینک؛ مسیریابی با برنامه میزبان.
 - [RTImageEdit](docs/fa/RTImageEdit.md): انتخاب و پیش‌نمایش تصویر؛ مالکیت کپی خروجی با فراخواننده.
 - [RTCalculatorEdit](docs/fa/RTCalculatorEdit.md): ویرایشگر اعشاری با ماشین‌حساب چهار عمل اصلی.
+
+## چیدمان و ناوبری
+- [RTAccordion](docs/fa/RTAccordion.md): بخش‌های باز و بسته‌شونده با حالت انتخاب تکی.
+- [RTLayoutControl](docs/fa/RTLayoutControl.md): چیدمان دو ستونه عنوان و ویرایشگر.
+- [RTScrollPanel](docs/fa/RTScrollPanel.md): پنل دارای اسکرول هماهنگ با تم.
+- [RTDockPanel](docs/fa/RTDockPanel.md): پنج ناحیه ثابت Dock؛ بدون پنجره شناور یا جابه‌جایی کشیدنی.
+- [RTWizardControl](docs/fa/RTWizardControl.md): ویزارد چندمرحله‌ای با اعتبارسنجی و رویداد پایان.
+- [RTApplicationShell](docs/fa/RTApplicationShell.md): فرم، منو، نوار ابزار، نوار وضعیت، صفحه آغازین و اعلان زمان‌دار هماهنگ با تم.
+- [RTFileDialogs](docs/fa/RTFileDialogs.md): پنجره‌های باز و ذخیره فایل و دریافت متن.

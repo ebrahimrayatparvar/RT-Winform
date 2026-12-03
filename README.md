@@ -88,6 +88,14 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTImageEdit](docs/components/RTImageEdit.md) · [Persian](docs/fa/RTImageEdit.md)
 - [RTCalculatorEdit](docs/components/RTCalculatorEdit.md) · [Persian](docs/fa/RTCalculatorEdit.md)
 
+- [RTAccordion](docs/components/RTAccordion.md) · [Persian](docs/fa/RTAccordion.md)
+- [RTLayoutControl](docs/components/RTLayoutControl.md) · [Persian](docs/fa/RTLayoutControl.md)
+- [RTScrollPanel](docs/components/RTScrollPanel.md) · [Persian](docs/fa/RTScrollPanel.md)
+- [RTDockPanel](docs/components/RTDockPanel.md) · [Persian](docs/fa/RTDockPanel.md)
+- [RTWizardControl](docs/components/RTWizardControl.md) · [Persian](docs/fa/RTWizardControl.md)
+- [RTApplicationShell](docs/components/RTApplicationShell.md) · [Persian](docs/fa/RTApplicationShell.md)
+- [RTFileDialogs](docs/components/RTFileDialogs.md) · [Persian](docs/fa/RTFileDialogs.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
