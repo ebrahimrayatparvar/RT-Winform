@@ -1,0 +1,2 @@
+# RTRenderer
+Shared disposable rounded paths, gradient filling, bounded layered shadows and color interpolation. Call from Paint with the current Graphics. The caller owns returned paths. Shadows are an approximation, not GPU blur.

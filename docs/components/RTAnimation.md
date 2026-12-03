@@ -1,0 +1,2 @@
+# RTAnimation
+UI-thread timer with elapsed-time cubic easing. Start(TimeSpan, Action<double>) reports progress 0–1. Stop cancels; Dispose releases the timer. Each instance owns a timer; shared scheduling is pending. Callbacks must be short.

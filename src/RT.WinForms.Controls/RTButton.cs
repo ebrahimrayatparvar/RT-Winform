@@ -10,6 +10,15 @@ public class RTButton : Button
     private RTButtonShape shape = RTButtonShape.Rounded;
     private RTButtonStyle style;
     private bool hover, pressed;
+    private Color gradientEnd = Color.Empty;
+    private int borderThickness = 1;
+    private bool loading;
+    private string badgeText = string.Empty;
+    [Category("RT Appearance"),DefaultValue(typeof(Color),"Empty")] public Color GradientEnd { get=>gradientEnd; set {gradientEnd=value;Invalidate();} }
+    [Category("RT Appearance"),DefaultValue(1)] public int BorderThickness { get=>borderThickness; set {borderThickness=Math.Clamp(value,0,8);Invalidate();} }
+    [Category("RT Appearance"),DefaultValue(false)] public bool Loading { get=>loading; set {loading=value;Invalidate();} }
+    [Category("RT Appearance"),DefaultValue("")] public string BadgeText { get=>badgeText; set {badgeText=value??string.Empty;Invalidate();} }
+    protected override void OnClick(EventArgs e) { if(!loading)base.OnClick(e); }
     [Category("RT Appearance"), DefaultValue(-1)] public int CornerRadius { get => radius; set { radius = Math.Max(-1,value); Invalidate(); } }
     [Category("RT Appearance"), DefaultValue(RTButtonShape.Rounded)] public RTButtonShape Shape { get => shape; set { shape=value; Invalidate(); } }
     [Category("RT Appearance"), DefaultValue(RTButtonStyle.Primary)] public RTButtonStyle VisualStyle { get => style; set { style=value; Invalidate(); } }
@@ -31,8 +40,8 @@ public class RTButton : Button
         using var path=Rounded(rect,r); bool primary=style==RTButtonStyle.Primary;
         Color fill=primary?t.Accent:t.Surface; Color fg=primary?t.AccentText:t.Text;
         if(!Enabled) { fill=t.Surface; fg=SystemColors.GrayText; } else if(pressed) fill=ControlPaint.Dark(fill,.15f); else if(hover) fill=ControlPaint.Light(fill,.12f);
-        using var b=new SolidBrush(fill); if(style!=RTButtonStyle.Flat || hover || pressed) g.FillPath(b,path);
-        if(style==RTButtonStyle.Outline) { using var pen=new Pen(t.Border); g.DrawPath(pen,path); }
+        using Brush b=Enabled && !gradientEnd.IsEmpty && primary && rect.Width>0 && rect.Height>0 ? new LinearGradientBrush(rect,fill,gradientEnd,90f) : new SolidBrush(fill); if(style!=RTButtonStyle.Flat || hover || pressed) g.FillPath(b,path);
+        if(style==RTButtonStyle.Outline && borderThickness>0) { using var pen=new Pen(t.Border,Math.Max(1,LogicalToDeviceUnits(borderThickness))); g.DrawPath(pen,path); }
         var content=Rectangle.Inflate(rect,-8,-4); if(content.Width<=0 || content.Height<=0) return;
         var textRect=content;
         if(Image is { } image) {
@@ -45,7 +54,8 @@ public class RTButton : Button
         }
         var a=TextAlign.ToString(); var flags=TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis| (a.EndsWith("Left")?TextFormatFlags.Left:a.EndsWith("Right")?TextFormatFlags.Right:TextFormatFlags.HorizontalCenter) | (a.StartsWith("Top")?TextFormatFlags.Top:a.StartsWith("Bottom")?TextFormatFlags.Bottom:TextFormatFlags.VerticalCenter);
         if(RightToLeft==RightToLeft.Yes) flags|=TextFormatFlags.RightToLeft;
-        if(textRect.Width>0 && textRect.Height>0) TextRenderer.DrawText(g,Text,Font,textRect,fg,flags);
+        if(textRect.Width>0 && textRect.Height>0) TextRenderer.DrawText(g,loading?"Working…":Text,Font,textRect,fg,flags);
+        if(!string.IsNullOrEmpty(badgeText)) { var size=TextRenderer.MeasureText(g,badgeText,Font);int bw=Math.Min(rect.Width, size.Width+8),bh=Math.Min(rect.Height,size.Height+2);var badge=new Rectangle(rect.Right-bw,rect.Top,bw,bh);RTRenderer.Fill(g,badge,bh/2,Color.Firebrick,Color.Firebrick);TextRenderer.DrawText(g,badgeText,Font,badge,Color.White,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis); }
         if(Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(rect,-4,-4),fg,fill);
     }
     private static GraphicsPath Rounded(Rectangle b,int r) { var p=new GraphicsPath(); int d=Math.Min(Math.Min(b.Width,b.Height),Math.Max(0,r*2)); if(d<=0) p.AddRectangle(b); else { p.AddArc(b.Left,b.Top,d,d,180,90); p.AddArc(b.Right-d,b.Top,d,d,270,90); p.AddArc(b.Right-d,b.Bottom-d,d,d,0,90); p.AddArc(b.Left,b.Bottom-d,d,d,90,90); } p.CloseFigure(); return p; }

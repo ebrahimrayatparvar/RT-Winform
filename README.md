@@ -52,6 +52,11 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTGridView](docs/components/RTGridView.md)
 - [RTMasterDetailView](docs/components/RTMasterDetailView.md)
 
+- [RTRenderer](docs/components/RTRenderer.md)
+- [RTAnimation](docs/components/RTAnimation.md)
+- [RTCardPanel](docs/components/RTCardPanel.md)
+- [RTDropDownButton](docs/components/RTDropDownButton.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
