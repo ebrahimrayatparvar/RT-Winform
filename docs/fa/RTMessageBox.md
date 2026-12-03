@@ -2,4 +2,4 @@
 
 ![نمای مفهومی](../images/RTMessageBox.svg)
 
-MessageBox تم‌دار با کنترل‌های RT و ترکیب دکمه‌های رایج پیاده‌سازی شده و دیگر مستقیماً پنجره بومی MessageBox را نمایش نمی‌دهد.
+MessageBox تم‌دار اکنون Iconهای Information/Question/Warning/Error، ترجمه فارسی/انگلیسی دکمه‌ها، RTL و کپی متن با Ctrl+C را پشتیبانی می‌کند.

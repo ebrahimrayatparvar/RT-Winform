@@ -40,7 +40,7 @@ public static class RTLocalization
     }
     public static void RegisterDefaults()
     {
-        Register("en",new Dictionary<string,string>{{"Common.OK","OK"},{"Common.Cancel","Cancel"},{"Common.Apply","Apply"},{"Common.Search","Search"},{"Grid.Columns","Columns"},{"Grid.ClearFilters","Clear filters"},{"Grid.Ungroup","Ungroup"},{"Dialog.Select","Select"}});
-        Register("fa",new Dictionary<string,string>{{"Common.OK","تأیید"},{"Common.Cancel","انصراف"},{"Common.Apply","اعمال"},{"Common.Search","جستجو"},{"Grid.Columns","ستون‌ها"},{"Grid.ClearFilters","حذف فیلترها"},{"Grid.Ungroup","حذف گروه‌بندی"},{"Dialog.Select","انتخاب"}});
+        Register("en",new Dictionary<string,string>{{"Common.OK","OK"},{"Common.Cancel","Cancel"},{"Common.Apply","Apply"},{"Common.Search","Search"},{"Grid.Columns","Columns"},{"Grid.ClearFilters","Clear filters"},{"Grid.Ungroup","Ungroup"},{"Dialog.Select","Select"},{"Message.Yes","Yes"},{"Message.No","No"},{"Message.Retry","Retry"},{"Message.Abort","Abort"},{"Message.Ignore","Ignore"},{"Calendar.Today","Today"}});
+        Register("fa",new Dictionary<string,string>{{"Common.OK","تأیید"},{"Common.Cancel","انصراف"},{"Common.Apply","اعمال"},{"Common.Search","جستجو"},{"Grid.Columns","ستون‌ها"},{"Grid.ClearFilters","حذف فیلترها"},{"Grid.Ungroup","حذف گروه‌بندی"},{"Dialog.Select","انتخاب"},{"Message.Yes","بله"},{"Message.No","خیر"},{"Message.Retry","تلاش مجدد"},{"Message.Abort","توقف"},{"Message.Ignore","نادیده گرفتن"},{"Calendar.Today","امروز"}});
     }
 }

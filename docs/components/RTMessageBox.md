@@ -2,4 +2,4 @@
 
 ![Concept preview](../images/RTMessageBox.svg)
 
-Themed modal message dialog using RT controls instead of the native MessageBox window. Common button combinations are supported; owner/caption/text remain compatible with the original helper API.
+Themed modal message dialog with localized common buttons, semantic information/question/warning/error badges, RTL layout and Ctrl+C copy of caption and message text. Common MessageBoxButtons combinations are supported while keeping the original helper API.
