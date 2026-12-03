@@ -1,3 +1,4 @@
+using RT.WinForms.Core;
 namespace RT.WinForms.Grid;
 public sealed record RTPageRequest(int Offset,int Count,IReadOnlyList<RTSort> Sorts,IReadOnlyList<RTFilter> Filters);
 public interface IRTPageProvider
@@ -20,7 +21,7 @@ public sealed class RTAsyncGridSource:IRTGridSource,IDisposable
     private bool disposed;
     public int RowCount{get;private set;}
     public event EventHandler? Changed;
-    public event EventHandler<Exception>? LoadFailed;
+    public event EventHandler<RTExceptionEventArgs>? LoadFailed;
     public RTAsyncGridSource(IRTPageProvider provider,int pageSize=128,int maxPages=32)
     {this.provider=provider??throw new ArgumentNullException(nameof(provider));context=SynchronizationContext.Current??throw new InvalidOperationException("A UI synchronization context is required.");if(pageSize<1||maxPages<1)throw new ArgumentOutOfRangeException();this.pageSize=pageSize;this.maxPages=maxPages;}
     public async Task SetQueryAsync(IEnumerable<RTSort>? order=null,IEnumerable<RTFilter>? conditions=null)
@@ -30,7 +31,7 @@ public sealed class RTAsyncGridSource:IRTGridSource,IDisposable
         var token=generation.Token;
         try{int count=await provider.CountAsync(filters,token);if(!token.IsCancellationRequested&&!disposed){RowCount=Math.Max(0,count);Changed?.Invoke(this,EventArgs.Empty);}}
         catch(OperationCanceledException)when(token.IsCancellationRequested){}
-        catch(Exception ex){if(!token.IsCancellationRequested&&!disposed)LoadFailed?.Invoke(this,ex);}
+        catch(Exception ex){if(!token.IsCancellationRequested&&!disposed)LoadFailed?.Invoke(this,new RTExceptionEventArgs(ex));}
     }
     public object? GetValue(int row,string column)
     {
@@ -44,7 +45,7 @@ public sealed class RTAsyncGridSource:IRTGridSource,IDisposable
     {
         try{var data=await provider.ReadAsync(new RTPageRequest(page*pageSize,pageSize,order,conditions),token).ConfigureAwait(false);
             context.Post(_=>{if(disposed||token.IsCancellationRequested)return;pending.Remove(page);pages[page]=data;Touch(page);while(pages.Count>maxPages){int evict=recent.Last!.Value;recent.RemoveLast();pages.Remove(evict);}Changed?.Invoke(this,EventArgs.Empty);},null);}
-        catch(Exception ex){context.Post(_=>{if(disposed||token.IsCancellationRequested)return;pending.Remove(page);LoadFailed?.Invoke(this,ex);},null);}
+        catch(Exception ex){context.Post(_=>{if(disposed||token.IsCancellationRequested)return;pending.Remove(page);LoadFailed?.Invoke(this,new RTExceptionEventArgs(ex));},null);}
     }
     public void Dispose(){if(disposed)return;disposed=true;generation.Cancel();generation.Dispose();pages.Clear();pending.Clear();recent.Clear();}
 }
