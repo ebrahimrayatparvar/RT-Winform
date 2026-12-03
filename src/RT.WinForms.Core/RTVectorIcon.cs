@@ -21,23 +21,50 @@ public sealed class RTVectorIcon:IDisposable
         var box=Numbers((string?)root.Attribute("viewBox")??"0 0 24 24");
         if(box.Length!=4||box.Any(v=>!float.IsFinite(v))||box[2]<=0||box[3]<=0)throw new FormatException("Invalid viewBox.");
         var icon=new RTVectorIcon(new RectangleF(box[0],box[1],box[2],box[3]));
-        try{using var identity=new Matrix();AddChildren(icon.path,root,identity);return icon;}catch{icon.Dispose();throw;}
+        try
+        {
+            var definitions=root.Descendants().Where(e=>e.Attribute("id") is not null).GroupBy(e=>(string)e.Attribute("id")!,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.First(),StringComparer.Ordinal);
+            using var identity=new Matrix();AddChildren(icon.path,root,identity,definitions,false);return icon;
+        }
+        catch{icon.Dispose();throw;}
     }
 
-    private static void AddChildren(GraphicsPath target,XElement parent,Matrix parentTransform)
+    private static void AddChildren(GraphicsPath target,XElement parent,Matrix parentTransform,IReadOnlyDictionary<string,XElement> definitions,bool fromReference)
     {
-        foreach(var element in parent.Elements())
+        foreach(var element in parent.Elements())AddElement(target,element,parentTransform,definitions,fromReference);
+    }
+
+    private static void AddElement(GraphicsPath target,XElement element,Matrix parentTransform,IReadOnlyDictionary<string,XElement> definitions,bool fromReference)
+    {
+        string name=element.Name.LocalName;
+        if(name is "title" or "desc" or "metadata" or "style" or "linearGradient" or "radialGradient" or "stop" or "clipPath" or "mask" or "filter")return;
+        if(name is "defs" or "symbol")
         {
-            string name=element.Name.LocalName;
-            if(name is "title" or "desc" or "metadata")continue;
-            using var transform=parentTransform.Clone();
-            using var localTransform=ParseTransform((string?)element.Attribute("transform"));
-            transform.Multiply(localTransform,MatrixOrder.Append);
-            if(name is "g" or "svg"){AddChildren(target,element,transform);continue;}
-            using var local=new GraphicsPath(FillMode.Winding);
-            AddShape(local,element);
-            if(local.PointCount>0){local.Transform(transform);target.AddPath(local,false);}
+            if(fromReference){using var nested=parentTransform.Clone();using var symbolTransform=ParseTransform((string?)element.Attribute("transform"));nested.Multiply(symbolTransform,MatrixOrder.Append);AddChildren(target,element,nested,definitions,true);}
+            return;
         }
+        using var transform=parentTransform.Clone();
+        if(name=="use")
+        {
+            float x=ParseLength((string?)element.Attribute("x")),y=ParseLength((string?)element.Attribute("y"));
+            if(x!=0||y!=0)transform.Translate(x,y,MatrixOrder.Append);
+            using var useTransform=ParseTransform((string?)element.Attribute("transform"));transform.Multiply(useTransform,MatrixOrder.Append);
+            string? href=(string?)element.Attribute("href")??(string?)element.Attribute(XName.Get("href","http://www.w3.org/1999/xlink"));
+            if(string.IsNullOrWhiteSpace(href)||!href.StartsWith('#'))throw new FormatException("SVG use must reference a local id.");
+            string id=href[1..];if(!definitions.TryGetValue(id,out var referenced))throw new FormatException("Unknown SVG reference: "+id);
+            AddElement(target,referenced,transform,definitions,true);return;
+        }
+        using var localTransform=ParseTransform((string?)element.Attribute("transform"));transform.Multiply(localTransform,MatrixOrder.Append);
+        if(name is "g" or "svg"){AddChildren(target,element,transform,definitions,fromReference);return;}
+        using var local=new GraphicsPath(FillMode.Winding);AddShape(local,element);
+        if(local.PointCount>0){local.Transform(transform);target.AddPath(local,false);}
+    }
+
+    private static float ParseLength(string? raw)
+    {
+        if(string.IsNullOrWhiteSpace(raw))return 0;var match=Regex.Match(raw.Trim(),@"^([-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?)(?:px)?$");
+        if(!match.Success||!float.TryParse(match.Groups[1].Value,NumberStyles.Float,CultureInfo.InvariantCulture,out var value)||!float.IsFinite(value))throw new FormatException("Unsupported SVG length: "+raw);
+        return value;
     }
 
     private static void AddShape(GraphicsPath path,XElement e)
