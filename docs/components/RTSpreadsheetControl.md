@@ -70,3 +70,18 @@ sheet.ApplyStyleToSelection(new RTSpreadsheetCellStyle(
 ```
 
 `RTSpreadsheetFormatBar` provides ready-made formatting actions for the current selection.
+
+
+## Data validation
+
+`RTSpreadsheetValidation` supports Any, WholeNumber, Decimal, Date, Time, TextLength and List rules with optional bounds, allowed values, blank handling and custom error text. Validation rules are persisted with workbook JSON.
+
+```csharp
+sheet.SetCellValidation(1, 1, new RTSpreadsheetValidation(
+    RTSpreadsheetValidationKind.Decimal,
+    Minimum: 0,
+    Maximum: 1000,
+    ErrorMessage: "Enter a value between 0 and 1000."));
+```
+
+`RTSpreadsheetValidationEdit` and `RTSpreadsheetValidationDialog` provide a ready-made UI. List validation activates edit-time autocomplete from the allowed values.
