@@ -26,7 +26,7 @@ public static class RTExportDialog
             case RTExportFormat.Csv:RTGridExportService.WriteCsv(stream,grid,new RTExportOptions(dateMode));break;
             case RTExportFormat.Xlsx:RTGridExportService.WriteXlsx(stream,grid,new RTExportOptions(dateMode));break;
             case RTExportFormat.Pdf:RTGridExportService.WritePdf(stream,grid,new RTPdfExportOptions(Path.GetFileNameWithoutExtension(save.FileName),rtl.Checked));break;
-            case RTExportFormat.RasterPdf:RTGridExportService.WriteRasterPdf(stream,grid,new RTPdfExportOptions(Title:Path.GetFileNameWithoutExtension(save.FileName),RightToLeft:rtl.Checked));break;
+            case RTExportFormat.RasterPdf:RTGridExportService.WriteRasterPdf(stream,grid,new RTRasterPdfExportOptions(Title:Path.GetFileNameWithoutExtension(save.FileName),RightToLeft:rtl.Checked));break;
             case RTExportFormat.Json:RTGridExportService.WriteJson(stream,grid,new RTJsonExportOptions(true,dateMode,true));break;
             case RTExportFormat.Html:RTGridExportService.WriteHtml(stream,grid,new RTHtmlExportOptions(Path.GetFileNameWithoutExtension(save.FileName),rtl.Checked,dateMode,true));break;
         }
