@@ -8,9 +8,9 @@ public class RTRecurrenceEdit:UserControl
 {
     private readonly RTComboBox frequency=new(){DropDownStyle=ComboBoxStyle.DropDownList,Width=130};
     private readonly RTSpinEdit interval=new(){Minimum=1,Maximum=365,Value=1,Width=80};
-    private readonly RTCheckBox limitCount=new(){Text="Count",AutoSize=true};
+    private readonly RTCheckBox limitCount=new(){AutoSize=true};
     private readonly RTSpinEdit count=new(){Minimum=1,Maximum=10000,Value=10,Width=80};
-    private readonly RTCheckBox limitUntil=new(){Text="Until",AutoSize=true};
+    private readonly RTCheckBox limitUntil=new(){AutoSize=true};
     private readonly RTDatePicker until=new(){Width=190};
     private readonly RTFlowLayoutPanel weekDays=new(){AutoSize=true,WrapContents=true};
     private readonly Dictionary<DayOfWeek,RTCheckBox> dayChecks=new();
@@ -30,19 +30,20 @@ public class RTRecurrenceEdit:UserControl
         AutoSize=true;AutoSizeMode=AutoSizeMode.GrowAndShrink;
         frequency.DataSource=Enum.GetValues<RTRecurrenceFrequency>();
         var layout=new RTLayoutControl{AutoSize=true,Dock=DockStyle.Fill};
-        layout.AddField("Frequency",frequency);
-        layout.AddField("Interval",interval);
+        layout.AddField(RT.WinForms.Core.RTLocalization.Text("Scheduler.Frequency","Frequency"),frequency);
+        layout.AddField(RT.WinForms.Core.RTLocalization.Text("Scheduler.Interval","Interval"),interval);
 
         var countRow=new RTFlowLayoutPanel{AutoSize=true,WrapContents=false};countRow.Controls.Add(limitCount);countRow.Controls.Add(count);
-        layout.AddField("Occurrences",countRow);
+        layout.AddField(RT.WinForms.Core.RTLocalization.Text("Scheduler.Occurrences","Occurrences"),countRow);
         var untilRow=new RTFlowLayoutPanel{AutoSize=true,WrapContents=false};untilRow.Controls.Add(limitUntil);untilRow.Controls.Add(until);
-        layout.AddField("End date",untilRow);
+        layout.AddField(RT.WinForms.Core.RTLocalization.Text("Scheduler.EndDate","End date"),untilRow);
 
         foreach(var day in new[]{DayOfWeek.Saturday,DayOfWeek.Sunday,DayOfWeek.Monday,DayOfWeek.Tuesday,DayOfWeek.Wednesday,DayOfWeek.Thursday,DayOfWeek.Friday})
         {
             var check=new RTCheckBox{Text=ShortDay(day),AutoSize=true,Tag=day};check.CheckedChanged+=Changed;dayChecks.Add(day,check);weekDays.Controls.Add(check);
         }
-        layout.AddField("Week days",weekDays);
+        layout.AddField(RT.WinForms.Core.RTLocalization.Text("Scheduler.WeekDays","Week days"),weekDays);
+        limitCount.Text=RT.WinForms.Core.RTLocalization.Text("Scheduler.Count","Count");limitUntil.Text=RT.WinForms.Core.RTLocalization.Text("Scheduler.Until","Until");
         Controls.Add(layout);
 
         frequency.SelectedIndexChanged+=Changed;interval.ValueChanged+=Changed;limitCount.CheckedChanged+=Changed;count.ValueChanged+=Changed;limitUntil.CheckedChanged+=Changed;until.ValueChanged+=Changed;
