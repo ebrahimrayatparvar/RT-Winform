@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>RT.WinForms.Spreadsheet</PackageId>
+    <Description>Lightweight spreadsheet and workbook controls for RT WinForms.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../RT.WinForms.Core/RT.WinForms.Core.csproj" />
+    <ProjectReference Include="../RT.WinForms.Controls/RT.WinForms.Controls.csproj" />
+  </ItemGroup>
+</Project>
