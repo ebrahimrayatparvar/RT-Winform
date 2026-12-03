@@ -46,7 +46,7 @@ public static class RTXlsxWorkbookSerializer
         var wb=Load(workbookEntry);var rels=Load(relEntry);
         var relationMap=rels.Root?.Elements(PackageRel+"Relationship").Where(x=>x.Attribute("Id") is not null).ToDictionary(x=>(string)x.Attribute("Id")!,x=>(string?)x.Attribute("Target")??"",StringComparer.Ordinal)??new();
         var shared=ReadSharedStrings(zip);
-        var styleKinds=ReadStyleKinds(zip);
+        var importedStyles=RTXlsxStyleReader.Read(zip);
 
         var sheetDefs=wb.Root?.Element(Main+"sheets")?.Elements(Main+"sheet").Select(x=>(
             Name:(string?)x.Attribute("name")??"Sheet",
@@ -58,7 +58,7 @@ public static class RTXlsxWorkbookSerializer
         {
             if(!relationMap.TryGetValue(def.RelId,out var target))continue;
             string normalized=NormalizeWorksheetTarget(target);var entry=zip.GetEntry(normalized);if(entry is null)continue;
-            var sheet=workbook.AddSheet(def.Name).Spreadsheet;ReadSheet(entry,sheet,shared,styleKinds);
+            var sheet=workbook.AddSheet(def.Name).Spreadsheet;ReadSheet(entry,sheet,shared,importedStyles);
             sheet.Model.AcceptChanges();
         }
         var defined=wb.Root?.Element(Main+"definedNames")?.Elements(Main+"definedName")??Enumerable.Empty<XElement>();
@@ -193,7 +193,7 @@ public static class RTXlsxWorkbookSerializer
         }
     }
 
-    private static void ReadSheet(ZipArchiveEntry entry,RTSpreadsheetControl sheet,IReadOnlyList<string> shared,IReadOnlyDictionary<int,bool> dateStyles)
+    private static void ReadSheet(ZipArchiveEntry entry,RTSpreadsheetControl sheet,IReadOnlyList<string> shared,IReadOnlyDictionary<int,RTXlsxImportedStyle> styles)
     {
         var doc=Load(entry);var cells=doc.Descendants(Main+"c").ToArray();
         int maxRow=0,maxCol=0;
@@ -207,23 +207,24 @@ public static class RTXlsxWorkbookSerializer
         foreach(var cell in cells)
         {
             string? reference=(string?)cell.Attribute("r");if(!RTCellAddress.TryParse(reference??"",out var address))continue;
-            string? formula=cell.Element(Main+"f")?.Value;if(!string.IsNullOrWhiteSpace(formula)){sheet.Model.SetFormula(address,NormalizeFormulaFromExcel(formula));continue;}
+            int styleIndex=(int?)cell.Attribute("s")??0;styles.TryGetValue(styleIndex,out var importedStyle);
+            string? formula=cell.Element(Main+"f")?.Value;if(!string.IsNullOrWhiteSpace(formula)){sheet.Model.SetFormula(address,NormalizeFormulaFromExcel(formula));if(importedStyle?.Style is not null)sheet.Model.SetStyle(address,importedStyle.Style);continue;}
             string type=(string?)cell.Attribute("t")??"";string? raw=cell.Element(Main+"v")?.Value;object? value=type switch{
                 "inlineStr"=>cell.Element(Main+"is")?.Element(Main+"t")?.Value??"",
                 "s"=>int.TryParse(raw,NumberStyles.Integer,CultureInfo.InvariantCulture,out var ix)&&ix>=0&&ix<shared.Count?shared[ix]:"",
                 "b"=>raw=="1",
                 "str"=>raw??"",
-                _=>ReadNumeric(raw,(int?)cell.Attribute("s"),dateStyles)};
-            sheet.Model.SetValue(address,value);
+                _=>ReadNumeric(raw,importedStyle?.IsDate==true)};
+            sheet.Model.SetValue(address,value);if(importedStyle?.Style is not null)sheet.Model.SetStyle(address,importedStyle.Style);
         }
         var merged=doc.Descendants(Main+"mergeCell").Select(x=>(string?)x.Attribute("ref")).Where(x=>!string.IsNullOrWhiteSpace(x)).Select(x=>RTCellRange.TryParse(x!,out var range)?range:(RTCellRange?)null).Where(x=>x is not null).Select(x=>x!.Value).ToArray();
         if(merged.Length>0)sheet.SetMergedRanges(merged);
     }
 
-    private static object? ReadNumeric(string? raw,int? style,IReadOnlyDictionary<int,bool> dateStyles)
+    private static object? ReadNumeric(string? raw,bool isDate)
     {
         if(string.IsNullOrWhiteSpace(raw))return null;if(!double.TryParse(raw,NumberStyles.Float,CultureInfo.InvariantCulture,out var number))return raw;
-        if(style is int s&&dateStyles.TryGetValue(s,out var isDate)&&isDate)return FromExcelSerial(number);
+        if(isDate)return FromExcelSerial(number);
         if(number>=(double)decimal.MinValue&&number<=(double)decimal.MaxValue)return (decimal)number;
         return number;
     }
