@@ -105,6 +105,10 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 
 - [RTTheme](docs/components/RTTheme.md) · [Persian](docs/fa/RTTheme.md)
 
+- [RTComboEdit](docs/components/RTComboEdit.md) · [Persian](docs/fa/RTComboEdit.md)
+- [RTNumericEdit](docs/components/RTNumericEdit.md) · [Persian](docs/fa/RTNumericEdit.md)
+- [Design-time support](docs/design-time.md) · [Persian](docs/fa/design-time.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

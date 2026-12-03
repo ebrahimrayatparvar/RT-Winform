@@ -94,3 +94,8 @@ RTGridView با فیلتر ستون، مرتب‌سازی چندستونی، گ�
 
 ## تکمیل RTGridView
 [RTGridView](docs/fa/RTGridView.md) با جستجوی سریع، انتخاب مقادیر مشابه Excel و گروه‌بندی چندستونی تکمیل شد. [RTGridNavigator](docs/fa/RTGridNavigator.md) نیز برای حرکت ردیفی اضافه شد.
+
+## Editorهای اختصاصی و Design-time
+- [RTComboEdit](docs/fa/RTComboEdit.md): Combo اختصاصی جستجوپذیر.
+- [RTNumericEdit](docs/fa/RTNumericEdit.md): ورودی عددی با Chrome اختصاصی.
+- [Design-time](docs/fa/design-time.md): کاتالوگ کامپوننت و Presetهای Designer.
