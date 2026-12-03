@@ -85,3 +85,12 @@ sheet.SetCellValidation(1, 1, new RTSpreadsheetValidation(
 ```
 
 `RTSpreadsheetValidationEdit` and `RTSpreadsheetValidationDialog` provide a ready-made UI. List validation activates edit-time autocomplete from the allowed values.
+
+
+## Conditional formatting and structure
+
+`RTSpreadsheetConditionalRule` targets an A1 range and supports Equals, NotEquals, numeric/date comparisons, Between, text Contains/StartsWith/EndsWith, IsBlank and IsNotBlank. Rules have style output and `StopIfTrue`, and persist with workbook JSON.
+
+`RTSpreadsheetConditionalFormatEdit` and its dialog build rules visually.
+
+`RTSpreadsheetCommandBar` provides Undo/Redo, Insert/Delete Row/Column and Freeze/Unfreeze Panes. Structural operations remap stored cells, styles, validations and formula references. References removed by a delete operation become `#REF!`.
