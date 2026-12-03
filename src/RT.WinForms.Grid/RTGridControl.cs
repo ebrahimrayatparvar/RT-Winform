@@ -116,7 +116,7 @@ public class RTGridControl : DataGridView
     private void ThemeChanged(object? s,EventArgs e)=>ApplyTheme();
     private void ApplyTheme()
     {
-        var t=RTThemeManager.Current;var p=RTThemeManager.Profile;BackgroundColor=t.Surface;GridColor=modernGridLines?p.Border:t.Surface;EnableHeadersVisualStyles=false;
+        var t=RTThemeManager.Current;var p=RTThemeManager.Profile;BackgroundColor=t.Surface;GridColor=modernGridLines?t.Border:t.Surface;EnableHeadersVisualStyles=false;
         RowTemplate.Height=rowHeight>0?rowHeight:Math.Max(28,p.Metrics.ControlHeight);
         ColumnHeadersHeight=headerHeight>0?headerHeight:Math.Max(32,p.Metrics.ControlHeight+2);
         CellBorderStyle=modernGridLines?DataGridViewCellBorderStyle.SingleHorizontal:DataGridViewCellBorderStyle.None;
