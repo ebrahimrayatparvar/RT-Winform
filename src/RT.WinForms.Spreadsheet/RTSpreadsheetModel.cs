@@ -119,7 +119,9 @@ public sealed class RTSpreadsheetModel
     {
         if(string.IsNullOrEmpty(text))return Array.Empty<RTCellAddress>();
         return values.Keys.Concat(formulas.Keys).Distinct().Where(address=>{
-            string candidate=searchFormulas?GetFormula(address)??"":Convert.ToString(GetValue(address),CultureInfo.CurrentCulture)??"";
+            string candidate;
+            if(searchFormulas)candidate=GetFormula(address)??"";
+            else{try{candidate=Convert.ToString(GetValue(address),CultureInfo.CurrentCulture)??"";}catch{candidate=GetFormula(address) is string f?"="+f:"#ERR!";}}
             return candidate.Contains(text,comparison);
         }).OrderBy(x=>x.Row).ThenBy(x=>x.Column).ToArray();
     }
