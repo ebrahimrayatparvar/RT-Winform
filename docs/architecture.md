@@ -32,6 +32,10 @@ RT.WinForms.Pivot contains sparse aggregation for Sum/Count/Average/Min/Max, mul
 
 RT.WinForms.Charts contains indexed charts and true numeric-X charts. Both support multiple series; interactive charting adds hit testing, tooltips, clicks, zoom and live point updates. RTXYChartControl also decimates rendered data without mutating its source series.
 
+## Scheduler
+
+RT.WinForms.Scheduler provides Month, Week and Day scheduling views, a ready-made navigator, Gregorian/Persian display-calendar navigation, typed Gregorian DateTime appointments, recurring Daily/Weekly/Monthly/Yearly rules, and optional resource lanes. Recurrences are expanded only for the visible range.
+
 ## Export and printing
 
 RT.WinForms.Export provides dependency-free CSV and XLSX, plus independent raster-PDF generation that supports Persian/RTL without relying on Microsoft Print to PDF. XLSX uses typed Excel dates by default and exposes explicit display-calendar/ISO text modes.
