@@ -57,7 +57,7 @@ public class RTWorkbookControl:UserControl
     public void SaveJson(string path)
     {
         var dto=new WorkbookDto(sheets.Select(s=>new SheetDto(s.Name,s.Spreadsheet.SheetRows,s.Spreadsheet.SheetColumns,
-            s.Spreadsheet.Model.StoredCells().Select(c=>CellDto.From(c.Address,c.RawValue,c.Formula,s.Spreadsheet.Model.GetStyle(c.Address))).ToArray())).ToArray());
+            s.Spreadsheet.Model.StoredCells().Select(c=>CellDto.From(c.Address,c.RawValue,c.Formula,s.Spreadsheet.Model.GetStyle(c.Address),s.Spreadsheet.Model.GetValidation(c.Address))).ToArray())).ToArray());
         var full=Path.GetFullPath(path);Directory.CreateDirectory(Path.GetDirectoryName(full)!);File.WriteAllText(full,JsonSerializer.Serialize(dto,new JsonSerializerOptions{WriteIndented=true}));
     }
 
@@ -75,6 +75,7 @@ public class RTWorkbookControl:UserControl
                 if(!string.IsNullOrWhiteSpace(cell.Formula))sheet.Spreadsheet.Model.SetFormula(address,cell.Formula);
                 else sheet.Spreadsheet.Model.SetValue(address,cell.ToValue());
                 if(cell.Style is not null)sheet.Spreadsheet.Model.SetStyle(address,cell.Style);
+                if(cell.Validation is not null)sheet.Spreadsheet.Model.SetValidation(address,cell.Validation);
             }
             sheet.Spreadsheet.Model.AcceptChanges();
         }
@@ -145,18 +146,18 @@ public class RTWorkbookControl:UserControl
 
     private sealed record WorkbookDto(SheetDto[] Sheets);
     private sealed record SheetDto(string Name,int Rows,int Columns,CellDto[] Cells);
-    private sealed record CellDto(string Address,string? Formula,string? Type,string? Value,RTSpreadsheetCellStyle? Style)
+    private sealed record CellDto(string Address,string? Formula,string? Type,string? Value,RTSpreadsheetCellStyle? Style,RTSpreadsheetValidation? Validation)
     {
-        public static CellDto From(RTCellAddress address,object? value,string? formula,RTSpreadsheetCellStyle? style)
+        public static CellDto From(RTCellAddress address,object? value,string? formula,RTSpreadsheetCellStyle? style,RTSpreadsheetValidation? validation)
         {
-            if(formula is not null)return new(address.ToString(),formula,null,null,style);
+            if(formula is not null)return new(address.ToString(),formula,null,null,style,validation);
             return value switch{
-                null=>new(address.ToString(),null,null,null,style),
-                DateTime d=>new(address.ToString(),null,"DateTime",d.ToString("O",CultureInfo.InvariantCulture),style),
-                DateOnly d=>new(address.ToString(),null,"DateOnly",d.ToString("O",CultureInfo.InvariantCulture),style),
-                bool b=>new(address.ToString(),null,"Boolean",b.ToString(CultureInfo.InvariantCulture),style),
-                byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal=>new(address.ToString(),null,"Number",Convert.ToString(value,CultureInfo.InvariantCulture),style),
-                _=>new(address.ToString(),null,"String",Convert.ToString(value,CultureInfo.CurrentCulture),style)
+                null=>new(address.ToString(),null,null,null,style,validation),
+                DateTime d=>new(address.ToString(),null,"DateTime",d.ToString("O",CultureInfo.InvariantCulture),style,validation),
+                DateOnly d=>new(address.ToString(),null,"DateOnly",d.ToString("O",CultureInfo.InvariantCulture),style,validation),
+                bool b=>new(address.ToString(),null,"Boolean",b.ToString(CultureInfo.InvariantCulture),style,validation),
+                byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal=>new(address.ToString(),null,"Number",Convert.ToString(value,CultureInfo.InvariantCulture),style,validation),
+                _=>new(address.ToString(),null,"String",Convert.ToString(value,CultureInfo.CurrentCulture),style,validation)
             };
         }
         public object? ToValue()=>Type switch{
