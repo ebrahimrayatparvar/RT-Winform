@@ -2,14 +2,10 @@
 
 ![Concept preview](../images/RTChartControl.svg)
 
-Owner-drawn multi-series charts with Bar, Line, Area, Scatter, Pie, Doughnut and HorizontalBar modes. Series support names, optional colors and legends. `SetPoints` remains the simple single-series API; `SetSeries` enables dashboards with multiple data sets.
+Owner-drawn multi-series Bar, Line, Area, Scatter, Pie, Doughnut and HorizontalBar charts. The control now supports point hit testing, hover tooltips, `PointClicked`/`PointHovered`, wheel zoom and `ResetZoom`, plus `AppendPoint` for bounded live streams. `MaxVisiblePoints` can cap retained live points.
 
 ```csharp
-chart.Kind = RTChartKind.Line;
-chart.SetSeries(new[] {
-    new RTChartSeries("Revenue", revenue),
-    new RTChartSeries("Cost", cost, Color.IndianRed)
-});
+chart.PointClicked += (_, e) => OpenDetails(e.Hit.Point);
+chart.AppendPoint("Revenue", new RTChartPoint("May", 260), maximumPoints: 1000);
+chart.ResetZoom();
 ```
-
-The illustration is a conceptual reference, not a runtime screenshot.

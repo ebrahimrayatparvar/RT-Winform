@@ -2,4 +2,4 @@
 
 ![نمای مفهومی](../images/RTChartControl.svg)
 
-نمودار اکنون از چند Series، Legend و حالت‌های Bar، Line، Area، Scatter، Pie، Doughnut و HorizontalBar پشتیبانی می‌کند. API ساده SetPoints نیز حفظ شده است.
+Chart اکنون Hit Test، Tooltip، رویداد Click/Hover، Zoom با MouseWheel، ResetZoom و AppendPoint برای داده زنده دارد. MaxVisiblePoints می‌تواند تعداد نقاط نگهداری‌شده را محدود کند.

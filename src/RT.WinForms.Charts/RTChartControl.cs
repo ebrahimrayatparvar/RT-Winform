@@ -2,63 +2,107 @@ using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using RT.WinForms.Core;
 namespace RT.WinForms.Charts;
-public enum RTChartKind { Bar,Line,Area,Pie,Scatter,Doughnut,HorizontalBar }
+public enum RTChartKind{Bar,Line,Area,Pie,Scatter,Doughnut,HorizontalBar}
 public sealed record RTChartPoint(string Label,double Value);
 public sealed record RTChartSeries(string Name,IReadOnlyList<RTChartPoint> Points,Color? Color=null);
+public sealed record RTChartHit(string Series,int SeriesIndex,int PointIndex,RTChartPoint Point);
+public sealed class RTChartHitEventArgs:EventArgs
+{
+    public RTChartHit Hit{get;}public RTChartHitEventArgs(RTChartHit hit)=>Hit=hit;
+}
 public class RTChartControl:Control
 {
     private RTChartSeries[] series=Array.Empty<RTChartSeries>();
+    private readonly List<(RectangleF Bounds,RTChartHit Hit)> hitRegions=new();
+    private readonly ToolTip toolTip=new();
     private RTChartKind kind;
     private bool showLegend=true;
+    private int viewStart,viewCount;
+    private Point lastMouse;
     [DefaultValue(RTChartKind.Bar)]public RTChartKind Kind{get=>kind;set{kind=value;Invalidate();}}
     [DefaultValue(true)]public bool ShowLegend{get=>showLegend;set{showLegend=value;Invalidate();}}
+    [DefaultValue(0)]public int MaxVisiblePoints{get;set;}
+    [DefaultValue(true)]public bool EnableZoom{get;set;}=true;
+    public event EventHandler<RTChartHitEventArgs>? PointClicked;
+    public event EventHandler<RTChartHitEventArgs>? PointHovered;
     public void SetPoints(IEnumerable<RTChartPoint> values)=>SetSeries(new[]{new RTChartSeries("Series 1",values.ToArray())});
     public void SetSeries(IEnumerable<RTChartSeries> values)
     {
-        ArgumentNullException.ThrowIfNull(values);var s=values.ToArray();
+        ArgumentNullException.ThrowIfNull(values);var s=values.Select(x=>x with{Points=x.Points.ToArray()}).ToArray();
         if(s.Any(x=>x.Points.Any(p=>!double.IsFinite(p.Value)||Math.Abs(p.Value)>1e100)))throw new ArgumentException("Values must be finite and within the supported range.");
-        series=s;Invalidate();
+        series=s;viewStart=0;viewCount=0;Invalidate();
     }
-    public RTChartControl(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);Size=new Size(500,260);RTThemeManager.Changed+=Changed;}
+    public void AppendPoint(string seriesName,RTChartPoint point,int? maximumPoints=null)
+    {
+        if(!double.IsFinite(point.Value)||Math.Abs(point.Value)>1e100)throw new ArgumentException("Point value is invalid.",nameof(point));
+        int index=Array.FindIndex(series,x=>x.Name==seriesName);if(index<0)throw new ArgumentException("Unknown series.",nameof(seriesName));
+        var points=series[index].Points.Append(point).ToList();int max=maximumPoints??MaxVisiblePoints;if(max>0&&points.Count>max)points.RemoveRange(0,points.Count-max);
+        series[index]=series[index] with{Points=points.ToArray()};if(viewCount==0)viewStart=0;Invalidate();
+    }
+    public void ResetZoom(){viewStart=0;viewCount=0;Invalidate();}
+    public RTChartHit? HitTest(Point point)
+    {
+        for(int i=hitRegions.Count-1;i>=0;i--)if(hitRegions[i].Bounds.Contains(point))return hitRegions[i].Hit;return null;
+    }
+    public RTChartControl()
+    {
+        SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw|ControlStyles.Selectable,true);
+        Size=new Size(500,260);TabStop=true;RTThemeManager.Changed+=Changed;MouseWheel+=Wheel;MouseMove+=Move;MouseClick+=Click;
+    }
     private void Changed(object? s,EventArgs e)=>Invalidate();
+    private void Wheel(object? s,MouseEventArgs e)
+    {
+        if(!EnableZoom||series.Length==0)return;int total=series.Max(x=>x.Points.Count);if(total<3)return;
+        int current=viewCount<=0?total:viewCount;int next=e.Delta>0?Math.Max(2,(int)Math.Round(current*.8)):Math.Min(total,(int)Math.Ceiling(current*1.25));if(next==current)return;
+        double ratio=Width<=0?.5:Math.Clamp((double)e.X/Width,0,1);int anchor=viewStart+(int)Math.Round(current*ratio);viewStart=Math.Clamp(anchor-(int)Math.Round(next*ratio),0,Math.Max(0,total-next));viewCount=next;Invalidate();
+    }
+    private void Move(object? s,MouseEventArgs e)
+    {
+        if(e.Location==lastMouse)return;lastMouse=e.Location;var hit=HitTest(e.Location);
+        if(hit is null){toolTip.SetToolTip(this,null);Cursor=Cursors.Default;return;}
+        Cursor=Cursors.Hand;toolTip.SetToolTip(this,$"{hit.Series}\n{hit.Point.Label}: {hit.Point.Value:G}");PointHovered?.Invoke(this,new(hit));
+    }
+    private void Click(object? s,MouseEventArgs e){if(e.Button==MouseButtons.Left&&HitTest(e.Location) is RTChartHit hit)PointClicked?.Invoke(this,new(hit));}
     protected override void OnPaint(PaintEventArgs e)
     {
-        base.OnPaint(e);var t=RTThemeManager.Current;var g=e.Graphics;g.Clear(t.Surface);g.SmoothingMode=SmoothingMode.AntiAlias;
+        base.OnPaint(e);hitRegions.Clear();var t=RTThemeManager.Current;var g=e.Graphics;g.Clear(t.Surface);g.SmoothingMode=SmoothingMode.AntiAlias;
         if(series.Length==0||series.All(s=>s.Points.Count==0)){TextRenderer.DrawText(g,"No data",Font,ClientRectangle,t.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);return;}
-        int legendWidth=showLegend&&series.Length>1?120:0;var plot=new Rectangle(52,12,Width-66-legendWidth,Height-48);if(plot.Width<30||plot.Height<30)return;
-        if(kind is RTChartKind.Pie or RTChartKind.Doughnut){DrawPie(g,plot,t);DrawLegend(g,t);return;}
-        var all=series.SelectMany(s=>s.Points).ToArray();double min=Math.Min(0,all.Min(x=>x.Value)),max=Math.Max(0,all.Max(x=>x.Value));if(min==max)max=min+1;
+        var visible=VisibleSeries();int legendWidth=showLegend&&series.Length>1?120:0;var plot=new Rectangle(52,12,Width-66-legendWidth,Height-48);if(plot.Width<30||plot.Height<30)return;
+        if(kind is RTChartKind.Pie or RTChartKind.Doughnut){DrawPie(g,plot,t,visible.FirstOrDefault()??series[0]);DrawLegend(g,t);return;}
+        var all=visible.SelectMany(s=>s.Points).ToArray();if(all.Length==0)return;double min=Math.Min(0,all.Min(x=>x.Value)),max=Math.Max(0,all.Max(x=>x.Value));if(min==max)max=min+1;
         float Y(double y)=>(float)(plot.Bottom-(y-min)/(max-min)*plot.Height);
         using var axis=new Pen(t.Border);for(int i=0;i<=4;i++){double v=min+(max-min)*i/4;float y=Y(v);g.DrawLine(axis,plot.Left,y,plot.Right,y);TextRenderer.DrawText(g,v.ToString("G3"),Font,new Rectangle(0,(int)y-9,48,18),t.Text,TextFormatFlags.Right|TextFormatFlags.VerticalCenter);}
-        var labels=series.OrderByDescending(x=>x.Points.Count).First().Points.Select(x=>x.Label).ToArray();int count=Math.Max(1,labels.Length);float step=(float)plot.Width/count;
-        for(int si=0;si<series.Length;si++)
+        var labels=visible.OrderByDescending(x=>x.Points.Count).First().Points.Select(x=>x.Label).ToArray();int count=Math.Max(1,labels.Length);float step=(float)plot.Width/count;
+        for(int si=0;si<visible.Length;si++)
         {
-            var s=series[si];var color=s.Color??ColorFromIndex(si,t.Accent);using var pen=new Pen(color,2);using var brush=new SolidBrush(color);
+            var s=visible[si];int originalSeries=Array.FindIndex(series,x=>x.Name==s.Name);var color=s.Color??ColorFromIndex(originalSeries<0?si:originalSeries,t.Accent);using var pen=new Pen(color,2);using var brush=new SolidBrush(color);
             var coords=s.Points.Select((v,i)=>new PointF(plot.Left+step*(i+.5f),Y(v.Value))).ToArray();
             if(kind==RTChartKind.Area&&coords.Length>1){using var area=new SolidBrush(Color.FromArgb(48,color));g.FillPolygon(area,new[]{new PointF(coords[0].X,Y(0))}.Concat(coords).Append(new PointF(coords[^1].X,Y(0))).ToArray());}
             if((kind==RTChartKind.Line||kind==RTChartKind.Area)&&coords.Length>1)g.DrawLines(pen,coords);
             for(int i=0;i<coords.Length;i++)
             {
-                var pt=coords[i];
-                if(kind==RTChartKind.Bar){float bw=Math.Max(2,step*.72f/series.Length);float x=plot.Left+step*i+step*.14f+bw*si;g.FillRectangle(brush,x,Math.Min(pt.Y,Y(0)),bw,Math.Max(1,Math.Abs(Y(0)-pt.Y)));}
-                else if(kind==RTChartKind.HorizontalBar){float row=Math.Max(8,(float)plot.Height/count);float bh=Math.Max(3,row*.65f/series.Length);float zero=plot.Left+(float)((0-min)/(max-min)*plot.Width);float x=(float)(plot.Left+(s.Points[i].Value-min)/(max-min)*plot.Width);g.FillRectangle(brush,Math.Min(zero,x),plot.Top+i*row+row*.15f+bh*si,Math.Max(1,Math.Abs(x-zero)),bh);}
-                else g.FillEllipse(brush,pt.X-3,pt.Y-3,6,6);
+                var pt=coords[i];RectangleF hit;
+                if(kind==RTChartKind.Bar){float bw=Math.Max(2,step*.72f/visible.Length);float x=plot.Left+step*i+step*.14f+bw*si;var r=new RectangleF(x,Math.Min(pt.Y,Y(0)),bw,Math.Max(1,Math.Abs(Y(0)-pt.Y)));g.FillRectangle(brush,r);hit=RectangleF.Inflate(r,3,3);}
+                else if(kind==RTChartKind.HorizontalBar){float row=Math.Max(8,(float)plot.Height/count);float bh=Math.Max(3,row*.65f/visible.Length);float zero=plot.Left+(float)((0-min)/(max-min)*plot.Width);float x=(float)(plot.Left+(s.Points[i].Value-min)/(max-min)*plot.Width);var r=new RectangleF(Math.Min(zero,x),plot.Top+i*row+row*.15f+bh*si,Math.Max(1,Math.Abs(x-zero)),bh);g.FillRectangle(brush,r);hit=RectangleF.Inflate(r,3,3);}
+                else{g.FillEllipse(brush,pt.X-3,pt.Y-3,6,6);hit=new RectangleF(pt.X-7,pt.Y-7,14,14);}
+                int pointIndex=viewStart+i;hitRegions.Add((hit,new(s.Name,originalSeries,pointIndex,s.Points[i])));
             }
         }
         if(kind!=RTChartKind.HorizontalBar&&step>=42)for(int i=0;i<labels.Length;i++)TextRenderer.DrawText(g,labels[i],Font,new Rectangle((int)(plot.Left+i*step),plot.Bottom+4,(int)step,24),t.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.EndEllipsis);
         DrawLegend(g,t);
     }
-    private void DrawPie(Graphics g,Rectangle plot,RTTheme t)
+    private RTChartSeries[] VisibleSeries()
     {
-        var points=series[0].Points;double total=points.Where(x=>x.Value>0).Sum(x=>x.Value);if(total<=0)return;float start=-90;int d=Math.Min(plot.Width,plot.Height);var pie=new Rectangle(plot.X+(plot.Width-d)/2,plot.Y,d,d);
-        for(int i=0;i<points.Count;i++){if(points[i].Value<=0)continue;float sweep=(float)(points[i].Value/total*360);using var b=new SolidBrush(ColorFromIndex(i,t.Accent));g.FillPie(b,pie,start,sweep);start+=sweep;}
+        int total=series.Length==0?0:series.Max(x=>x.Points.Count);int count=viewCount<=0?total:Math.Min(viewCount,total);int start=Math.Clamp(viewStart,0,Math.Max(0,total-count));
+        return series.Select(s=>s with{Points=s.Points.Skip(start).Take(count).ToArray()}).ToArray();
+    }
+    private void DrawPie(Graphics g,Rectangle plot,RTTheme t,RTChartSeries current)
+    {
+        var points=current.Points;double total=points.Where(x=>x.Value>0).Sum(x=>x.Value);if(total<=0)return;float startAngle=-90;int d=Math.Min(plot.Width,plot.Height);var pie=new Rectangle(plot.X+(plot.Width-d)/2,plot.Y,d,d);
+        for(int i=0;i<points.Count;i++){if(points[i].Value<=0)continue;float sweep=(float)(points[i].Value/total*360);using var b=new SolidBrush(ColorFromIndex(i,t.Accent));g.FillPie(b,pie,startAngle,sweep);var mid=(startAngle+sweep/2)*Math.PI/180;var center=new PointF(pie.X+d/2f+(float)Math.Cos(mid)*d*.32f,pie.Y+d/2f+(float)Math.Sin(mid)*d*.32f);hitRegions.Add((new RectangleF(center.X-18,center.Y-18,36,36),new(current.Name,0,viewStart+i,points[i])));startAngle+=sweep;}
         if(kind==RTChartKind.Doughnut){int inner=(int)(d*.52);using var hole=new SolidBrush(t.Surface);g.FillEllipse(hole,pie.X+(d-inner)/2,pie.Y+(d-inner)/2,inner,inner);}
     }
-    private void DrawLegend(Graphics g,RTTheme t)
-    {
-        if(!showLegend||series.Length<=1)return;int x=Width-112,y=18;
-        for(int i=0;i<series.Length;i++,y+=24){var color=series[i].Color??ColorFromIndex(i,t.Accent);using var b=new SolidBrush(color);g.FillRectangle(b,x,y+4,12,12);TextRenderer.DrawText(g,series[i].Name,Font,new Rectangle(x+18,y,88,22),t.Text,TextFormatFlags.EndEllipsis|TextFormatFlags.VerticalCenter);}
-    }
-    private static Color ColorFromIndex(int i,Color accent){Color[] palette={accent,Color.MediumPurple,Color.SeaGreen,Color.Goldenrod,Color.IndianRed,Color.Teal,Color.DeepSkyBlue,Color.Coral};return palette[i%palette.Length];}
-    protected override void Dispose(bool disposing){if(disposing)RTThemeManager.Changed-=Changed;base.Dispose(disposing);}
+    private void DrawLegend(Graphics g,RTTheme t){if(!showLegend||series.Length<=1)return;int x=Width-112,y=18;for(int i=0;i<series.Length;i++,y+=24){var color=series[i].Color??ColorFromIndex(i,t.Accent);using var b=new SolidBrush(color);g.FillRectangle(b,x,y+4,12,12);TextRenderer.DrawText(g,series[i].Name,Font,new Rectangle(x+18,y,88,22),t.Text,TextFormatFlags.EndEllipsis|TextFormatFlags.VerticalCenter);}}
+    private static Color ColorFromIndex(int i,Color accent){Color[] palette={accent,Color.MediumPurple,Color.SeaGreen,Color.Goldenrod,Color.IndianRed,Color.Teal,Color.DeepSkyBlue,Color.Coral};return palette[Math.Abs(i)%palette.Length];}
+    protected override void Dispose(bool disposing){if(disposing){RTThemeManager.Changed-=Changed;toolTip.Dispose();}base.Dispose(disposing);}
 }
