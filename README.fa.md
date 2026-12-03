@@ -136,3 +136,6 @@ RTGridColumn به تنظیمات کامل نمایش، فرمت، Alignment، Fr
 ## پوسته مدرن برنامه
 - [RTModernForm](docs/fa/RTModernForm.md): فرم Borderless با TitleBar و Resize/Drag.
 - [RTRoundedPictureBox](docs/fa/RTRoundedPictureBox.md): نمایش تصویر با Clip گرد.
+
+## جستجو و Clipboard
+Grid Search، کپی ردیف‌های انتخابی و Find/Replace متنی به مجموعه اضافه شدند.

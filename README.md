@@ -125,6 +125,10 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTModernForm](docs/components/RTModernForm.md) · [Persian](docs/fa/RTModernForm.md)
 - [RTRoundedPictureBox](docs/components/RTRoundedPictureBox.md) · [Persian](docs/fa/RTRoundedPictureBox.md)
 
+- [RTGridClipboard](docs/components/RTGridClipboard.md) · [Persian](docs/fa/RTGridClipboard.md)
+- [RTGridSearchPanel](docs/components/RTGridSearchPanel.md) · [Persian](docs/fa/RTGridSearchPanel.md)
+- [RTFindReplacePanel](docs/components/RTFindReplacePanel.md) · [Persian](docs/fa/RTFindReplacePanel.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
