@@ -14,6 +14,7 @@ public class RTSpreadsheetControl:UserControl
     private readonly RTSpreadsheetModel model=new();
     private int rows=500,columns=26;
     private bool syncingFormula;
+    private readonly Dictionary<FontStyle,Font> styleFonts=new();
 
     [DefaultValue(500)]public int SheetRows{get=>rows;set{if(value<1||value>1_048_576)throw new ArgumentOutOfRangeException(nameof(value));rows=value;ApplyDimensions();}}
     [DefaultValue(26)]public int SheetColumns{get=>columns;set{if(value<1||value>16_384)throw new ArgumentOutOfRangeException(nameof(value));columns=value;ApplyDimensions();}}
@@ -59,6 +60,14 @@ public class RTSpreadsheetControl:UserControl
     public object? GetCell(int row,int column)=>model.GetValue(new(row,column));
     public string? GetFormula(int row,int column)=>model.GetFormula(new(row,column));
     public void ClearCell(int row,int column)=>model.Clear(new(row,column));
+    public void SetCellStyle(int row,int column,RTSpreadsheetCellStyle? style)=>model.SetStyle(new(row,column),style);
+    public RTSpreadsheetCellStyle? GetCellStyle(int row,int column)=>model.GetStyle(new(row,column));
+    public void ApplyStyleToSelection(RTSpreadsheetCellStyle style)
+    {
+        ArgumentNullException.ThrowIfNull(style);using(model.BeginBatch())foreach(DataGridViewCell cell in grid.SelectedCells)model.SetStyle(new(cell.RowIndex,cell.ColumnIndex),style);
+        grid.Invalidate();
+    }
+    public void ClearStyleFromSelection(){using(model.BeginBatch())foreach(DataGridViewCell cell in grid.SelectedCells)model.ClearStyle(new(cell.RowIndex,cell.ColumnIndex));grid.Invalidate();}
     public void SelectCell(RTCellAddress address)
     {
         if(address.Row<0||address.Row>=rows||address.Column<0||address.Column>=columns)throw new ArgumentOutOfRangeException(nameof(address));
@@ -137,9 +146,24 @@ public class RTSpreadsheetControl:UserControl
 
     private void Formatting(object? sender,DataGridViewCellFormattingEventArgs e)
     {
+        var address=new RTCellAddress(e.RowIndex,e.ColumnIndex);var style=model.GetStyle(address);
         if(e.Value is DateTime d){e.Value=RTCalendar.Format(d);e.FormattingApplied=true;}
         else if(e.Value is DateOnly day){e.Value=RTCalendar.Format(day.ToDateTime(TimeOnly.MinValue));e.FormattingApplied=true;}
         else if(e.Value is decimal or double or float)e.CellStyle.Alignment=DataGridViewContentAlignment.MiddleRight;
+        if(style is null)return;
+        if(style.ForeColorArgb is int fore)e.CellStyle.ForeColor=Color.FromArgb(fore);
+        if(style.BackColorArgb is int back)e.CellStyle.BackColor=Color.FromArgb(back);
+        var fontStyle=(style.Bold?FontStyle.Bold:0)|(style.Italic?FontStyle.Italic:0)|(style.Underline?FontStyle.Underline:0);
+        if(fontStyle!=FontStyle.Regular)e.CellStyle.Font=StyleFont(fontStyle);
+        if(style.Alignment!=DataGridViewContentAlignment.NotSet)e.CellStyle.Alignment=style.Alignment;
+        e.CellStyle.WrapMode=style.Wrap?DataGridViewTriState.True:DataGridViewTriState.False;
+        if(!string.IsNullOrWhiteSpace(style.NumberFormat)&&e.Value is not DateTime&&e.Value is not DateOnly)e.CellStyle.Format=style.NumberFormat;
+    }
+
+    private Font StyleFont(FontStyle style)
+    {
+        if(styleFonts.TryGetValue(style,out var cached)&&Math.Abs(cached.Size-Font.Size)<.01f&&cached.FontFamily.Name==Font.FontFamily.Name)return cached;
+        if(styleFonts.Remove(style,out var old))old.Dispose();var created=new Font(Font,style);styleFonts[style]=created;return created;
     }
 
     private void BeginEdit(object? sender,DataGridViewCellCancelEventArgs e)
@@ -201,6 +225,8 @@ public class RTSpreadsheetControl:UserControl
     }
     private void ModelChanged(object? s,EventArgs e){if(!IsDisposed)grid.Invalidate();}
     private void CalendarChanged(object? s,EventArgs e){grid.Invalidate();SyncFormulaBar();}
+    protected override void OnFontChanged(EventArgs e){base.OnFontChanged(e);ClearStyleFonts();if(!IsDisposed)grid.Invalidate();}
+    private void ClearStyleFonts(){foreach(var f in styleFonts.Values)f.Dispose();styleFonts.Clear();}
     private void ThemeChanged(object? s,EventArgs e)=>ApplyTheme();
     private void ApplyTheme()
     {
@@ -212,7 +238,7 @@ public class RTSpreadsheetControl:UserControl
 
     protected override void Dispose(bool disposing)
     {
-        if(disposing){model.Changed-=ModelChanged;RTThemeManager.Changed-=ThemeChanged;RTCalendar.Changed-=CalendarChanged;}
+        if(disposing){model.Changed-=ModelChanged;RTThemeManager.Changed-=ThemeChanged;RTCalendar.Changed-=CalendarChanged;ClearStyleFonts();}
         base.Dispose(disposing);
     }
 }
