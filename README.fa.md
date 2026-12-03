@@ -126,3 +126,6 @@ RTGridColumn به تنظیمات کامل نمایش، فرمت، Alignment، Fr
 ## UI پیشرفته Tree و Pivot
 - [RTTreeDragDropBehavior](docs/fa/RTTreeDragDropBehavior.md): تغییر Parent با Drag & Drop.
 - [RTPivotDesigner](docs/fa/RTPivotDesigner.md): انتخاب Row/Column/Measure و Aggregate در رابط کاربری.
+
+## Pivot چندبعدی
+[RTPivotMatrix](docs/fa/RTPivotMatrix.md) برای Dimensionهای چندسطحی Row/Column و Measureهای محاسباتی اضافه شد.
