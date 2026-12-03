@@ -183,3 +183,24 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## Spreadsheet و Workbook
 - [RTSpreadsheetControl و RTWorkbookControl](docs/fa/RTSpreadsheetControl.md): سلول نوع‌دار، Formula، Clipboard، Fill، چند Sheet، JSON و CSV بدون وابستگی Office.
+
+
+## پکیج یکپارچه
+
+از این مرحله به بعد روش اصلی استفاده از RT WinForms فقط یک Reference است:
+
+```xml
+<ProjectReference Include="../RT.WinForms/RT.WinForms.csproj" />
+```
+
+و بعد از انتشار NuGet:
+
+```bash
+dotnet add package RT.WinForms
+```
+
+با همین یک Reference تمام ماژول‌های Core، Controls، Grid، TreeList، Pivot، Export، Charts، Navigation، Printing، Scheduler، Spreadsheet و Design در دسترس هستند.
+
+ساختار داخلی همچنان ماژولار می‌ماند، اما مصرف‌کننده فقط یک پکیج نصب می‌کند. در خروجی Build/Publish ممکن است چند DLL داخلی وجود داشته باشد؛ این موضوع عمدی است و باعث نگهداری و توسعه بهتر کتابخانه می‌شود.
+
+[توضیح کامل معماری خروجی یکپارچه](docs/fa/UnifiedDistribution.md)
