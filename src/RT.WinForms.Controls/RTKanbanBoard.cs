@@ -102,7 +102,7 @@ public class RTKanbanBoard:ScrollableControl
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        base.OnPaint(e);var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;e.Graphics.Clear(t.Surface);e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        base.OnPaint(e);var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;e.Graphics.Clear(t.Surface);e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         int cw=Math.Max(160,ColumnWidth),ch=Math.Max(64,CardHeight),gap=Math.Max(4,Gap);columnBounds.Clear();itemBounds.Clear();
         for(int logical=0;logical<columns.Length;logical++)
         {
@@ -120,7 +120,7 @@ public class RTKanbanBoard:ScrollableControl
 
     private void PaintCard(Graphics g,RTKanbanItem item,Rectangle r,int index)
     {
-        var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;bool selected=item.Key.Equals(selectedKey,StringComparison.Ordinal);Color fill=selected?RTRenderer.Blend(t.Accent,t.Surface,.86):t.Surface;
+        var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;bool selected=item.Key.Equals(selectedKey,StringComparison.Ordinal);Color fill=selected?RTRenderer.Blend(t.Accent,t.Surface,.86):t.Surface;
         RTRenderer.Fill(g,r,Math.Max(5,LogicalToDeviceUnits(t.Radius)),fill,fill);using(var path=RTRenderer.Rounded(r,Math.Max(5,LogicalToDeviceUnits(t.Radius))))using(var pen=new Pen(selected?t.Accent:t.Border,selected?2:1))g.DrawPath(pen,path);
         if(item.Accent is Color accent){using var b=new SolidBrush(accent);g.FillRectangle(b,r.Left,r.Top,4,r.Height);}
         var title=new Rectangle(r.Left+12,r.Top+10,r.Width-24,24);using(var titleFont=new Font(Font,FontStyle.Bold))TextRenderer.DrawText(g,item.Title,titleFont,title,t.Text,TextFormatFlags.EndEllipsis|TextFormatFlags.VerticalCenter|(RightToLeft==RightToLeft.Yes?TextFormatFlags.RightToLeft|TextFormatFlags.Right:0));
