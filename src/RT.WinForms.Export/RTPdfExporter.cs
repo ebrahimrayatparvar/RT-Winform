@@ -27,7 +27,7 @@ public static class RTPdfExporter
         int pageCount=Math.Max(1,(source.RowCount+rowsPerPage-1)/rowsPerPage);
         var pages=new List<byte[]>(pageCount);
         for(int page=0;page<pageCount;page++)pages.Add(RenderPage(source,columns,options,page,rowsPerPage,pageCount));
-        WriteDocument(output,pages,595,842);
+        WriteDocument(output,pages,595,842,options.RasterWidth,options.RasterHeight);
     }
     private static byte[] RenderPage(IRTGridSource source,IReadOnlyList<RTGridColumn> columns,RTPdfExportOptions o,int page,int rowsPerPage,int pageCount)
     {
@@ -42,10 +42,12 @@ public static class RTPdfExporter
         using var alternateBrush=new SolidBrush(Color.FromArgb(248,249,253));
         using var textBrush=new SolidBrush(Color.FromArgb(45,52,75));
         var titleRect=new Rectangle(o.Margin,o.Margin,o.RasterWidth-o.Margin*2,48);
-        var titleFormat=Format(o.RightToLeft,StringAlignment.Near);
-        g.DrawString(o.Title,titleFont,textBrush,titleRect,titleFormat);
+        using var nearFormat=Format(o.RightToLeft,StringAlignment.Near);
+        using var farFormat=Format(o.RightToLeft,StringAlignment.Far);
+        using var pageFormat=Format(false,StringAlignment.Far);
+        g.DrawString(o.Title,titleFont,textBrush,titleRect,nearFormat);
         string pageText=(page+1).ToString(CultureInfo.InvariantCulture)+" / "+pageCount.ToString(CultureInfo.InvariantCulture);
-        g.DrawString(pageText,cellFont,textBrush,titleRect,Format(false,StringAlignment.Far));
+        g.DrawString(pageText,cellFont,textBrush,titleRect,pageFormat);
         int y=o.Margin+64;int tableWidth=o.RasterWidth-o.Margin*2;
         var widths=CalculateWidths(columns,tableWidth);
         int x=o.RightToLeft?o.RasterWidth-o.Margin:o.Margin;
@@ -53,7 +55,7 @@ public static class RTPdfExporter
         {
             int w=widths[c];int left=o.RightToLeft?x-w:x;
             var rect=new Rectangle(left,y,w,o.HeaderHeight);g.FillRectangle(headerBrush,rect);g.DrawRectangle(border,rect);
-            var inner=Rectangle.Inflate(rect,-8,-4);g.DrawString(columns[c].Caption,headerFont,textBrush,inner,Format(o.RightToLeft,StringAlignment.Near));
+            var inner=Rectangle.Inflate(rect,-8,-4);g.DrawString(columns[c].Caption,headerFont,textBrush,inner,nearFormat);
             x=o.RightToLeft?left:x+w;
         }
         int start=page*rowsPerPage,end=Math.Min(source.RowCount,start+rowsPerPage);y+=o.HeaderHeight;
@@ -66,7 +68,7 @@ public static class RTPdfExporter
                 if(((row-start)&1)==1)g.FillRectangle(alternateBrush,rect);g.DrawRectangle(border,rect);
                 var value=source.GetValue(row,columns[c].Key);string text=Display(value);
                 var align=IsNumeric(value)?StringAlignment.Far:StringAlignment.Near;
-                var inner=Rectangle.Inflate(rect,-8,-4);g.DrawString(text,cellFont,textBrush,inner,Format(o.RightToLeft,align));
+                var inner=Rectangle.Inflate(rect,-8,-4);g.DrawString(text,cellFont,textBrush,inner,align==StringAlignment.Far?farFormat:nearFormat);
                 x=o.RightToLeft?left:x+w;
             }
         }
@@ -95,7 +97,7 @@ public static class RTPdfExporter
         IFormattable f=>f.ToString(null,CultureInfo.CurrentCulture)??"",
         _=>Convert.ToString(value,CultureInfo.CurrentCulture)??""
     };
-    private static void WriteDocument(Stream output,IReadOnlyList<byte[]> images,int pageWidth,int pageHeight)
+    private static void WriteDocument(Stream output,IReadOnlyList<byte[]> images,int pageWidth,int pageHeight,int rasterWidth,int rasterHeight)
     {
         using var writer=new BinaryWriter(output,new UTF8Encoding(false),true);
         void A(string text)=>writer.Write(Encoding.ASCII.GetBytes(text));
@@ -109,7 +111,7 @@ public static class RTPdfExporter
         {
             int pageId=3+i*3,imageId=pageId+1,contentId=pageId+2;var jpg=images[i];
             Obj(pageId,()=>A("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+pageWidth+" "+pageHeight+"] /Resources << /XObject << /Im0 "+imageId+" 0 R >> >> /Contents "+contentId+" 0 R >>"));
-            Obj(imageId,()=>{A("<< /Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpg.Length+" >>\nstream\n");writer.Write(jpg);A("\nendstream");});
+            Obj(imageId,()=>{A("<< /Type /XObject /Subtype /Image /Width "+rasterWidth+" /Height "+rasterHeight+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpg.Length+" >>\nstream\n");writer.Write(jpg);A("\nendstream");});
             string content="q "+pageWidth+" 0 0 "+pageHeight+" 0 0 cm /Im0 Do Q";
             Obj(contentId,()=>A("<< /Length "+Encoding.ASCII.GetByteCount(content)+" >>\nstream\n"+content+"\nendstream"));
         }
