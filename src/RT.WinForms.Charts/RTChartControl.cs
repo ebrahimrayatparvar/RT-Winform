@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using RT.WinForms.Core;
 namespace RT.WinForms.Charts;
-public enum RTChartKind{Bar,Line,Area,Pie,Scatter,Doughnut,HorizontalBar}
+public enum RTChartKind{Bar,Line,Area,Pie,Scatter,Doughnut,HorizontalBar,StackedBar}
 public sealed record RTChartPoint(string Label,double Value);
 public sealed record RTChartSeries(string Name,IReadOnlyList<RTChartPoint> Points,Color? Color=null);
 public sealed record RTChartHit(string Series,int SeriesIndex,int PointIndex,RTChartPoint Point);
@@ -77,10 +77,20 @@ public class RTChartControl:Control
         if(titleHeight>0)TextRenderer.DrawText(g,title,Font,new Rectangle(12,4,Width-24,26),t.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
         var plot=new Rectangle(52+axisLeft,12+titleHeight,Width-66-legendWidth-axisLeft,Height-48-titleHeight-axisBottom);if(plot.Width<30||plot.Height<30)return;
         if(kind is RTChartKind.Pie or RTChartKind.Doughnut){DrawPie(g,plot,t,visible.FirstOrDefault()??series[0]);DrawLegend(g,t);return;}
-        var all=visible.SelectMany(s=>s.Points).ToArray();if(all.Length==0)return;double min=Math.Min(0,all.Min(x=>x.Value)),max=Math.Max(0,all.Max(x=>x.Value));if(min==max)max=min+1;
+        var all=visible.SelectMany(s=>s.Points).ToArray();if(all.Length==0)return;
+        double min,max;
+        if(kind==RTChartKind.StackedBar)
+        {
+            int n=visible.Max(s=>s.Points.Count);double minStack=0,maxStack=0;
+            for(int i=0;i<n;i++){double pos=0,neg=0;foreach(var s in visible)if(i<s.Points.Count){double v=s.Points[i].Value;if(v>=0)pos+=v;else neg+=v;}maxStack=Math.Max(maxStack,pos);minStack=Math.Min(minStack,neg);}
+            min=minStack;max=maxStack;
+        }
+        else{min=Math.Min(0,all.Min(x=>x.Value));max=Math.Max(0,all.Max(x=>x.Value));}
+        if(min==max)max=min+1;
         float Y(double y)=>(float)(plot.Bottom-(y-min)/(max-min)*plot.Height);
         using var axis=new Pen(t.Border);for(int i=0;i<=4;i++){double v=min+(max-min)*i/4;float y=Y(v);g.DrawLine(axis,plot.Left,y,plot.Right,y);TextRenderer.DrawText(g,v.ToString("G3"),Font,new Rectangle(0,(int)y-9,48,18),t.Text,TextFormatFlags.Right|TextFormatFlags.VerticalCenter);}
         var labels=visible.OrderByDescending(x=>x.Points.Count).First().Points.Select(x=>x.Label).ToArray();int count=Math.Max(1,labels.Length);float step=(float)plot.Width/count;
+        var positiveStack=new double[count];var negativeStack=new double[count];
         for(int si=0;si<visible.Length;si++)
         {
             var s=visible[si];int originalSeries=Array.FindIndex(series,x=>x.Name==s.Name);var color=s.Color??ColorFromIndex(originalSeries<0?si:originalSeries,t.Accent);using var pen=new Pen(color,2);using var brush=new SolidBrush(color);
@@ -91,6 +101,11 @@ public class RTChartControl:Control
             {
                 var pt=coords[i];RectangleF hit;
                 if(kind==RTChartKind.Bar){float bw=Math.Max(2,step*.72f/visible.Length);float x=plot.Left+step*i+step*.14f+bw*si;var r=new RectangleF(x,Math.Min(pt.Y,Y(0)),bw,Math.Max(1,Math.Abs(Y(0)-pt.Y)));g.FillRectangle(brush,r);hit=RectangleF.Inflate(r,3,3);}
+                else if(kind==RTChartKind.StackedBar)
+                {
+                    double value=s.Points[i].Value;double from=value>=0?positiveStack[i]:negativeStack[i];double to=from+value;if(value>=0)positiveStack[i]=to;else negativeStack[i]=to;
+                    float bw=Math.Max(3,step*.68f),x=plot.Left+step*i+step*.16f;var r=new RectangleF(x,Math.Min(Y(from),Y(to)),bw,Math.Max(1,Math.Abs(Y(from)-Y(to))));g.FillRectangle(brush,r);hit=RectangleF.Inflate(r,3,3);
+                }
                 else if(kind==RTChartKind.HorizontalBar){float row=Math.Max(8,(float)plot.Height/count);float bh=Math.Max(3,row*.65f/visible.Length);float zero=plot.Left+(float)((0-min)/(max-min)*plot.Width);float x=(float)(plot.Left+(s.Points[i].Value-min)/(max-min)*plot.Width);var r=new RectangleF(Math.Min(zero,x),plot.Top+i*row+row*.15f+bh*si,Math.Max(1,Math.Abs(x-zero)),bh);g.FillRectangle(brush,r);hit=RectangleF.Inflate(r,3,3);}
                 else{g.FillEllipse(brush,pt.X-3,pt.Y-3,6,6);hit=new RectangleF(pt.X-7,pt.Y-7,14,14);}
                 int pointIndex=viewStart+i;hitRegions.Add((hit,new(s.Name,originalSeries,pointIndex,s.Points[i])));
