@@ -184,8 +184,8 @@ public static class RTXlsxWorkbookSerializer
     {
         if(string.IsNullOrWhiteSpace(raw))return null;if(!double.TryParse(raw,NumberStyles.Float,CultureInfo.InvariantCulture,out var number))return raw;
         if(style is int s&&dateStyles.TryGetValue(s,out var isDate)&&isDate)return FromExcelSerial(number);
-        if(Math.Abs(number-Math.Round(number))<1e-10&&number>=decimal.MinValue&&number<=decimal.MaxValue)return (decimal)number;
-        return (decimal)number;
+        if(number>=(double)decimal.MinValue&&number<=(double)decimal.MaxValue)return (decimal)number;
+        return number;
     }
 
     private static IReadOnlyList<string> ReadSharedStrings(ZipArchive zip)
