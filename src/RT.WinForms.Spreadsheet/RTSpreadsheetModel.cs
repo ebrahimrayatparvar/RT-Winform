@@ -167,11 +167,11 @@ public sealed class RTSpreadsheetModel
         int first=range.FirstRow+(hasHeader?1:0),last=range.LastRow;if(first>=last)return;
         var rows=Enumerable.Range(first,last-first+1).Select(row=>new{Row=row,Key=GetValue(new(row,keyColumn))}).ToList();
         rows.Sort((x,y)=>{int cmp=CompareSort(x.Key,y.Key);return descending?-cmp:cmp;});
-        var snapshots=new Dictionary<(int Row,int Col),(object? Value,string? Formula,RTSpreadsheetCellStyle? Style,RTSpreadsheetValidation? Validation)>();
+        var snapshots=new Dictionary<(int Row,int Col),(object? Value,string? Formula,RTSpreadsheetCellStyle? Style,RTSpreadsheetValidation? Validation,string? Note,string? Hyperlink)>();
         for(int r=first;r<=last;r++)for(int col=range.FirstColumn;col<=range.LastColumn;col++)
         {
-            var a=new RTCellAddress(r,col);snapshots[(r,col)]=(GetRawValue(a),GetFormula(a),GetStyle(a),GetValidation(a));
-            values.Remove(a);formulas.Remove(a);styles.Remove(a);validations.Remove(a);
+            var a=new RTCellAddress(r,col);snapshots[(r,col)]=(GetRawValue(a),GetFormula(a),GetStyle(a),GetValidation(a),GetNote(a),GetHyperlink(a));
+            values.Remove(a);formulas.Remove(a);styles.Remove(a);validations.Remove(a);notes.Remove(a);hyperlinks.Remove(a);
         }
         for(int target=first;target<=last;target++)
         {
@@ -181,7 +181,7 @@ public sealed class RTSpreadsheetModel
                 var snapshot=snapshots[(source,col)];var address=new RTCellAddress(target,col);
                 if(snapshot.Formula is not null)formulas[address]=RTFormulaReferences.TranslateRelative(snapshot.Formula,delta,0);
                 else if(snapshot.Value is not null)values[address]=snapshot.Value;
-                if(snapshot.Style is not null)styles[address]=snapshot.Style;if(snapshot.Validation is not null)validations[address]=snapshot.Validation;
+                if(snapshot.Style is not null)styles[address]=snapshot.Style;if(snapshot.Validation is not null)validations[address]=snapshot.Validation;if(snapshot.Note is not null)notes[address]=snapshot.Note;if(snapshot.Hyperlink is not null)hyperlinks[address]=snapshot.Hyperlink;
             }
         }
         AcceptChanges();Invalidate(false);
