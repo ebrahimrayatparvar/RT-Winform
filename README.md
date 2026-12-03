@@ -163,6 +163,8 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [RTTreeListView](docs/components/RTTreeListView.md) · [Persian](docs/fa/RTTreeListView.md)
 
+- [RTPivotWorkspace](docs/components/RTPivotWorkspace.md) · [Persian](docs/fa/RTPivotWorkspace.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

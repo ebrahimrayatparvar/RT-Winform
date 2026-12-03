@@ -100,3 +100,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## TreeListView کامل
 - [جست‌وجو، مسیر و ExpandAllAsync](docs/fa/RTTreeListView.md)
+
+## Pivot Workspace
+- [طراح + Pivot + Drill-down Grid](docs/fa/RTPivotWorkspace.md)
