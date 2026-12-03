@@ -31,33 +31,62 @@ public sealed class RTSpreadsheetModel
     private readonly Dictionary<RTCellAddress,object?> values=new();
     private readonly Dictionary<RTCellAddress,string> formulas=new();
     private readonly Dictionary<RTCellAddress,object?> cache=new();
+    private readonly Stack<CellChange[]> undo=new();
+    private readonly Stack<CellChange[]> redo=new();
+    private List<CellChange>? batch;
+    private bool applyingHistory;
+    private sealed record CellState(object? Value,string? Formula);
+    private sealed record CellChange(RTCellAddress Address,CellState Before,CellState After);
 
     public event EventHandler? Changed;
+    public event EventHandler? HistoryChanged;
+    public bool CanUndo=>undo.Count>0;
+    public bool CanRedo=>redo.Count>0;
     public int UsedRowCount=>values.Keys.Concat(formulas.Keys).Select(x=>x.Row+1).DefaultIfEmpty(0).Max();
     public int UsedColumnCount=>values.Keys.Concat(formulas.Keys).Select(x=>x.Column+1).DefaultIfEmpty(0).Max();
 
     public void SetValue(RTCellAddress address,object? value)
     {
-        Validate(address);formulas.Remove(address);
-        if(value is null||value is string s&&s.Length==0)values.Remove(address);else values[address]=value;
-        Invalidate();
+        Validate(address);var before=State(address);var after=new CellState(value is string s&&s.Length==0?null:value,null);ApplyChange(new CellChange(address,before,after),true);
     }
 
     public void SetFormula(RTCellAddress address,string? formula)
     {
-        Validate(address);string text=(formula??"").Trim();
-        if(text.StartsWith("="))text=text[1..].Trim();
-        values.Remove(address);
-        if(text.Length==0)formulas.Remove(address);else formulas[address]=text;
-        Invalidate();
+        Validate(address);string text=(formula??"").Trim();if(text.StartsWith("="))text=text[1..].Trim();
+        var before=State(address);var after=new CellState(null,text.Length==0?null:text);ApplyChange(new CellChange(address,before,after),true);
     }
 
     public string? GetFormula(RTCellAddress address)=>formulas.TryGetValue(address,out var f)?f:null;
     public object? GetRawValue(RTCellAddress address)=>values.TryGetValue(address,out var v)?v:null;
     public object? GetValue(RTCellAddress address)=>Evaluate(address,new HashSet<RTCellAddress>());
 
-    public void Clear(){values.Clear();formulas.Clear();Invalidate();}
-    public void Clear(RTCellAddress address){values.Remove(address);formulas.Remove(address);Invalidate();}
+    public void Clear()
+    {
+        using(BeginBatch())foreach(var address in values.Keys.Concat(formulas.Keys).Distinct().ToArray())Clear(address);
+    }
+    public void Clear(RTCellAddress address){Validate(address);var before=State(address);ApplyChange(new CellChange(address,before,new CellState(null,null)),true);}
+
+    public IDisposable BeginBatch()
+    {
+        if(batch is not null)return new NestedBatch();
+        batch=new List<CellChange>();return new BatchScope(this);
+    }
+
+    public void AcceptChanges(){undo.Clear();redo.Clear();batch=null;HistoryChanged?.Invoke(this,EventArgs.Empty);}
+
+    public bool Undo()
+    {
+        if(undo.Count==0)return false;var changes=undo.Pop();applyingHistory=true;
+        try{for(int i=changes.Length-1;i>=0;i--)ApplyState(changes[i].Address,changes[i].Before);}
+        finally{applyingHistory=false;}redo.Push(changes);Invalidate(false);HistoryChanged?.Invoke(this,EventArgs.Empty);return true;
+    }
+
+    public bool Redo()
+    {
+        if(redo.Count==0)return false;var changes=redo.Pop();applyingHistory=true;
+        try{foreach(var change in changes)ApplyState(change.Address,change.After);}
+        finally{applyingHistory=false;}undo.Push(changes);Invalidate(false);HistoryChanged?.Invoke(this,EventArgs.Empty);return true;
+    }
 
     public IEnumerable<(RTCellAddress Address,object? Value,string? Formula)> UsedCells()
     {
@@ -86,7 +115,57 @@ public sealed class RTSpreadsheetModel
         for(int r=r1;r<=r2;r++)for(int c=c1;c<=c2;c++)yield return new(r,c);
     }
 
-    private void Invalidate(){cache.Clear();Changed?.Invoke(this,EventArgs.Empty);}
+    public IReadOnlyList<RTCellAddress> Find(string text,bool searchFormulas=false,StringComparison comparison=StringComparison.CurrentCultureIgnoreCase)
+    {
+        if(string.IsNullOrEmpty(text))return Array.Empty<RTCellAddress>();
+        return values.Keys.Concat(formulas.Keys).Distinct().Where(address=>{
+            string candidate=searchFormulas?GetFormula(address)??"":Convert.ToString(GetValue(address),CultureInfo.CurrentCulture)??"";
+            return candidate.Contains(text,comparison);
+        }).OrderBy(x=>x.Row).ThenBy(x=>x.Column).ToArray();
+    }
+
+    public int ReplaceAll(string find,string replace,bool formulas=false,StringComparison comparison=StringComparison.CurrentCultureIgnoreCase)
+    {
+        if(string.IsNullOrEmpty(find))return 0;int count=0;using(BeginBatch())
+        {
+            foreach(var address in values.Keys.Concat(formulas.Keys).Distinct().ToArray())
+            {
+                if(formulas&&GetFormula(address) is string formula&&formula.Contains(find,comparison)){SetFormula(address,Replace(formula,find,replace,comparison));count++;}
+                else if(!formulas&&GetRawValue(address) is string value&&value.Contains(find,comparison)){SetValue(address,Replace(value,find,replace,comparison));count++;}
+            }
+        }
+        return count;
+    }
+
+    private static string Replace(string source,string find,string replacement,StringComparison comparison)
+    {
+        int start=0;var sb=new System.Text.StringBuilder();
+        while(true){int i=source.IndexOf(find,start,comparison);if(i<0){sb.Append(source,start,source.Length-start);return sb.ToString();}sb.Append(source,start,i-start);sb.Append(replacement);start=i+find.Length;}
+    }
+
+    private CellState State(RTCellAddress address)=>new(values.TryGetValue(address,out var value)?value:null,formulas.TryGetValue(address,out var formula)?formula:null);
+    private void ApplyState(RTCellAddress address,CellState state)
+    {
+        if(state.Formula is null)formulas.Remove(address);else formulas[address]=state.Formula;
+        if(state.Formula is not null||state.Value is null)values.Remove(address);else values[address]=state.Value;
+    }
+    private void ApplyChange(CellChange change,bool notify)
+    {
+        if(Equals(change.Before,change.After))return;ApplyState(change.Address,change.After);
+        if(!applyingHistory)
+        {
+            if(batch is not null)batch.Add(change);else{undo.Push(new[]{change});redo.Clear();HistoryChanged?.Invoke(this,EventArgs.Empty);}
+        }
+        if(notify)Invalidate(false);
+    }
+    private void EndBatch()
+    {
+        if(batch is null)return;var changes=batch.ToArray();batch=null;if(changes.Length>0){undo.Push(changes);redo.Clear();HistoryChanged?.Invoke(this,EventArgs.Empty);}Invalidate(false);
+    }
+    private void Invalidate(bool history=true){cache.Clear();Changed?.Invoke(this,EventArgs.Empty);}
+    private sealed class BatchScope:IDisposable{private RTSpreadsheetModel? owner;public BatchScope(RTSpreadsheetModel owner)=>this.owner=owner;public void Dispose(){owner?.EndBatch();owner=null;}}
+    private sealed class NestedBatch:IDisposable{public void Dispose(){}}
+
     private static void Validate(RTCellAddress address){if(address.Row<0||address.Column<0||address.Row>1_048_575||address.Column>16_383)throw new ArgumentOutOfRangeException(nameof(address));}
 
     private sealed class FormulaParser
