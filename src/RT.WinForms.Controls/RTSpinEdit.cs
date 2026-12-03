@@ -32,7 +32,7 @@ public class RTSpinEdit : NumericUpDown
         int steps=Math.Max(1,MouseWheelSteps);
         if(AccelerateWithControl&&(ModifierKeys&Keys.Control)==Keys.Control)steps*=10;
         decimal next=Value+Increment*direction*steps;Value=Math.Clamp(next,Minimum,Maximum);
-        ((HandledMouseEventArgs)e).Handled=true;
+        if(e is HandledMouseEventArgs handled)handled.Handled=true;
     }
 
     protected override bool ProcessCmdKey(ref Message msg,Keys keyData)
