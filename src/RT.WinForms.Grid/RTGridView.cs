@@ -17,7 +17,7 @@ public sealed class RTGridView<T>:UserControl
     private readonly List<RTSort> sorts=new();
     private readonly List<RTConditionalRule> rules=new();
     private readonly Dictionary<string,RTSummaryKind> summaries=new();
-    private readonly List<string> groupColumns=new();
+    private readonly List<RTGroupDescriptor> groupDescriptors=new();
     private RTMemoryGridSource<T>? source;
     private IReadOnlyDictionary<string,Func<T,object?>>? selectors;
     private RTGridColumn[] columns=Array.Empty<RTGridColumn>();
@@ -33,7 +33,7 @@ public sealed class RTGridView<T>:UserControl
         bar.Controls.Add(search);search.TextChanged+=(_,_)=>RefreshView();
         AddButton("Columns",()=>grid.ShowColumnChooser(this));
         AddButton("Clear filters",()=>{filters.Clear();autoFilters.Clear();distinctFilters.Clear();search.Clear();foreach(var input in autoFilterInputs.Values)input.Clear();RefreshView();});
-        AddButton("Ungroup",()=>{groupColumns.Clear();RefreshView();});
+        AddButton("Ungroup",()=>{groupDescriptors.Clear();RefreshView();});
         grid.ColumnHeaderMouseClick+=HeaderClick;
         grid.CellDoubleClick+=(_,e)=>{if(e.RowIndex>=0&&nested is not null&&nested.IsGroupRow(e.RowIndex)){nested.Toggle(e.RowIndex);grid.RefreshRows();}};
         grid.CellFormatting+=FormatCell;
@@ -43,18 +43,26 @@ public sealed class RTGridView<T>:UserControl
     public void Bind(IReadOnlyList<T> rows,IReadOnlyDictionary<string,Func<T,object?>> accessors,IEnumerable<RTGridColumn> definitions)
     {
         columns=definitions.ToArray();selectors=accessors;source=new RTMemoryGridSource<T>(rows,accessors);
-        filters.Clear();autoFilters.Clear();distinctFilters.Clear();sorts.Clear();summaries.Clear();rules.Clear();groupColumns.Clear();nested=null;search.Clear();
+        filters.Clear();autoFilters.Clear();distinctFilters.Clear();sorts.Clear();summaries.Clear();rules.Clear();groupDescriptors.Clear();nested=null;search.Clear();
         grid.SetSource(source,columns);BuildAutoFilterRow();UpdateFooter();
     }
     public void SetFilter(RTFilter filter){EnsureColumn(filter.Column);filters[filter.Column]=filter;RefreshView();}
     public void SetSorts(IEnumerable<RTSort> values){var list=values.ToArray();foreach(var s in list)EnsureColumn(s.Column);sorts.Clear();sorts.AddRange(list);RefreshView();}
     public void SetGroup(string? column)=>SetGroups(column is null?Array.Empty<string>():new[]{column});
-    public void SetGroups(IEnumerable<string> values)
+    public void SetGroups(IEnumerable<string> values)=>SetGroupDescriptors(values.Select(x=>new RTGroupDescriptor(x)));
+    public void SetGroupDescriptors(IEnumerable<RTGroupDescriptor> values)
     {
-        var list=values.Distinct(StringComparer.Ordinal).ToArray();
-        foreach(var key in list){EnsureColumn(key);if(columns.Single(c=>c.Key==key).ValueType!=typeof(string))throw new ArgumentException("Grouping columns must currently be strings.");}
-        groupColumns.Clear();groupColumns.AddRange(list);RefreshView();
+        var list=values.ToArray();if(list.Select(x=>x.Column).Distinct(StringComparer.Ordinal).Count()!=list.Length)throw new ArgumentException("Grouping columns must be distinct.",nameof(values));
+        foreach(var descriptor in list)
+        {
+            EnsureColumn(descriptor.Column);var type=Nullable.GetUnderlyingType(columns.Single(c=>c.Key==descriptor.Column).ValueType)??columns.Single(c=>c.Key==descriptor.Column).ValueType;
+            if(descriptor.Interval is RTGroupInterval.Date or RTGroupInterval.Year or RTGroupInterval.YearMonth&&type!=typeof(DateTime)&&type!=typeof(DateOnly))throw new ArgumentException("Date intervals require a date column.",nameof(values));
+            if(descriptor.Interval==RTGroupInterval.NumericRange&&!IsNumericType(type))throw new ArgumentException("NumericRange requires a numeric column.",nameof(values));
+            if(descriptor.Interval==RTGroupInterval.NumericRange&&descriptor.NumericRangeSize<=0)throw new ArgumentException("NumericRange size must be positive.",nameof(values));
+        }
+        groupDescriptors.Clear();groupDescriptors.AddRange(list);RefreshView();
     }
+    private static bool IsNumericType(Type type)=>type==typeof(byte)||type==typeof(sbyte)||type==typeof(short)||type==typeof(ushort)||type==typeof(int)||type==typeof(uint)||type==typeof(long)||type==typeof(ulong)||type==typeof(float)||type==typeof(double)||type==typeof(decimal);
     public void SetSummary(string column,RTSummaryKind kind){EnsureColumn(column);summaries[column]=kind;RefreshView();}
     public void AddConditionalRule(RTConditionalRule rule){EnsureColumn(rule.Column);rules.Add(rule);grid.Invalidate();}
     private void EnsureColumn(string key){if(!columns.Any(c=>c.Key==key))throw new ArgumentException("Unknown column.",nameof(key));}
@@ -74,7 +82,7 @@ public sealed class RTGridView<T>:UserControl
         void Command(string caption,Action action){var b=new Button{Text=caption,Width=280,Height=32};b.Click+=(_,_)=>{dialog.Close();action();};choices.Controls.Add(b);}
         Command("Filter...",()=>EditFilter(key));
         Command("Select values...",()=>EditDistinctFilter(key));
-        if(columns.Single(c=>c.Key==key).ValueType==typeof(string))Command(groupColumns.Contains(key)?"Remove from grouping":"Add to grouping",()=>{if(!groupColumns.Remove(key))groupColumns.Add(key);RefreshView();});
+        Command(groupDescriptors.Any(x=>x.Column==key)?"Remove from grouping":"Add to grouping",()=>{int i=groupDescriptors.FindIndex(x=>x.Column==key);if(i>=0)groupDescriptors.RemoveAt(i);else groupDescriptors.Add(new RTGroupDescriptor(key));RefreshView();});
         Command(grid.Columns[key]!.Frozen?"Unpin column":"Pin column",()=>{var c=grid.Columns[key]!;c.Frozen=!c.Frozen;});
         Command("Clear column filters",()=>{filters.Remove(key);distinctFilters.Remove(key);RefreshView();});
         Command("Clear sorting",()=>{sorts.RemoveAll(x=>x.Column==key);RefreshView();});
@@ -104,7 +112,7 @@ public sealed class RTGridView<T>:UserControl
             return true;
         }
         source.ApplyQuery(Predicate,RTGridQuery.Compare(selectors,sorts));
-        nested=groupColumns.Count==0?null:new RTNestedGridSource(source,groupColumns,groupColumns[0],summaries.Select(x=>new RTGroupSummary(x.Key,x.Value)));
+        nested=groupDescriptors.Count==0?null:new RTNestedGridSource(source,groupDescriptors,groupDescriptors[0].Column,summaries.Select(x=>new RTGroupSummary(x.Key,x.Value)));
         grid.SetSource((IRTGridSource?)nested??source,columns);
         RTGridLayout.Restore(grid,layout);
         foreach(var c in grid.Columns.Cast<DataGridViewColumn>()){var s=sorts.FirstOrDefault(x=>x.Column==c.Name);c.HeaderCell.SortGlyphDirection=s is null?SortOrder.None:s.Descending?SortOrder.Descending:SortOrder.Ascending;}
@@ -157,14 +165,14 @@ public sealed class RTGridView<T>:UserControl
             filters.Values.Select(f=>new RTGridFilterState(f.Column,f.Operator,RTGridViewStateCodec.EncodeValue(f.Value))).ToArray(),
             autoFilters.Values.Select(f=>new RTGridFilterState(f.Column,f.Operator,RTGridViewStateCodec.EncodeValue(f.Value))).ToArray(),
             distinctFilters.Select(p=>new RTGridDistinctState(p.Key,p.Value.Select(RTGridViewStateCodec.EncodeValue).Where(x=>x is not null).Cast<string>().ToArray())).ToArray(),
-            sorts.ToArray(),groupColumns.ToArray());
+            sorts.ToArray(),groupDescriptors.Select(x=>x.Column).ToArray(),groupDescriptors.Select(x=>new RTGridGroupState(x.Column,x.Interval,x.NumericRangeSize,x.Caption)).ToArray());
         return RTGridViewStateCodec.Serialize(state);
     }
     public void RestoreState(string json)
     {
         if(source is null||selectors is null)throw new InvalidOperationException("Bind the view before restoring state.");
         var state=RTGridViewStateCodec.Deserialize(json);
-        filters.Clear();autoFilters.Clear();distinctFilters.Clear();sorts.Clear();groupColumns.Clear();
+        filters.Clear();autoFilters.Clear();distinctFilters.Clear();sorts.Clear();groupDescriptors.Clear();
         foreach(var item in state.Filters)
         {
             var c=columns.FirstOrDefault(x=>x.Key==item.Column);if(c is null)continue;
@@ -183,7 +191,8 @@ public sealed class RTGridView<T>:UserControl
             if(set.Count>0)distinctFilters[item.Column]=set;
         }
         sorts.AddRange(state.Sorts.Where(x=>columns.Any(c=>c.Key==x.Column)));
-        groupColumns.AddRange(state.Groups.Where(x=>columns.Any(c=>c.Key==x)));
+        if(state.GroupDescriptors is {Count:>0})groupDescriptors.AddRange(state.GroupDescriptors.Where(x=>columns.Any(c=>c.Key==x.Column)).Select(x=>new RTGroupDescriptor(x.Column,x.Interval,x.NumericRangeSize,x.Caption)));
+        else groupDescriptors.AddRange(state.Groups.Where(x=>columns.Any(c=>c.Key==x)).Select(x=>new RTGroupDescriptor(x)));
         search.Text=state.SearchText??string.Empty;
         foreach(var pair in autoFilterInputs)
         {
@@ -199,7 +208,7 @@ public sealed class RTGridView<T>:UserControl
         return filter.Operator==RTFilterOperator.Contains?value:prefix+value;
     }
     private void ThemeChanged(object? s,EventArgs e)=>ApplyTheme();
-    private void CalendarChanged(object? s,EventArgs e)=>UpdateFooter();
+    private void CalendarChanged(object? s,EventArgs e){if(groupDescriptors.Any(x=>x.Interval is RTGroupInterval.Year or RTGroupInterval.YearMonth or RTGroupInterval.Date))RefreshView();else UpdateFooter();}
     private void ApplyTheme(){var t=RTThemeManager.Current;BackColor=bar.BackColor=footer.BackColor=autoFilterBar.BackColor=t.Surface;ForeColor=footer.ForeColor=t.Text;search.BackColor=t.Surface;search.ForeColor=t.Text;foreach(var input in autoFilterInputs.Values){if(input.BackColor!=Color.MistyRose)input.BackColor=t.Surface;input.ForeColor=t.Text;}}
     protected override void Dispose(bool disposing){if(disposing){RTThemeManager.Changed-=ThemeChanged;RTCalendar.Changed-=CalendarChanged;}base.Dispose(disposing);}
 }

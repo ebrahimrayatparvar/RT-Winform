@@ -167,6 +167,8 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [Design Host property inspector and C# generator](docs/components/RTDesignCodeGenerator.md) · [Persian](docs/fa/RTDesignCodeGenerator.md)
 
+- [Typed grid group intervals](docs/components/RTGridGroupIntervals.md) · [Persian](docs/fa/RTGridGroupIntervals.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

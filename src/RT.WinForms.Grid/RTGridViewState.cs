@@ -2,6 +2,7 @@ using System.Text.Json;
 namespace RT.WinForms.Grid;
 public sealed record RTGridFilterState(string Column,RTFilterOperator Operator,string? Value);
 public sealed record RTGridDistinctState(string Column,string[] Values);
+public sealed record RTGridGroupState(string Column,RTGroupInterval Interval,decimal NumericRangeSize,string? Caption);
 public sealed record RTGridViewState(
     string Layout,
     string SearchText,
@@ -9,7 +10,8 @@ public sealed record RTGridViewState(
     IReadOnlyList<RTGridFilterState> AutoFilters,
     IReadOnlyList<RTGridDistinctState> DistinctFilters,
     IReadOnlyList<RTSort> Sorts,
-    IReadOnlyList<string> Groups);
+    IReadOnlyList<string> Groups,
+    IReadOnlyList<RTGridGroupState>? GroupDescriptors=null);
 public static class RTGridViewStateCodec
 {
     public static string Serialize(RTGridViewState state)=>JsonSerializer.Serialize(state,new JsonSerializerOptions{WriteIndented=true});

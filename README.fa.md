@@ -106,3 +106,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## Property Inspector و تولید C#
 - [راهنمای Design Host پیشرفته](docs/fa/RTDesignCodeGenerator.md)
+
+## Group Interval نوع‌دار
+- [گروه‌بندی تاریخ، سال/ماه، حرف اول و بازه عددی](docs/fa/RTGridGroupIntervals.md)
