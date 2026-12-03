@@ -112,6 +112,8 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTValidationProvider](docs/components/RTValidationProvider.md) · [Persian](docs/fa/RTValidationProvider.md)
 - [RTMemoryGridSource](docs/components/RTMemoryGridSource.md) · [Persian](docs/fa/RTMemoryGridSource.md)
 
+- [RTRowDragDropBehavior](docs/components/RTRowDragDropBehavior.md) · [Persian](docs/fa/RTRowDragDropBehavior.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

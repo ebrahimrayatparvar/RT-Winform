@@ -69,6 +69,7 @@ public sealed class RTGridView<T>:UserControl
         Command("Filter...",()=>EditFilter(key));
         Command("Select values...",()=>EditDistinctFilter(key));
         if(columns.Single(c=>c.Key==key).ValueType==typeof(string))Command(groupColumns.Contains(key)?"Remove from grouping":"Add to grouping",()=>{if(!groupColumns.Remove(key))groupColumns.Add(key);RefreshView();});
+        Command(grid.Columns[key]!.Frozen?"Unpin column":"Pin column",()=>{var c=grid.Columns[key]!;c.Frozen=!c.Frozen;});
         Command("Clear column filters",()=>{filters.Remove(key);distinctFilters.Remove(key);RefreshView();});
         Command("Clear sorting",()=>{sorts.RemoveAll(x=>x.Column==key);RefreshView();});
         dialog.Controls.Add(choices);dialog.ShowDialog(this);

@@ -109,3 +109,6 @@ Demo اکنون کنترل‌های جدید، Pivot چند Measure، Chart چن
 
 ## قرارداد تاریخ در Export
 [RTGridExporter](docs/fa/RTGridExporter.md) تاریخ را در XLSX به‌صورت Typed Excel Date نگه می‌دارد و خروجی متن تقویم نمایشی فقط با Option صریح فعال می‌شود.
+
+## Drag & Drop و Pin ستون
+[RTRowDragDropBehavior](docs/fa/RTRowDragDropBehavior.md) جابه‌جایی واقعی ردیف‌های یک لیست قابل تغییر را اضافه می‌کند و منوی RTGridView نیز Pin/Unpin ستون دارد.
