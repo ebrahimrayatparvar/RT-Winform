@@ -88,12 +88,18 @@ internal sealed class RTXlsxStyleCatalog
         foreach(var style in conditionalStyles)
         {
             var dxf=new XElement(Main+"dxf");
-            if(style.Bold||style.Italic||style.Underline||style.ForeColorArgb is not null)dxf.Add(Font(style));
+            if(style.Bold||style.Italic||style.Underline||style.ForeColorArgb is not null)dxf.Add(DifferentialFont(style));
             if(style.BackColorArgb is int back)dxf.Add(Fill(back));
             var alignment=Alignment(style);if(alignment is not null)dxf.Add(alignment);
             root.Add(dxf);
         }
         return root;
+    }
+
+    private static XElement DifferentialFont(RTSpreadsheetCellStyle style)
+    {
+        var font=new XElement(Main+"font");if(style.Bold)font.Add(new XElement(Main+"b"));if(style.Italic)font.Add(new XElement(Main+"i"));if(style.Underline)font.Add(new XElement(Main+"u"));
+        if(style.ForeColorArgb is int fore)font.Add(new XElement(Main+"color",new XAttribute("rgb",Argb(fore))));return font;
     }
 
     private static XElement DefaultFont()=>new(Main+"font",new XElement(Main+"sz",new XAttribute("val",11)),new XElement(Main+"name",new XAttribute("val","Calibri")));
