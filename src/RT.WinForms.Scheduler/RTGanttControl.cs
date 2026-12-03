@@ -154,7 +154,7 @@ public class RTGanttControl:ScrollableControl
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        base.OnPaint(e);var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;e.Graphics.Clear(t.Surface);e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        base.OnPaint(e);var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;e.Graphics.Clear(t.Surface);e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         int sx=AutoScrollPosition.X,sy=AutoScrollPosition.Y;barBounds.Clear();rowBounds.Clear();
         var treeHeader=new Rectangle(sx,sy,TreeWidth,HeaderHeight);using(var hb=new SolidBrush(p.SurfaceAlt))e.Graphics.FillRectangle(hb,treeHeader);
         using(var headerFont=new Font(Font,FontStyle.Bold))TextRenderer.DrawText(e.Graphics,"Task",headerFont,Rectangle.Inflate(treeHeader,-10,0),t.Text,TextFormatFlags.VerticalCenter|(RightToLeft==RightToLeft.Yes?TextFormatFlags.RightToLeft|TextFormatFlags.Right:0));
@@ -174,7 +174,7 @@ public class RTGanttControl:ScrollableControl
 
     private void PaintTimelineHeader(Graphics g,int sx,int sy)
     {
-        var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;var r=new Rectangle(sx+TreeWidth,sy,TimelineWidth,HeaderHeight);using(var b=new SolidBrush(p.SurfaceAlt))g.FillRectangle(b,r);
+        var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;var r=new Rectangle(sx+TreeWidth,sy,TimelineWidth,HeaderHeight);using(var b=new SolidBrush(p.SurfaceAlt))g.FillRectangle(b,r);
         double px=PixelsPerDay;int days=Math.Max(1,(RangeEnd-RangeStart).Days);int step=Scale switch{RTGanttScale.Day=>1,RTGanttScale.Week=>7,_=>Math.Max(1,DateTime.DaysInMonth(RangeStart.Year,RangeStart.Month))};
         using var pen=new Pen(t.Border);
         for(int d=0;d<=days;d+=step)
@@ -187,7 +187,7 @@ public class RTGanttControl:ScrollableControl
 
     private void PaintTaskLabel(Graphics g,VisibleTask entry,int sx,int y)
     {
-        var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;int indent=12+entry.Level*18;bool branch=children.ContainsKey(entry.Task.Key);string marker=branch?(collapsed.Contains(entry.Task.Key)?"▸":"▾"):"•";
+        var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;int indent=12+entry.Level*18;bool branch=children.ContainsKey(entry.Task.Key);string marker=branch?(collapsed.Contains(entry.Task.Key)?"▸":"▾"):"•";
         var rect=new Rectangle(sx+indent,y,Math.Max(10,TreeWidth-indent-8),RowHeight);
         TextRenderer.DrawText(g,marker+" "+entry.Task.Title,Font,rect,entry.Level==0?t.Text:p.MutedText,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|(RightToLeft==RightToLeft.Yes?TextFormatFlags.RightToLeft|TextFormatFlags.Right:0));
     }
