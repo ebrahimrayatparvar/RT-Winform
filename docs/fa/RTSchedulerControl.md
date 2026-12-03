@@ -19,4 +19,22 @@ scheduler.SetAppointments(new[] {
 
 PageUp/PageDown برای جابه‌جایی، Ctrl+T برای امروز و کلیدهای 1/2/3 برای Day/Week/Month هستند. `RTSchedulerNavigator` نوار آماده Previous/Today/Next و انتخاب View است.
 
-نسخه فعلی برای زمان‌بندی محلی است؛ Recurrence و Resource Lane به‌صورت افزونه‌های جدا قابل توسعه هستند.
+تکرار رویدادها برای Daily، Weekly، Monthly و Yearly با Interval، Count/Until و روزهای هفته پشتیبانی می‌شود. Occurrenceها فقط برای بازه نمایشی تولید می‌شوند.
+
+در View روز و هفته Resource Lane نیز وجود دارد:
+
+```csharp
+scheduler.SetResources(new[] {
+    new RTSchedulerResource("room-a", "اتاق A"),
+    new RTSchedulerResource("room-b", "اتاق B")
+});
+
+scheduler.AddAppointment(new RTSchedulerAppointment(
+    "جلسه روزانه",
+    DateTime.Today.AddHours(9),
+    DateTime.Today.AddHours(10),
+    recurrence: new RTRecurrenceRule(RTRecurrenceFrequency.Daily, Count: 10),
+    resourceKey: "room-a"));
+```
+
+رویداد `AppointmentActivated` علاوه بر Appointment مادر، Start و End همان Occurrence را برمی‌گرداند.
