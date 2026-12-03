@@ -131,7 +131,7 @@ public sealed class RTSpreadsheetModel
                 "ABS"=>values.Count!=1?throw new FormatException("ABS requires one value."):Math.Abs(Number(values[0])),
                 _=>throw new FormatException("Unknown function: "+name)};
         }
-        private decimal Numeric(){int start=pos;while(pos<text.Length&&(char.IsDigit(text[pos])||text[pos] is '.' or ','))pos++;string s=text[start..pos].Replace(',','.');return decimal.Parse(s,NumberStyles.Number,CultureInfo.InvariantCulture);}
+        private decimal Numeric(){int start=pos;while(pos<text.Length&&(char.IsDigit(text[pos])||text[pos]=='.'))pos++;string s=text[start..pos];return decimal.Parse(s,NumberStyles.Number,CultureInfo.InvariantCulture);}
         private string String(){Expect('"');var b=new System.Text.StringBuilder();while(pos<text.Length){char ch=text[pos++];if(ch=='"'){if(pos<text.Length&&text[pos]=='"'){pos++;b.Append('"');continue;}return b.ToString();}b.Append(ch);}throw new FormatException("Unterminated string.");}
         private string Identifier(){Skip();int start=pos;while(pos<text.Length&&(char.IsLetterOrDigit(text[pos])||text[pos]=='_'))pos++;return text[start..pos];}
         private static decimal Number(object? v)=>v switch{null=>0,decimal d=>d,byte x=>x,sbyte x=>x,short x=>x,ushort x=>x,int x=>x,uint x=>x,long x=>x,ulong x=>x,float x=>(decimal)x,double x=>(decimal)x,bool b=>b?1:0,string s when decimal.TryParse(s,NumberStyles.Number,CultureInfo.CurrentCulture,out var d)=>d,_=>Convert.ToDecimal(v,CultureInfo.CurrentCulture)};
