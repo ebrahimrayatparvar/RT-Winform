@@ -131,6 +131,9 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [RTGridExportService](docs/components/RTGridExportService.md) · [Persian](docs/fa/RTGridExportService.md)
 
+- [RTGrid auto-filter and view state](docs/components/RTGridAutoFilter.md) · [Persian](docs/fa/RTGridAutoFilter.md)
+- [RTGridSelectionSummary](docs/components/RTGridSelectionSummary.md) · [Persian](docs/fa/RTGridSelectionSummary.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

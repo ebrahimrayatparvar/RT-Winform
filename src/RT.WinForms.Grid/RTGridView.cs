@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json;
 using RT.WinForms.Core;
 namespace RT.WinForms.Grid;
 public sealed record RTConditionalRule(string Column,Func<object?,bool> Predicate,Color ForeColor,Color BackColor);
@@ -7,8 +8,11 @@ public sealed class RTGridView<T>:UserControl
     private readonly RTGridControl grid=new(){Dock=DockStyle.Fill};
     private readonly FlowLayoutPanel bar=new(){Dock=DockStyle.Top,Height=40,AutoScroll=true,WrapContents=false};
     private readonly Label footer=new(){Dock=DockStyle.Bottom,Height=28,TextAlign=ContentAlignment.MiddleLeft};
+    private readonly FlowLayoutPanel autoFilterBar=new(){Dock=DockStyle.Top,Height=34,AutoScroll=true,WrapContents=false,Visible=false,Padding=new Padding(2)};
+    private readonly Dictionary<string,TextBox> autoFilterInputs=new(StringComparer.Ordinal);
     private readonly TextBox search=new(){Width=180,PlaceholderText="Search..."};
     private readonly Dictionary<string,RTFilter> filters=new(StringComparer.Ordinal);
+    private readonly Dictionary<string,RTFilter> autoFilters=new(StringComparer.Ordinal);
     private readonly Dictionary<string,HashSet<object?>> distinctFilters=new(StringComparer.Ordinal);
     private readonly List<RTSort> sorts=new();
     private readonly List<RTConditionalRule> rules=new();
@@ -21,12 +25,14 @@ public sealed class RTGridView<T>:UserControl
     [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public RTGridControl Grid=>grid;
     [DefaultValue("")]public string SearchText{get=>search.Text;set=>search.Text=value??"";}
+    [DefaultValue(false)]public bool ShowAutoFilterRow{get=>autoFilterBar.Visible;set{autoFilterBar.Visible=value;if(value&&autoFilterInputs.Count==0)BuildAutoFilterRow();}}
+    public event EventHandler<string>? AutoFilterError;
     public RTGridView()
     {
-        Controls.Add(grid);Controls.Add(footer);Controls.Add(bar);
+        Controls.Add(grid);Controls.Add(footer);Controls.Add(autoFilterBar);Controls.Add(bar);
         bar.Controls.Add(search);search.TextChanged+=(_,_)=>RefreshView();
         AddButton("Columns",()=>grid.ShowColumnChooser(this));
-        AddButton("Clear filters",()=>{filters.Clear();distinctFilters.Clear();search.Clear();RefreshView();});
+        AddButton("Clear filters",()=>{filters.Clear();autoFilters.Clear();distinctFilters.Clear();search.Clear();foreach(var input in autoFilterInputs.Values)input.Clear();RefreshView();});
         AddButton("Ungroup",()=>{groupColumns.Clear();RefreshView();});
         grid.ColumnHeaderMouseClick+=HeaderClick;
         grid.CellDoubleClick+=(_,e)=>{if(e.RowIndex>=0&&nested is not null&&nested.IsGroupRow(e.RowIndex)){nested.Toggle(e.RowIndex);grid.RefreshRows();}};
@@ -37,8 +43,8 @@ public sealed class RTGridView<T>:UserControl
     public void Bind(IReadOnlyList<T> rows,IReadOnlyDictionary<string,Func<T,object?>> accessors,IEnumerable<RTGridColumn> definitions)
     {
         columns=definitions.ToArray();selectors=accessors;source=new RTMemoryGridSource<T>(rows,accessors);
-        filters.Clear();distinctFilters.Clear();sorts.Clear();summaries.Clear();rules.Clear();groupColumns.Clear();nested=null;search.Clear();
-        grid.SetSource(source,columns);UpdateFooter();
+        filters.Clear();autoFilters.Clear();distinctFilters.Clear();sorts.Clear();summaries.Clear();rules.Clear();groupColumns.Clear();nested=null;search.Clear();
+        grid.SetSource(source,columns);BuildAutoFilterRow();UpdateFooter();
     }
     public void SetFilter(RTFilter filter){EnsureColumn(filter.Column);filters[filter.Column]=filter;RefreshView();}
     public void SetSorts(IEnumerable<RTSort> values){var list=values.ToArray();foreach(var s in list)EnsureColumn(s.Column);sorts.Clear();sorts.AddRange(list);RefreshView();}
@@ -89,7 +95,7 @@ public sealed class RTGridView<T>:UserControl
     {
         if(source is null||selectors is null)return;
         var layout=RTGridLayout.Capture(grid);
-        var typed=RTGridQuery.Compile(selectors,filters.Values);string term=search.Text.Trim();
+        var typed=RTGridQuery.Compile(selectors,filters.Values.Concat(autoFilters.Values));string term=search.Text.Trim();
         bool Predicate(T item)
         {
             if(!typed(item))return false;
@@ -113,8 +119,87 @@ public sealed class RTGridView<T>:UserControl
     }
     private void UpdateFooter()
     {if(source is null)return;footer.Text=source.RowCount.ToString("N0")+" rows   |   "+string.Join("   |   ",summaries.Select(s=>$"{s.Key} {s.Value}: {source.Summarize(s.Key,s.Value)}"));}
+    private void BuildAutoFilterRow()
+    {
+        autoFilterBar.SuspendLayout();
+        try
+        {
+            while(autoFilterBar.Controls.Count>0)autoFilterBar.Controls[0].Dispose();
+            autoFilterInputs.Clear();
+            foreach(var column in columns)
+            {
+                var input=new TextBox{Width=Math.Clamp(column.Width,70,260),PlaceholderText=column.Caption,Tag=column.Key,BorderStyle=BorderStyle.FixedSingle,Margin=new Padding(2)};
+                input.TextChanged+=AutoFilterTextChanged;autoFilterInputs[column.Key]=input;autoFilterBar.Controls.Add(input);
+            }
+        }
+        finally{autoFilterBar.ResumeLayout();}
+        ApplyTheme();
+    }
+    private void AutoFilterTextChanged(object? sender,EventArgs e)
+    {
+        if(sender is not TextBox input||input.Tag is not string key)return;
+        var definition=columns.FirstOrDefault(c=>c.Key==key);if(definition is null)return;
+        if(RTGridAutoFilterParser.TryParse(key,definition.ValueType,input.Text,out var filter,out var error))
+        {
+            input.BackColor=RTThemeManager.Current.Surface;
+            if(filter is null)autoFilters.Remove(key);else autoFilters[key]=filter;
+            RefreshView();
+        }
+        else
+        {
+            input.BackColor=Color.MistyRose;AutoFilterError?.Invoke(this,error??"Invalid filter.");
+        }
+    }
+    public string CaptureState()
+    {
+        var state=new RTGridViewState(
+            RTGridLayout.Capture(grid),search.Text,
+            filters.Values.Select(f=>new RTGridFilterState(f.Column,f.Operator,RTGridViewStateCodec.EncodeValue(f.Value))).ToArray(),
+            autoFilters.Values.Select(f=>new RTGridFilterState(f.Column,f.Operator,RTGridViewStateCodec.EncodeValue(f.Value))).ToArray(),
+            distinctFilters.Select(p=>new RTGridDistinctState(p.Key,p.Value.Select(RTGridViewStateCodec.EncodeValue).Where(x=>x is not null).Cast<string>().ToArray())).ToArray(),
+            sorts.ToArray(),groupColumns.ToArray());
+        return RTGridViewStateCodec.Serialize(state);
+    }
+    public void RestoreState(string json)
+    {
+        if(source is null||selectors is null)throw new InvalidOperationException("Bind the view before restoring state.");
+        var state=RTGridViewStateCodec.Deserialize(json);
+        filters.Clear();autoFilters.Clear();distinctFilters.Clear();sorts.Clear();groupColumns.Clear();
+        foreach(var item in state.Filters)
+        {
+            var c=columns.FirstOrDefault(x=>x.Key==item.Column);if(c is null)continue;
+            if(RTGridViewStateCodec.TryDecodeValue(item.Value,c.ValueType,out var value))filters[item.Column]=new(item.Column,item.Operator,value);
+        }
+        foreach(var item in state.AutoFilters)
+        {
+            var c=columns.FirstOrDefault(x=>x.Key==item.Column);if(c is null)continue;
+            if(RTGridViewStateCodec.TryDecodeValue(item.Value,c.ValueType,out var value))autoFilters[item.Column]=new(item.Column,item.Operator,value);
+        }
+        foreach(var item in state.DistinctFilters)
+        {
+            var c=columns.FirstOrDefault(x=>x.Key==item.Column);if(c is null)continue;
+            var set=new HashSet<object?>();
+            foreach(var encoded in item.Values)if(RTGridViewStateCodec.TryDecodeValue(encoded,c.ValueType,out var value))set.Add(value);
+            if(set.Count>0)distinctFilters[item.Column]=set;
+        }
+        sorts.AddRange(state.Sorts.Where(x=>columns.Any(c=>c.Key==x.Column)));
+        groupColumns.AddRange(state.Groups.Where(x=>columns.Any(c=>c.Key==x)));
+        search.Text=state.SearchText??string.Empty;
+        foreach(var pair in autoFilterInputs)
+        {
+            if(autoFilters.TryGetValue(pair.Key,out var f))pair.Value.Text=FormatFilterForEditor(f);else pair.Value.Clear();
+        }
+        RefreshView();RTGridLayout.Restore(grid,state.Layout);
+    }
+    private static string FormatFilterForEditor(RTFilter filter)
+    {
+        string prefix=filter.Operator switch{RTFilterOperator.Greater=>">",RTFilterOperator.GreaterOrEqual=>">=",RTFilterOperator.Less=>"<",RTFilterOperator.LessOrEqual=>"<=",RTFilterOperator.NotEquals=>"!=",RTFilterOperator.Equals=>"=",RTFilterOperator.IsNull=>"null",RTFilterOperator.IsNotNull=>"!null",_=>string.Empty};
+        if(filter.Operator is RTFilterOperator.IsNull or RTFilterOperator.IsNotNull)return prefix;
+        string value=filter.Value switch{DateTime d=>RT.WinForms.Core.RTCalendar.Format(d),DateOnly d=>RT.WinForms.Core.RTCalendar.Format(d.ToDateTime(TimeOnly.MinValue)),_=>Convert.ToString(filter.Value,System.Globalization.CultureInfo.CurrentCulture)??string.Empty};
+        return filter.Operator==RTFilterOperator.Contains?value:prefix+value;
+    }
     private void ThemeChanged(object? s,EventArgs e)=>ApplyTheme();
     private void CalendarChanged(object? s,EventArgs e)=>UpdateFooter();
-    private void ApplyTheme(){var t=RTThemeManager.Current;BackColor=bar.BackColor=footer.BackColor=t.Surface;ForeColor=footer.ForeColor=t.Text;search.BackColor=t.Surface;search.ForeColor=t.Text;}
+    private void ApplyTheme(){var t=RTThemeManager.Current;BackColor=bar.BackColor=footer.BackColor=autoFilterBar.BackColor=t.Surface;ForeColor=footer.ForeColor=t.Text;search.BackColor=t.Surface;search.ForeColor=t.Text;foreach(var input in autoFilterInputs.Values){if(input.BackColor!=Color.MistyRose)input.BackColor=t.Surface;input.ForeColor=t.Text;}}
     protected override void Dispose(bool disposing){if(disposing){RTThemeManager.Changed-=ThemeChanged;RTCalendar.Changed-=CalendarChanged;}base.Dispose(disposing);}
 }

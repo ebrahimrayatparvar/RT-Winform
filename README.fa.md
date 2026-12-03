@@ -55,3 +55,7 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
     .\scripts\pack.ps1
 
 انتشار عمومی NuGet هنوز انجام نشده است؛ انتخاب License و Validation نهایی قبل از انتشار عمومی لازم است.
+
+## فیلتر ردیفی گرید و Summary انتخاب
+- [فیلتر ردیفی و ذخیره وضعیت](docs/fa/RTGridAutoFilter.md)
+- [خلاصه سلول‌های انتخاب‌شده](docs/fa/RTGridSelectionSummary.md)
