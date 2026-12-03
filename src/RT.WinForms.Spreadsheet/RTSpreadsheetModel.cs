@@ -71,6 +71,8 @@ public sealed class RTSpreadsheetModel
     private sealed record CellChange(RTCellAddress Address,CellState Before,CellState After);
 
     public event EventHandler? Changed;
+    public Func<string,RTCellAddress,object?>? ExternalCellResolver{get;set;}
+    public Func<string,RTCellRange,IEnumerable<object?>>? ExternalRangeResolver{get;set;}
     public event EventHandler? HistoryChanged;
     public bool CanUndo=>undo.Count>0;
     public bool CanRedo=>redo.Count>0;
@@ -222,7 +224,7 @@ public sealed class RTSpreadsheetModel
         if(cache.TryGetValue(address,out var cached))return cached;
         if(!formulas.TryGetValue(address,out var formula))return values.TryGetValue(address,out var value)?value:null;
         if(!stack.Add(address))throw new RTCircularFormulaException("Circular reference detected at "+address+".");
-        try{var parser=new FormulaParser(formula,a=>Evaluate(a,stack),Range,ResolveName);var result=parser.Parse();cache[address]=result;return result;}
+        try{var parser=new FormulaParser(formula,a=>Evaluate(a,stack),Range,ResolveName,ExternalCellResolver,ExternalRangeResolver);var result=parser.Parse();cache[address]=result;return result;}
         finally{stack.Remove(address);}
     }
 
@@ -320,8 +322,10 @@ public sealed class RTSpreadsheetModel
 
     private sealed class FormulaParser
     {
-        private readonly string text;private readonly Func<RTCellAddress,object?> get;private readonly Func<RTCellAddress,RTCellAddress,IEnumerable<RTCellAddress>> range;private readonly Func<string,IEnumerable<RTCellAddress>?> resolveName;private int pos;
-        public FormulaParser(string text,Func<RTCellAddress,object?> get,Func<RTCellAddress,RTCellAddress,IEnumerable<RTCellAddress>> range,Func<string,IEnumerable<RTCellAddress>?> resolveName){this.text=text;this.get=get;this.range=range;this.resolveName=resolveName;}
+        private readonly string text;private readonly Func<RTCellAddress,object?> get;private readonly Func<RTCellAddress,RTCellAddress,IEnumerable<RTCellAddress>> range;private readonly Func<string,IEnumerable<RTCellAddress>?> resolveName;
+        private readonly Func<string,RTCellAddress,object?>? externalCell;private readonly Func<string,RTCellRange,IEnumerable<object?>>? externalRange;private int pos;
+        public FormulaParser(string text,Func<RTCellAddress,object?> get,Func<RTCellAddress,RTCellAddress,IEnumerable<RTCellAddress>> range,Func<string,IEnumerable<RTCellAddress>?> resolveName,Func<string,RTCellAddress,object?>? externalCell,Func<string,RTCellRange,IEnumerable<object?>>? externalRange)
+        {this.text=text;this.get=get;this.range=range;this.resolveName=resolveName;this.externalCell=externalCell;this.externalRange=externalRange;}
         public object? Parse(){var value=Comparison();Skip();if(pos!=text.Length)throw new FormatException("Unexpected token at "+pos+".");return value;}
         private object? Comparison()
         {
@@ -346,7 +350,8 @@ public sealed class RTSpreadsheetModel
         private object? Unary(){Skip();if(Take('+'))return Number(Unary());if(Take('-'))return -Number(Unary());return Primary();}
         private object? Primary()
         {
-            Skip();if(Take('(')){var v=Comparison();Expect(')');return v;}
+            Skip();
+            if(TryExternalReference(out var externalValue))return externalValue;if(Take('(')){var v=Comparison();Expect(')');return v;}
             if(Peek()=='"')return String();
             if(char.IsDigit(Peek())||Peek()=='.')return Numeric();
             string token=Identifier();if(token.Length==0)throw new FormatException("Expected value at "+pos+".");
@@ -374,7 +379,9 @@ public sealed class RTSpreadsheetModel
             {
                 while(true)
                 {
-                    Skip();int save=pos;string first=Identifier();Skip();
+                    Skip();
+                    if(TryExternalRangeValues(out var externalValues)){values.AddRange(externalValues);Skip();if(Take(','))continue;break;}
+                    int save=pos;string first=Identifier();Skip();
                     if(RTFormulaReferences.TryParse(first,out var a)&&Take(':')){string second=Identifier();if(!RTFormulaReferences.TryParse(second,out var b))throw new FormatException("Invalid range.");values.AddRange(range(a.Address,b.Address).Select(get));}
                     else if(first.Length>0&&resolveName(first) is IEnumerable<RTCellAddress> named)values.AddRange(named.Select(get));
                     else{pos=save;values.Add(Comparison());}
@@ -430,6 +437,103 @@ public sealed class RTSpreadsheetModel
             if(values.Count!=2)throw new FormatException("TEXT requires value and format.");string format=Convert.ToString(values[1],CultureInfo.CurrentCulture)??"";
             return values[0] is IFormattable formattable?formattable.ToString(format,CultureInfo.CurrentCulture)??"":Convert.ToString(values[0],CultureInfo.CurrentCulture)??"";
         }
+        private bool TryExternalReference(out object? value)
+        {
+            value=null;int save=pos;if(!TrySheetName(out var sheet)){pos=save;return false;}
+            if(!Take('!')){pos=save;return false;}string token=ReferenceToken();
+            if(!RTFormulaReferences.TryParse(token,out var reference)){pos=save;return false;}
+            if(externalCell is null)throw new FormatException("External sheet references require a workbook resolver.");
+            value=externalCell(sheet,reference.Address);return true;
+        }
+
+        private bool TryExternalRangeValues(out IEnumerable<object?> values)
+        {
+            values=Array.Empty<object?>();int save=pos;if(!TrySheetName(out var sheet)){pos=save;return false;}
+            if(!Take('!')){pos=save;return false;}string first=ReferenceToken();
+            if(!RTFormulaReferences.TryParse(first,out var a)){pos=save;return false;}
+            Skip();
+            if(Take(':'))
+            {
+                string second=ReferenceToken();if(!RTFormulaReferences.TryParse(second,out var b)){pos=save;return false;}
+                if(externalRange is null)throw new FormatException("External range references require a workbook resolver.");
+                values=externalRange(sheet,new RTCellRange(a.Address,b.Address));return true;
+            }
+            if(externalCell is null)throw new FormatException("External sheet references require a workbook resolver.");
+            values=new[]{externalCell(sheet,a.Address)};return true;
+        }
+
+        private bool TrySheetName(out string sheet)
+        {
+            sheet="";Skip();int save=pos;
+            if(pos<text.Length&&text[pos]=='\'')
+            {
+                pos++;var b=new System.Text.StringBuilder();
+                while(pos<text.Length)
+                {
+                    char ch=text[pos++];
+                    if(ch=='\''){if(pos<text.Length&&text[pos]=='\''){pos++;b.Append('\'');continue;}sheet=b.ToString();return sheet.Length>0;}
+                    b.Append(ch);
+                }
+                pos=save;sheet="";return false;
+            }
+            int start=pos;if(pos<text.Length&&(char.IsLetter(text[pos])||text[pos]=='_'))pos++;else return false;
+            while(pos<text.Length&&(char.IsLetterOrDigit(text[pos])||text[pos]=='_'||text[pos]=='.'))pos++;
+            sheet=text[start..pos];return sheet.Length>0;
+        }
+
+        private string ReferenceToken()
+        {
+            Skip();int start=pos;if(pos<text.Length&&text[pos]=='{int start=pos;while(pos<text.Length&&(char.IsDigit(text[pos])||text[pos]=='.'))pos++;string s=text[start..pos];return decimal.Parse(s,NumberStyles.Number,CultureInfo.InvariantCulture);}
+        private string String(){Expect('"');var b=new System.Text.StringBuilder();while(pos<text.Length){char ch=text[pos++];if(ch=='"'){if(pos<text.Length&&text[pos]=='"'){pos++;b.Append('"');continue;}return b.ToString();}b.Append(ch);}throw new FormatException("Unterminated string.");}
+        private string Identifier(){Skip();int start=pos;while(pos<text.Length&&(char.IsLetterOrDigit(text[pos])||text[pos] is '_' or '
+        private static decimal Number(object? v)=>v switch{null=>0,decimal d=>d,byte x=>x,sbyte x=>x,short x=>x,ushort x=>x,int x=>x,uint x=>x,long x=>x,ulong x=>x,float x=>(decimal)x,double x=>(decimal)x,bool b=>b?1:0,string s when decimal.TryParse(s,NumberStyles.Number,CultureInfo.CurrentCulture,out var d)=>d,_=>Convert.ToDecimal(v,CultureInfo.CurrentCulture)};
+        private static bool Boolean(object? v)=>v switch{null=>false,bool b=>b,string s=>!string.IsNullOrWhiteSpace(s),_=>Number(v)!=0};
+        private void Skip(){while(pos<text.Length&&char.IsWhiteSpace(text[pos]))pos++;}
+        private char Peek(){Skip();return pos<text.Length?text[pos]:' ';}
+        private bool Take(char ch){Skip();if(pos<text.Length&&text[pos]==ch){pos++;return true;}return false;}
+        private bool Look(char ch){Skip();return pos<text.Length&&text[pos]==ch;}
+        private void Expect(char ch){if(!Take(ch))throw new FormatException("Expected '"+ch+"' at "+pos+".");}
+    }
+}
+))pos++;return text[start..pos];}
+        private static decimal Number(object? v)=>v switch{null=>0,decimal d=>d,byte x=>x,sbyte x=>x,short x=>x,ushort x=>x,int x=>x,uint x=>x,long x=>x,ulong x=>x,float x=>(decimal)x,double x=>(decimal)x,bool b=>b?1:0,string s when decimal.TryParse(s,NumberStyles.Number,CultureInfo.CurrentCulture,out var d)=>d,_=>Convert.ToDecimal(v,CultureInfo.CurrentCulture)};
+        private static bool Boolean(object? v)=>v switch{null=>false,bool b=>b,string s=>!string.IsNullOrWhiteSpace(s),_=>Number(v)!=0};
+        private void Skip(){while(pos<text.Length&&char.IsWhiteSpace(text[pos]))pos++;}
+        private char Peek(){Skip();return pos<text.Length?text[pos]:' ';}
+        private bool Take(char ch){Skip();if(pos<text.Length&&text[pos]==ch){pos++;return true;}return false;}
+        private bool Look(char ch){Skip();return pos<text.Length&&text[pos]==ch;}
+        private void Expect(char ch){if(!Take(ch))throw new FormatException("Expected '"+ch+"' at "+pos+".");}
+    }
+}
+)pos++;
+            int letters=pos;while(pos<text.Length&&char.IsLetter(text[pos]))pos++;if(pos==letters){pos=start;return "";}
+            if(pos<text.Length&&text[pos]=='{int start=pos;while(pos<text.Length&&(char.IsDigit(text[pos])||text[pos]=='.'))pos++;string s=text[start..pos];return decimal.Parse(s,NumberStyles.Number,CultureInfo.InvariantCulture);}
+        private string String(){Expect('"');var b=new System.Text.StringBuilder();while(pos<text.Length){char ch=text[pos++];if(ch=='"'){if(pos<text.Length&&text[pos]=='"'){pos++;b.Append('"');continue;}return b.ToString();}b.Append(ch);}throw new FormatException("Unterminated string.");}
+        private string Identifier(){Skip();int start=pos;while(pos<text.Length&&(char.IsLetterOrDigit(text[pos])||text[pos] is '_' or '
+        private static decimal Number(object? v)=>v switch{null=>0,decimal d=>d,byte x=>x,sbyte x=>x,short x=>x,ushort x=>x,int x=>x,uint x=>x,long x=>x,ulong x=>x,float x=>(decimal)x,double x=>(decimal)x,bool b=>b?1:0,string s when decimal.TryParse(s,NumberStyles.Number,CultureInfo.CurrentCulture,out var d)=>d,_=>Convert.ToDecimal(v,CultureInfo.CurrentCulture)};
+        private static bool Boolean(object? v)=>v switch{null=>false,bool b=>b,string s=>!string.IsNullOrWhiteSpace(s),_=>Number(v)!=0};
+        private void Skip(){while(pos<text.Length&&char.IsWhiteSpace(text[pos]))pos++;}
+        private char Peek(){Skip();return pos<text.Length?text[pos]:' ';}
+        private bool Take(char ch){Skip();if(pos<text.Length&&text[pos]==ch){pos++;return true;}return false;}
+        private bool Look(char ch){Skip();return pos<text.Length&&text[pos]==ch;}
+        private void Expect(char ch){if(!Take(ch))throw new FormatException("Expected '"+ch+"' at "+pos+".");}
+    }
+}
+))pos++;return text[start..pos];}
+        private static decimal Number(object? v)=>v switch{null=>0,decimal d=>d,byte x=>x,sbyte x=>x,short x=>x,ushort x=>x,int x=>x,uint x=>x,long x=>x,ulong x=>x,float x=>(decimal)x,double x=>(decimal)x,bool b=>b?1:0,string s when decimal.TryParse(s,NumberStyles.Number,CultureInfo.CurrentCulture,out var d)=>d,_=>Convert.ToDecimal(v,CultureInfo.CurrentCulture)};
+        private static bool Boolean(object? v)=>v switch{null=>false,bool b=>b,string s=>!string.IsNullOrWhiteSpace(s),_=>Number(v)!=0};
+        private void Skip(){while(pos<text.Length&&char.IsWhiteSpace(text[pos]))pos++;}
+        private char Peek(){Skip();return pos<text.Length?text[pos]:' ';}
+        private bool Take(char ch){Skip();if(pos<text.Length&&text[pos]==ch){pos++;return true;}return false;}
+        private bool Look(char ch){Skip();return pos<text.Length&&text[pos]==ch;}
+        private void Expect(char ch){if(!Take(ch))throw new FormatException("Expected '"+ch+"' at "+pos+".");}
+    }
+}
+)pos++;
+            int digits=pos;while(pos<text.Length&&char.IsDigit(text[pos]))pos++;if(pos==digits){pos=start;return "";}
+            return text[start..pos];
+        }
+
         private decimal Numeric(){int start=pos;while(pos<text.Length&&(char.IsDigit(text[pos])||text[pos]=='.'))pos++;string s=text[start..pos];return decimal.Parse(s,NumberStyles.Number,CultureInfo.InvariantCulture);}
         private string String(){Expect('"');var b=new System.Text.StringBuilder();while(pos<text.Length){char ch=text[pos++];if(ch=='"'){if(pos<text.Length&&text[pos]=='"'){pos++;b.Append('"');continue;}return b.ToString();}b.Append(ch);}throw new FormatException("Unterminated string.");}
         private string Identifier(){Skip();int start=pos;while(pos<text.Length&&(char.IsLetterOrDigit(text[pos])||text[pos] is '_' or '
