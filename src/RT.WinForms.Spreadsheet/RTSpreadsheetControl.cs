@@ -68,6 +68,10 @@ public class RTSpreadsheetControl:UserControl
         grid.Invalidate();
     }
     public void ClearStyleFromSelection(){using(model.BeginBatch())foreach(DataGridViewCell cell in grid.SelectedCells)model.ClearStyle(new(cell.RowIndex,cell.ColumnIndex));grid.Invalidate();}
+    public void UpdateSelectionStyle(Func<RTSpreadsheetCellStyle,RTSpreadsheetCellStyle> update)
+    {
+        ArgumentNullException.ThrowIfNull(update);using(model.BeginBatch())foreach(DataGridViewCell cell in grid.SelectedCells){var address=new RTCellAddress(cell.RowIndex,cell.ColumnIndex);model.SetStyle(address,update(model.GetStyle(address)??new RTSpreadsheetCellStyle()));}grid.Invalidate();
+    }
     public void SelectCell(RTCellAddress address)
     {
         if(address.Row<0||address.Row>=rows||address.Column<0||address.Column>=columns)throw new ArgumentOutOfRangeException(nameof(address));
