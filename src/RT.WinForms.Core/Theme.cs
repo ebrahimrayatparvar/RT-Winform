@@ -49,7 +49,8 @@ public static class RTThemeManager
         Profile=new RTThemeProfile(theme,old.Palette,new(theme.Radius,old.Metrics.ControlHeight,old.Metrics.Spacing,old.Metrics.BorderWidth),old.FontFamily);
         Changed?.Invoke(null,EventArgs.Empty);
     }
-    public static void Apply(RTSkin skin,RTDensity density=RTDensity.Comfortable){Profile=RTThemeProfile.FromSkin(skin,density);Changed?.Invoke(null,EventArgs.Empty);}
+    public static void Apply(RTSkin skin,RTDensity density=RTDensity.Comfortable){ApplyProfile(RTThemeProfile.FromSkin(skin,density));}
+    public static void ApplyProfile(RTThemeProfile profile){ArgumentNullException.ThrowIfNull(profile);Profile=profile;Changed?.Invoke(null,EventArgs.Empty);}
     public static void ApplyAccent(Color accent)
     {
         var p=Profile;var t=p.Theme with{Accent=accent};Profile=p with{Theme=t,Palette=p.Palette with{Hover=RTRenderer.Blend(t.Surface,accent,.08),Pressed=RTRenderer.Blend(t.Surface,accent,.16)}};Changed?.Invoke(null,EventArgs.Empty);

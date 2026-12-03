@@ -149,6 +149,9 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [RTDocumentManager](docs/components/RTDocumentManager.md) · [Persian](docs/fa/RTDocumentManager.md)
 
+- [Custom theme persistence and transitions](docs/components/RTThemePersistence.md) · [Persian](docs/fa/RTThemePersistence.md)
+- [RTTransactionalGridSource](docs/components/RTTransactionalGridSource.md) · [Persian](docs/fa/RTTransactionalGridSource.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

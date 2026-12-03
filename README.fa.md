@@ -81,3 +81,7 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## مدیریت اسناد تب‌دار
 - [RTDocumentManager](docs/fa/RTDocumentManager.md)
+
+## Theme سفارشی و Undo/Redo گرید
+- [ذخیره Theme و Transition](docs/fa/RTThemePersistence.md)
+- [تراکنش و Undo/Redo ویرایش Grid](docs/fa/RTTransactionalGridSource.md)

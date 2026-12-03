@@ -13,6 +13,14 @@ public class RTEditableGridControl:RTGridControl
         foreach(DataGridViewColumn c in Columns)c.ReadOnly=!source.CanEdit(c.Name);
     }
     public void SetRepository(string key,Func<DataGridViewColumn> factory){ArgumentNullException.ThrowIfNull(factory);ReplaceColumn(key,factory());if(editable is not null)Columns[key]!.ReadOnly=!editable.CanEdit(key);}
+    public bool UndoEdit(out string? error){if(editable is not RTTransactionalGridSource transaction){error="The source is not transactional.";return false;}bool result=transaction.Undo(out error);if(result)RefreshRows();return result;}
+    public bool RedoEdit(out string? error){if(editable is not RTTransactionalGridSource transaction){error="The source is not transactional.";return false;}bool result=transaction.Redo(out error);if(result)RefreshRows();return result;}
+    protected override bool ProcessCmdKey(ref Message msg,Keys keyData)
+    {
+        if(keyData==(Keys.Control|Keys.Z)&&editable is RTTransactionalGridSource){UndoEdit(out _);return true;}
+        if(keyData==(Keys.Control|Keys.Y)&&editable is RTTransactionalGridSource){RedoEdit(out _);return true;}
+        return base.ProcessCmdKey(ref msg,keyData);
+    }
     private void Begin(object? s,DataGridViewCellCancelEventArgs e){if(editable is null||!editable.CanEdit(Columns[e.ColumnIndex].Name))e.Cancel=true;}
     private bool ConvertValue(object? input,string key,out object? value)
     {
