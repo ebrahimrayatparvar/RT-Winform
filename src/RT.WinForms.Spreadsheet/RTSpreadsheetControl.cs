@@ -173,11 +173,7 @@ public class RTSpreadsheetControl:UserControl
         using(model.BeginBatch())for(int r=r1;r<=r2;r++){var source=new RTCellAddress(r,c1);string? formula=model.GetFormula(source);object? raw=model.GetRawValue(source);for(int c=c1+1;c<=c2;c++){var target=new RTCellAddress(r,c);if(formula is not null)model.SetFormula(target,TranslateFormula(formula,0,c-c1));else model.SetValue(target,raw);}}
     }
 
-    private static string TranslateFormula(string formula,int rowDelta,int columnDelta)
-    {
-        return System.Text.RegularExpressions.Regex.Replace(formula,@"([A-Za-z]+)([1-9]d*)",m=>{
-            if(!RTCellAddress.TryParse(m.Value,out var a))return m.Value;int row=Math.Max(0,a.Row+rowDelta),col=Math.Max(0,a.Column+columnDelta);return new RTCellAddress(row,col).ToString();
-        });
+    private static string TranslateFormula(string formula,int rowDelta,int columnDelta)=>RTFormulaReferences.TranslateRelative(formula,rowDelta,columnDelta););
     }
 
     private void ValueNeeded(object? sender,DataGridViewCellValueEventArgs e)
