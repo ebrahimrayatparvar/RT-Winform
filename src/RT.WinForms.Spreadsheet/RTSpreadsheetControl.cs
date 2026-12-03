@@ -532,7 +532,7 @@ public class RTSpreadsheetControl:UserControl
     private void ThemeChanged(object? s,EventArgs e)=>ApplyTheme();
     private void ApplyTheme()
     {
-        var p=RTThemeManager.Profile,t=p.Theme;BackColor=bar.BackColor=grid.BackgroundColor=t.Surface;ForeColor=t.Text;grid.GridColor=t.Border;grid.EnableHeadersVisualStyles=false;
+        var p=RTThemeManager.Profile;var t=p.Theme;BackColor=bar.BackColor=grid.BackgroundColor=t.Surface;ForeColor=t.Text;grid.GridColor=t.Border;grid.EnableHeadersVisualStyles=false;
         grid.DefaultCellStyle.BackColor=t.Surface;grid.DefaultCellStyle.ForeColor=t.Text;grid.DefaultCellStyle.SelectionBackColor=t.Accent;grid.DefaultCellStyle.SelectionForeColor=t.AccentText;
         grid.AlternatingRowsDefaultCellStyle.BackColor=p.Palette.SurfaceAlt;grid.ColumnHeadersDefaultCellStyle.BackColor=p.Palette.SurfaceAlt;grid.ColumnHeadersDefaultCellStyle.ForeColor=t.Text;grid.RowHeadersDefaultCellStyle.BackColor=p.Palette.SurfaceAlt;grid.RowHeadersDefaultCellStyle.ForeColor=t.Text;
         grid.RowTemplate.Height=Math.Max(26,p.Metrics.ControlHeight);grid.Invalidate();
