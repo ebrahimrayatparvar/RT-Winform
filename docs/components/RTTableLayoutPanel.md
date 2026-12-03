@@ -1,10 +1,15 @@
 # RTTableLayoutPanel
 
 ![Concept preview](../images/RTTableLayoutPanel.svg)
-Theme-aware native TableLayoutPanel. Inherits its public properties and events; theme changes update surface and foreground colors. Custom chrome and complete designer/accessibility verification remain pending.
+
+Double-buffered table layout that follows RT theme colors and density. `AlternateSurface` selects the secondary surface and `UseThemePadding` applies spacing from the active theme metrics.
 
 ```csharp
-var control = new RTTableLayoutPanel { ColumnCount = 2 };
-form.Controls.Add(control);
+var layout = new RTTableLayoutPanel {
+    ColumnCount = 2,
+    AlternateSurface = true,
+    UseThemePadding = true
+};
 ```
-Call RTThemeManager.Apply on the UI thread. Dispose the control with its parent.
+
+All native row/column sizing modes and layout behavior remain available.
