@@ -219,6 +219,25 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [RTVirtualListView and RTDataPager](docs/components/RTVirtualListView.md) · [Persian](docs/fa/RTVirtualListView.md)
 
+## Unified package
+
+RT WinForms is consumed through a single umbrella project/package:
+
+```xml
+<ProjectReference Include="../RT.WinForms/RT.WinForms.csproj" />
+```
+
+After NuGet publication:
+
+```bash
+dotnet add package RT.WinForms
+```
+
+The package exposes the complete suite while the implementation remains internally modular. The unified NuGet contains the RT WinForms module assemblies, so consumers install one package instead of managing every module independently.
+
+- [Unified distribution architecture](docs/architecture/UnifiedDistribution.md)
+- [راهنمای فارسی خروجی یکپارچه](docs/fa/UnifiedDistribution.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
