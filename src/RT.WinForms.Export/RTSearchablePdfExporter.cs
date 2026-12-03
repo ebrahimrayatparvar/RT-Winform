@@ -71,7 +71,10 @@ public static class RTSearchablePdfExporter
         if(string.IsNullOrWhiteSpace(options.FontFilePath))throw new ArgumentException("A TrueType FontFilePath is required for searchable PDF export.",nameof(options));
         if(options.Margin<0||options.RowHeight<14||options.HeaderHeight<18||options.TitleHeight<0||options.FontSize<=0||options.HeaderFontSize<=0||options.TitleFontSize<=0)throw new ArgumentOutOfRangeException(nameof(options));
 
-        var font=RTTrueTypeFont.Load(options.FontFilePath);var registry=new FontRegistry(font);
+        var font=RTTrueTypeFont.Load(options.FontFilePath);
+        if(font.EmbeddingRestricted)throw new InvalidOperationException("The selected font declares Restricted License Embedding and cannot be embedded in a searchable PDF.");
+        if(font.BitmapEmbeddingOnly)throw new InvalidOperationException("The selected font permits bitmap embedding only and cannot be used by the searchable text PDF exporter.");
+        var registry=new FontRegistry(font);
         var pages=BuildPages(source,columns,options,registry);
         WriteDocument(output,pages,registry,options);
     }
@@ -210,7 +213,7 @@ public static class RTSearchablePdfExporter
         for(int offset=0;offset<entries.Count;offset+=100)
         {
             var chunk=entries.Skip(offset).Take(100).ToArray();b.Append(chunk.Length).Append(" beginbfchar\n");
-            foreach(var entry in chunk)b.Append('<').Append(entry.Cid.ToString("X4",CultureInfo.InvariantCulture)).Append("> <").Append(Utf16Hex(char.ConvertFromUtf32(entry.LogicalCodePoint))).Append(">\n");
+            foreach(var entry in chunk)b.Append('<').Append(entry.Cid.ToString("X4",CultureInfo.InvariantCulture)).Append("> <").Append(Utf16HexNoBom(char.ConvertFromUtf32(entry.LogicalCodePoint))).Append(">\n");
             b.Append("endbfchar\n");
         }
         b.Append("endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n");return b.ToString();
@@ -238,8 +241,9 @@ public static class RTSearchablePdfExporter
         IFormattable f=>f.ToString(null,CultureInfo.CurrentCulture)??string.Empty,
         _=>Convert.ToString(value,CultureInfo.CurrentCulture)??string.Empty
     };
-    private static string Utf16Hex(string text)
+    private static string Utf16Hex(string text)=>"FEFF"+Utf16HexNoBom(text);
+    private static string Utf16HexNoBom(string text)
     {
-        byte[] bytes=Encoding.BigEndianUnicode.GetBytes(text);var b=new StringBuilder(4+bytes.Length*2);b.Append("FEFF");foreach(byte value in bytes)b.Append(value.ToString("X2",CultureInfo.InvariantCulture));return b.ToString();
+        byte[] bytes=Encoding.BigEndianUnicode.GetBytes(text);var b=new StringBuilder(bytes.Length*2);foreach(byte value in bytes)b.Append(value.ToString("X2",CultureInfo.InvariantCulture));return b.ToString();
     }
 }
