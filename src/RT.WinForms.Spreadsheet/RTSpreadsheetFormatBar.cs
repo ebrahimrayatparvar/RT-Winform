@@ -37,8 +37,18 @@ public class RTSpreadsheetFormatBar:UserControl
         RTSettings.Changed+=SettingsChanged;UpdateText();
     }
 
-    public void Attach(RTSpreadsheetControl value){sheet=value??throw new ArgumentNullException(nameof(value));}
-    public void Detach()=>sheet=null;
+    public void Attach(RTSpreadsheetControl value)
+    {
+        if(ReferenceEquals(sheet,value))return;Detach();sheet=value??throw new ArgumentNullException(nameof(value));sheet.ProtectionChanged+=ProtectionChanged;UpdateState();
+    }
+    public void Detach(){if(sheet is not null)sheet.ProtectionChanged-=ProtectionChanged;sheet=null;UpdateState();}
+    private void ProtectionChanged(object? sender,EventArgs e)=>UpdateState();
+    private void UpdateState()
+    {
+        bool enabled=sheet is not null&&(!sheet.IsProtected||sheet.Protection.AllowFormatCells);
+        foreach(Control control in Controls.Cast<Control>().SelectMany(Flatten))control.Enabled=enabled;
+    }
+    private static IEnumerable<Control> Flatten(Control root){foreach(Control child in root.Controls){yield return child;foreach(var nested in Flatten(child))yield return nested;}}
 
     private void Toggle(Func<RTSpreadsheetCellStyle,RTSpreadsheetCellStyle> update)=>sheet?.UpdateSelectionStyle(update);
     private void ChooseColor(bool foreground)
@@ -50,5 +60,5 @@ public class RTSpreadsheetFormatBar:UserControl
     }
     private void SettingsChanged(object? s,EventArgs e)=>UpdateText();
     private void UpdateText(){wrap.Text=RTLocalization.Text("Spreadsheet.Wrap","Wrap");clear.Text=RTLocalization.Text("Spreadsheet.ClearFormat","Clear format");validation.Text=RTLocalization.Text("Spreadsheet.DataValidation","Data validation");conditional.Text=RTLocalization.Text("Spreadsheet.ConditionalFormatting","Conditional formatting");lockCells.Text=RTLocalization.Text("Spreadsheet.LockCells","Lock cells");unlockCells.Text=RTLocalization.Text("Spreadsheet.UnlockCells","Unlock cells");}
-    protected override void Dispose(bool disposing){if(disposing)RTSettings.Changed-=SettingsChanged;base.Dispose(disposing);}
+    protected override void Dispose(bool disposing){if(disposing){Detach();RTSettings.Changed-=SettingsChanged;}base.Dispose(disposing);}
 }
