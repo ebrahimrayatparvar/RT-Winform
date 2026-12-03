@@ -1,1 +1,6 @@
-<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="../RT.WinForms.Core/RT.WinForms.Core.csproj" /></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../RT.WinForms.Core/RT.WinForms.Core.csproj" />
+    <ProjectReference Include="../RT.WinForms.Controls/RT.WinForms.Controls.csproj" />
+  </ItemGroup>
+</Project>
