@@ -18,7 +18,7 @@ public class RTCheckedListBox:CheckedListBox
     }
     private void DrawRtItem(object? sender,DrawItemEventArgs e)
     {
-        if(e.Index<0||e.Index>=Items.Count)return;var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;bool selected=(e.State&DrawItemState.Selected)!=0,checkedItem=GetItemChecked(e.Index);
+        if(e.Index<0||e.Index>=Items.Count)return;var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;bool selected=(e.State&DrawItemState.Selected)!=0,checkedItem=GetItemChecked(e.Index);
         Color bg=selected?t.Accent:AlternateRows&&e.Index%2==1?p.SurfaceAlt:t.Surface,fg=selected?t.AccentText:t.Text;using var b=new SolidBrush(bg);e.Graphics.FillRectangle(b,e.Bounds);
         var box=new Rectangle(e.Bounds.X+6,e.Bounds.Y+(e.Bounds.Height-14)/2,14,14);ControlPaint.DrawCheckBox(e.Graphics,box,checkedItem?ButtonState.Checked:ButtonState.Normal);
         var text=new Rectangle(box.Right+7,e.Bounds.Y,e.Bounds.Width-box.Right-11,e.Bounds.Height);TextRenderer.DrawText(e.Graphics,GetItemText(Items[e.Index]),Font,text,fg,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|(RightToLeft==RightToLeft.Yes?TextFormatFlags.Right:TextFormatFlags.Left));
