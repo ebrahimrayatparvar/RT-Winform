@@ -17,6 +17,7 @@ public class RTSpreadsheetControl:UserControl
     private readonly Dictionary<FontStyle,Font> styleFonts=new();
     private int frozenRowCount,frozenColumnCount;
     private readonly List<RTSpreadsheetConditionalRule> conditionalRules=new();
+    private readonly List<RTCellRange> mergedRanges=new();
 
     [DefaultValue(500)]public int SheetRows{get=>rows;set{if(value<1||value>1_048_576)throw new ArgumentOutOfRangeException(nameof(value));rows=value;ApplyDimensions();}}
     [DefaultValue(26)]public int SheetColumns{get=>columns;set{if(value<1||value>16_384)throw new ArgumentOutOfRangeException(nameof(value));columns=value;ApplyDimensions();}}
@@ -33,6 +34,7 @@ public class RTSpreadsheetControl:UserControl
     }
     [Browsable(false)]public DataGridView Grid=>grid;
     [Browsable(false)]public IReadOnlyList<RTSpreadsheetConditionalRule> ConditionalRules=>conditionalRules;
+    [Browsable(false)]public IReadOnlyList<RTCellRange> MergedRanges=>mergedRanges;
 
     public event EventHandler? SelectionChanged;
     public event EventHandler? CellChanged;
@@ -43,7 +45,7 @@ public class RTSpreadsheetControl:UserControl
         grid.RowHeadersVisible=true;grid.RowHeadersWidth=56;grid.ColumnHeadersHeight=34;grid.SelectionMode=DataGridViewSelectionMode.CellSelect;
         grid.MultiSelect=true;grid.AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.None;grid.ClipboardCopyMode=DataGridViewClipboardCopyMode.Disable;
         grid.CellValueNeeded+=ValueNeeded;grid.CellValuePushed+=ValuePushed;grid.CellFormatting+=Formatting;grid.CellBeginEdit+=BeginEdit;grid.CellValidating+=CellValidating;grid.EditingControlShowing+=EditingControlShowing;
-        grid.SelectionChanged+=GridSelectionChanged;grid.KeyDown+=GridKeyDown;grid.RowPostPaint+=RowPostPaint;grid.DataError+=(_,e)=>e.ThrowException=false;
+        grid.SelectionChanged+=GridSelectionChanged;grid.KeyDown+=GridKeyDown;grid.RowPostPaint+=RowPostPaint;grid.CellMouseDown+=CellMouseDown;grid.Paint+=GridPaint;grid.Scroll+=(_,_)=>grid.Invalidate();grid.ColumnWidthChanged+=(_,_)=>grid.Invalidate();grid.RowHeightChanged+=(_,_)=>grid.Invalidate();grid.DataError+=(_,e)=>e.ThrowException=false;
         formulaBar.KeyDown+=FormulaKeyDown;formulaBar.TextChanged+=(_,_)=>{if(!syncingFormula&&CurrentAddress is RTCellAddress)formulaBar.Invalid=false;};
         bar.Controls.Add(formulaBar);bar.Controls.Add(nameBox);nameBox.Dock=DockStyle.Left;
         Controls.Add(grid);Controls.Add(bar);
@@ -78,6 +80,25 @@ public class RTSpreadsheetControl:UserControl
     public void SetConditionalRules(IEnumerable<RTSpreadsheetConditionalRule> rules){conditionalRules.Clear();conditionalRules.AddRange(rules??throw new ArgumentNullException(nameof(rules)));grid.Invalidate();}
     public void AddConditionalRule(RTSpreadsheetConditionalRule rule){ArgumentNullException.ThrowIfNull(rule);conditionalRules.Add(rule);grid.Invalidate();}
     public void ClearConditionalRules(){conditionalRules.Clear();grid.Invalidate();}
+    public bool MergeSelection()
+    {
+        if(SelectedRange is not RTCellRange range||range.Start.Equals(range.End))return false;return Merge(range);
+    }
+    public bool Merge(RTCellRange range)
+    {
+        ValidateRange(range);if(mergedRanges.Any(existing=>RangesOverlap(existing,range)))return false;
+        mergedRanges.Add(range);grid.Invalidate();CellChanged?.Invoke(this,EventArgs.Empty);return true;
+    }
+    public bool UnmergeAt(RTCellAddress address)
+    {
+        int index=mergedRanges.FindIndex(r=>r.Contains(address));if(index<0)return false;mergedRanges.RemoveAt(index);grid.Invalidate();CellChanged?.Invoke(this,EventArgs.Empty);return true;
+    }
+    public void SetMergedRanges(IEnumerable<RTCellRange> ranges)
+    {
+        mergedRanges.Clear();foreach(var range in ranges??throw new ArgumentNullException(nameof(ranges))){ValidateRange(range);if(!mergedRanges.Any(existing=>RangesOverlap(existing,range)))mergedRanges.Add(range);}grid.Invalidate();
+    }
+    private void ValidateRange(RTCellRange range){if(range.FirstRow<0||range.LastRow>=rows||range.FirstColumn<0||range.LastColumn>=columns)throw new ArgumentOutOfRangeException(nameof(range));}
+    private static bool RangesOverlap(RTCellRange a,RTCellRange b)=>a.FirstRow<=b.LastRow&&a.LastRow>=b.FirstRow&&a.FirstColumn<=b.LastColumn&&a.LastColumn>=b.FirstColumn;
     public RTSpreadsheetCellStyle? GetCellStyle(int row,int column)=>model.GetStyle(new(row,column));
     public void ApplyStyleToSelection(RTSpreadsheetCellStyle style)
     {
@@ -203,7 +224,9 @@ public class RTSpreadsheetControl:UserControl
 
     private void Formatting(object? sender,DataGridViewCellFormattingEventArgs e)
     {
-        var address=new RTCellAddress(e.RowIndex,e.ColumnIndex);var style=model.GetStyle(address);
+        var address=new RTCellAddress(e.RowIndex,e.ColumnIndex);var merged=mergedRanges.FirstOrDefault(r=>r.Contains(address));
+        if(!merged.Equals(default(RTCellRange))&&(address.Row!=merged.FirstRow||address.Column!=merged.FirstColumn)){e.Value="";e.FormattingApplied=true;}
+        var style=model.GetStyle(address);
         if(e.Value is DateTime d){e.Value=RTCalendar.Format(d);e.FormattingApplied=true;}
         else if(e.Value is DateOnly day){e.Value=RTCalendar.Format(day.ToDateTime(TimeOnly.MinValue));e.FormattingApplied=true;}
         else if(e.Value is decimal or double or float)e.CellStyle.Alignment=DataGridViewContentAlignment.MiddleRight;
@@ -229,6 +252,35 @@ public class RTSpreadsheetControl:UserControl
     {
         if(styleFonts.TryGetValue(style,out var cached)&&Math.Abs(cached.Size-Font.Size)<.01f&&cached.FontFamily.Name==Font.FontFamily.Name)return cached;
         if(styleFonts.Remove(style,out var old))old.Dispose();var created=new Font(Font,style);styleFonts[style]=created;return created;
+    }
+
+    private void CellMouseDown(object? sender,DataGridViewCellMouseEventArgs e)
+    {
+        if(e.RowIndex<0||e.ColumnIndex<0)return;var address=new RTCellAddress(e.RowIndex,e.ColumnIndex);var merged=mergedRanges.FirstOrDefault(r=>r.Contains(address));
+        if(merged.Equals(default(RTCellRange)))return;var anchor=new RTCellAddress(merged.FirstRow,merged.FirstColumn);
+        if(anchor.Equals(address))return;grid.CurrentCell=grid[anchor.Column,anchor.Row];grid.ClearSelection();
+        for(int r=merged.FirstRow;r<=merged.LastRow;r++)for(int col=merged.FirstColumn;col<=merged.LastColumn;col++)grid[col,r].Selected=true;
+    }
+
+    private void GridPaint(object? sender,PaintEventArgs e)
+    {
+        if(mergedRanges.Count==0)return;var theme=RTThemeManager.Current;
+        foreach(var range in mergedRanges)
+        {
+            Rectangle bounds=Rectangle.Empty;
+            for(int r=range.FirstRow;r<=range.LastRow;r++)for(int col=range.FirstColumn;col<=range.LastColumn;col++)
+            {
+                if(!grid.Columns[col].Visible||!grid.Rows[r].Visible)continue;var cell=grid.GetCellDisplayRectangle(col,r,false);if(cell.Width<=0||cell.Height<=0)continue;bounds=bounds.IsEmpty?cell:Rectangle.Union(bounds,cell);
+            }
+            if(bounds.IsEmpty||!e.ClipRectangle.IntersectsWith(bounds))continue;
+            var anchor=new RTCellAddress(range.FirstRow,range.FirstColumn);var style=model.GetStyle(anchor);Color back=style?.BackColorArgb is int ba?Color.FromArgb(ba):theme.Surface;Color fore=style?.ForeColorArgb is int fa?Color.FromArgb(fa):theme.Text;
+            using var brush=new SolidBrush(back);using var pen=new Pen(theme.Border);e.Graphics.FillRectangle(brush,bounds);e.Graphics.DrawRectangle(pen,new Rectangle(bounds.X,bounds.Y,Math.Max(0,bounds.Width-1),Math.Max(0,bounds.Height-1)));
+            string text=DisplayValue(anchor);var flags=TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|(RightToLeft==RightToLeft.Yes?TextFormatFlags.RightToLeft|TextFormatFlags.Right:TextFormatFlags.Left);
+            if(style?.Alignment is DataGridViewContentAlignment.MiddleCenter or DataGridViewContentAlignment.TopCenter or DataGridViewContentAlignment.BottomCenter)flags=(flags&~(TextFormatFlags.Left|TextFormatFlags.Right))|TextFormatFlags.HorizontalCenter;
+            else if(style?.Alignment is DataGridViewContentAlignment.MiddleRight or DataGridViewContentAlignment.TopRight or DataGridViewContentAlignment.BottomRight)flags=(flags&~TextFormatFlags.Left)|TextFormatFlags.Right;
+            var font=style is null?grid.Font:StyleFont((style.Bold?FontStyle.Bold:0)|(style.Italic?FontStyle.Italic:0)|(style.Underline?FontStyle.Underline:0));
+            TextRenderer.DrawText(e.Graphics,text,font,Rectangle.Inflate(bounds,-6,-2),fore,flags);
+        }
     }
 
     private void CellValidating(object? sender,DataGridViewCellValidatingEventArgs e)
