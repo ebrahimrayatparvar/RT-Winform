@@ -15,3 +15,10 @@ sheet.SetCell(1, 2, "=A2*B2");
 `RTWorkbookControl` چند Sheet قابل بستن و جابه‌جایی، Rename/Remove/Select، ذخیره JSON نوع‌دار و Import/Export CSV دارد.
 
 مقدار تاریخ داخل Workbook همچنان `DateTime` میلادی است و فقط نمایش از تقویم سراسری پیروی می‌کند. Formula بین Sheetهای مختلف فعلاً تفسیر نمی‌شود.
+
+
+## Undo/Redo و Find/Replace
+
+Ctrl+Z و Ctrl+Y برای Undo/Redo هستند. Paste، Fill و Delete چندسلولی به‌صورت یک Batch در History ذخیره می‌شوند.
+
+`RTSpreadsheetFindPanel` روی Value یا Formula جست‌وجو می‌کند و Replace All دارد.
