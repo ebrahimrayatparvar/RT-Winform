@@ -76,6 +76,7 @@ public class RTGanttControl:ScrollableControl
 
     private void Rebuild()
     {
+        string? selectedKey=selected>=0&&selected<visible.Count?visible[selected].Task.Key:null;
         visible.Clear();var roots=tasks.Where(x=>x.ParentKey is null).OrderBy(x=>x.Start).ThenBy(x=>x.Title,StringComparer.CurrentCulture).ToArray();
         var stack=new Stack<(RTGanttTask Task,int Level)>();for(int i=roots.Length-1;i>=0;i--)stack.Push((roots[i],0));
         while(stack.TryPop(out var entry))
@@ -83,7 +84,7 @@ public class RTGanttControl:ScrollableControl
             visible.Add(new(entry.Task,entry.Level));
             if(!collapsed.Contains(entry.Task.Key)&&children.TryGetValue(entry.Task.Key,out var list))for(int i=list.Count-1;i>=0;i--)stack.Push((list[i],entry.Level+1));
         }
-        if(selected>=visible.Count)selected=-1;UpdateScroll();Invalidate();
+        selected=selectedKey is null?-1:visible.FindIndex(x=>x.Task.Key.Equals(selectedKey,StringComparison.Ordinal));UpdateScroll();Invalidate();
     }
 
     private int HeaderHeight=>54;
@@ -99,7 +100,7 @@ public class RTGanttControl:ScrollableControl
         base.OnPaint(e);var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;e.Graphics.Clear(t.Surface);e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         int sx=AutoScrollPosition.X,sy=AutoScrollPosition.Y;barBounds.Clear();rowBounds.Clear();
         var treeHeader=new Rectangle(sx,sy,TreeWidth,HeaderHeight);using(var hb=new SolidBrush(p.SurfaceAlt))e.Graphics.FillRectangle(hb,treeHeader);
-        TextRenderer.DrawText(e.Graphics,"Task",new Font(Font,FontStyle.Bold),Rectangle.Inflate(treeHeader,-10,0),t.Text,TextFormatFlags.VerticalCenter|(RightToLeft==RightToLeft.Yes?TextFormatFlags.RightToLeft|TextFormatFlags.Right:0));
+        using(var headerFont=new Font(Font,FontStyle.Bold))TextRenderer.DrawText(e.Graphics,"Task",headerFont,Rectangle.Inflate(treeHeader,-10,0),t.Text,TextFormatFlags.VerticalCenter|(RightToLeft==RightToLeft.Yes?TextFormatFlags.RightToLeft|TextFormatFlags.Right:0));
         PaintTimelineHeader(e.Graphics,sx,sy);
         using var border=new Pen(t.Border);
         for(int i=0;i<visible.Count;i++)
