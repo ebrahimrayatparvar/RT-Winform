@@ -80,6 +80,7 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTInlineDetailSource](docs/components/RTInlineDetailSource.md) · [Persian](docs/fa/RTInlineDetailSource.md)
 
 - [RTRoundedTextEdit](docs/components/RTRoundedTextEdit.md) · [Persian](docs/fa/RTRoundedTextEdit.md)
+- [RTButtonEdit family](docs/components/RTButtonEdit.md) · [Persian](docs/fa/RTButtonEdit.md)
 - [RTLookupEdit](docs/components/RTLookupEdit.md) · [Persian](docs/fa/RTLookupEdit.md)
 - [RTDateRangeEdit](docs/components/RTDateRangeEdit.md) · [Persian](docs/fa/RTDateRangeEdit.md)
 
