@@ -29,7 +29,7 @@ public class RTRecurrenceEdit:UserControl
     {
         AutoSize=true;AutoSizeMode=AutoSizeMode.GrowAndShrink;
         frequency.DataSource=Enum.GetValues<RTRecurrenceFrequency>();
-        var layout=new RTTableLayoutPanel{AutoSize=true,ColumnCount=2,RowCount=0,UseThemePadding=true};
+        var layout=new RTLayoutControl{AutoSize=true,Dock=DockStyle.Fill};
         layout.AddField("Frequency",frequency);
         layout.AddField("Interval",interval);
 
