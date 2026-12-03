@@ -1,4 +1,6 @@
 # RTPanel
+
+![Concept preview](../images/RTPanel.svg)
 Double-buffered themed Panel. Supports Dock, Anchor, Padding, AutoScroll and Controls.
 
 ```csharp

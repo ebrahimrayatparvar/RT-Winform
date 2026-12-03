@@ -1,4 +1,6 @@
 # RTComboBox
+
+![Concept preview](../images/RTComboBox.svg)
 Themed native ComboBox. Supports Items, DataSource, DisplayMember, ValueMember, SelectedValue and SelectedIndexChanged.
 
 ```csharp

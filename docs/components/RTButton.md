@@ -1,4 +1,6 @@
 # RTButton
+
+![Concept preview](../images/RTButton.svg)
 A Button-derived owner-drawn control retaining native click, keyboard and dialog semantics. Set `Shape`, `CornerRadius` (logical pixels; -1 follows theme), `VisualStyle`, `Image`, `ImageAlign`, `TextAlign` and `TextImageRelation`.
 
 ```csharp

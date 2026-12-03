@@ -1,4 +1,6 @@
 # RTSpinEdit
+
+![Concept preview](../images/RTSpinEdit.svg)
 Themed native NumericUpDown with decimal Value, Minimum, Maximum, Increment, DecimalPlaces and ValueChanged.
 
 ```csharp

@@ -1,4 +1,6 @@
 # RTToggleSwitch
+
+![Concept preview](../images/RTToggleSwitch.svg)
 Owner-drawn two-state visual switch based on CheckBox. Supports Checked, CheckedChanged, Text, AutoCheck, keyboard interaction and RTL. Use ThreeState=false (default); indeterminate rendering is not implemented.
 
 ```csharp

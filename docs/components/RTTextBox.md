@@ -1,4 +1,6 @@
 # RTTextBox
+
+![Concept preview](../images/RTTextBox.svg)
 Native TextBox with global theme colors. Supports Text, TextChanged, PlaceholderText, MaxLength, ReadOnly and UseSystemPasswordChar.
 
 ```csharp
