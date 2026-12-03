@@ -68,6 +68,7 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTSchedulerControl / Navigator](docs/components/RTSchedulerControl.md) · [Persian](docs/fa/RTSchedulerControl.md)
 - [RTRecurrenceEdit](docs/components/RTRecurrenceEdit.md) · [Persian](docs/fa/RTRecurrenceEdit.md)
 - [RTSchedulerAppointmentEdit](docs/components/RTSchedulerAppointmentEdit.md) · [Persian](docs/fa/RTSchedulerAppointmentEdit.md)
+- [RTSpreadsheetControl / Workbook](docs/components/RTSpreadsheetControl.md) · [Persian](docs/fa/RTSpreadsheetControl.md)
 - [RTSchedulerAgendaView](docs/components/RTSchedulerAgendaView.md) · [Persian](docs/fa/RTSchedulerAgendaView.md)
 - [RTGanttControl](docs/components/RTGanttControl.md) · [Persian](docs/fa/RTGanttControl.md)
 - [RTSchedulerIcsExporter](docs/components/RTSchedulerIcsExporter.md) · [Persian](docs/fa/RTSchedulerIcsExporter.md)
