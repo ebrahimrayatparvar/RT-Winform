@@ -1,10 +1,14 @@
 using System.ComponentModel;
 using System.Text.Json;
+using System.Globalization;
 using RT.WinForms.Controls;
+using RT.WinForms.Core;
+using RT.WinForms.Grid;
 namespace RT.WinForms.Pivot;
 
 public sealed record RTPivotField<T>(string Key,string Caption,Type ValueType,Func<T,object?> Selector);
-public sealed record RTPivotDesignerState(string[] RowFields,string[] ColumnFields,string[] ValueFields,RTPivotAggregate Aggregate,bool IncludeTotals);
+public sealed record RTPivotFilterState(string Field,RTFilterOperator Operator,string? Value);
+public sealed record RTPivotDesignerState(string[] RowFields,string[] ColumnFields,string[] ValueFields,RTPivotAggregate Aggregate,bool IncludeTotals,RTPivotFilterState[]? Filters=null);
 
 public class RTPivotDesigner<T>:UserControl
 {
@@ -16,15 +20,21 @@ public class RTPivotDesigner<T>:UserControl
     private readonly RTCheckBox totals=new(){Text="Totals",Checked=true,AutoSize=true};
     private readonly RTButton apply=new(){Text="Apply",Width=90};
     private readonly RTButton swap=new(){Text="Swap axes",Width=105,VisualStyle=RTButtonStyle.Outline};
+    private readonly RTButton filter=new(){Text="Filters",Width=95,VisualStyle=RTButtonStyle.Outline};
     private readonly RTLabel status=new(){AutoSize=true,Margin=new Padding(8,10,2,0)};
     private IReadOnlyList<T> rows=Array.Empty<T>();
     private RTPivotField<T>[] fields=Array.Empty<RTPivotField<T>>();
     private RTPivotCalculatedValue[] calculated=Array.Empty<RTPivotCalculatedValue>();
+    private RTFilter[] filters=Array.Empty<RTFilter>();
+    private int filteredRowCount;
 
     [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public RTPivotGrid Pivot=>pivot;
     [DefaultValue(true)]public bool IncludeTotals{get=>totals.Checked;set=>totals.Checked=value;}
+    [Browsable(false)]public IReadOnlyList<RTFilter> Filters=>filters;
+    [Browsable(false)]public int FilteredRowCount=>filteredRowCount;
     public event EventHandler? LayoutChanged;
+    public event EventHandler? FiltersChanged;
 
     public RTPivotDesigner()
     {
@@ -33,10 +43,11 @@ public class RTPivotDesigner<T>:UserControl
             Caption("Rows"),rowFields,
             Caption("Columns"),columnFields,
             Caption("Values"),valueFields,
-            Caption("Aggregate"),aggregate,totals,apply,swap,status});
+            Caption("Aggregate"),aggregate,totals,apply,swap,filter,status});
         Controls.Add(pivot);Controls.Add(top);
         apply.Click+=(_,_)=>Rebuild();
         swap.Click+=(_,_)=>SwapAxes();
+        filter.Click+=(_,_)=>EditFilters();
         rowFields.ItemCheck+=DeferredRebuild;
         columnFields.ItemCheck+=DeferredRebuild;
         valueFields.ItemCheck+=DeferredRebuild;
@@ -61,17 +72,60 @@ public class RTPivotDesigner<T>:UserControl
         Rebuild();
     }
     public void SetCalculatedValues(IEnumerable<RTPivotCalculatedValue>? values){calculated=values?.ToArray()??Array.Empty<RTPivotCalculatedValue>();Rebuild();}
+    public void SetFilters(IEnumerable<RTFilter>? value)
+    {
+        var next=value?.ToArray()??Array.Empty<RTFilter>();ValidateFilters(next);filters=next;Rebuild();FiltersChanged?.Invoke(this,EventArgs.Empty);
+    }
+    public void ClearFilters()=>SetFilters(null);
+    private void EditFilters()
+    {
+        if(fields.Length==0)return;
+        if(!RTPivotFilterDialog.Show(this,fields,filters,out var next))return;SetFilters(next);
+    }
+    private void ValidateFilters(IEnumerable<RTFilter> value)
+    {
+        foreach(var item in value)
+        {
+            var field=fields.FirstOrDefault(x=>x.Key.Equals(item.Column,StringComparison.Ordinal))??throw new ArgumentException("Unknown pivot filter field: "+item.Column);
+            if(item.Operator is RTFilterOperator.IsNull or RTFilterOperator.IsNotNull)continue;
+            if(item.Value is null)throw new ArgumentException("Filter value is required.");
+            var target=Nullable.GetUnderlyingType(field.ValueType)??field.ValueType;if(!target.IsAssignableFrom(item.Value.GetType()))throw new ArgumentException("Pivot filter value type does not match field "+field.Key+".");
+        }
+    }
     public string CaptureLayout()
     {
-        var state=new RTPivotDesignerState(Keys(rowFields),Keys(columnFields),Keys(valueFields),aggregate.SelectedItem is RTPivotAggregate a?a:RTPivotAggregate.Sum,IncludeTotals);
+        var state=new RTPivotDesignerState(Keys(rowFields),Keys(columnFields),Keys(valueFields),aggregate.SelectedItem is RTPivotAggregate a?a:RTPivotAggregate.Sum,IncludeTotals,
+            filters.Select(f=>new RTPivotFilterState(f.Column,f.Operator,FormatFilterValue(f.Value))).ToArray());
         return JsonSerializer.Serialize(state,new JsonSerializerOptions{WriteIndented=true});
     }
     public void RestoreLayout(string json)
     {
         var state=JsonSerializer.Deserialize<RTPivotDesignerState>(json)??throw new ArgumentException("Invalid pivot layout.",nameof(json));
         SetChecked(rowFields,state.RowFields);SetChecked(columnFields,state.ColumnFields);SetChecked(valueFields,state.ValueFields);
-        aggregate.SelectedItem=state.Aggregate;totals.Checked=state.IncludeTotals;Rebuild();
+        aggregate.SelectedItem=state.Aggregate;totals.Checked=state.IncludeTotals;
+        filters=(state.Filters??Array.Empty<RTPivotFilterState>()).Select(ParseFilterState).Where(x=>x is not null).Cast<RTFilter>().ToArray();Rebuild();
     }
+    private static string? FormatFilterValue(object? value)=>value switch
+    {
+        null=>null,
+        DateTime d=>d.ToString("O",CultureInfo.InvariantCulture),
+        DateOnly d=>d.ToString("O",CultureInfo.InvariantCulture),
+        TimeOnly t=>t.ToString("O",CultureInfo.InvariantCulture),
+        IFormattable f=>f.ToString(null,CultureInfo.InvariantCulture),
+        _=>Convert.ToString(value,CultureInfo.InvariantCulture)
+    };
+    private RTFilter? ParseFilterState(RTPivotFilterState state)
+    {
+        var field=fields.FirstOrDefault(x=>x.Key.Equals(state.Field,StringComparison.Ordinal));if(field is null)return null;
+        if(state.Operator is RTFilterOperator.IsNull or RTFilterOperator.IsNotNull)return new RTFilter(state.Field,state.Operator,null);
+        object? value=null;Type type=Nullable.GetUnderlyingType(field.ValueType)??field.ValueType;
+        if(type==typeof(DateTime)&&DateTime.TryParse(state.Value,CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind,out var dt))value=dt;
+        else if(type==typeof(DateOnly)&&DateOnly.TryParse(state.Value,CultureInfo.InvariantCulture,DateTimeStyles.None,out var date))value=date;
+        else if(type==typeof(TimeOnly)&&TimeOnly.TryParse(state.Value,CultureInfo.InvariantCulture,DateTimeStyles.None,out var time))value=time;
+        else if(state.Value is not null&&RTGridQuery.TryParseValue(state.Value,type,out var parsed))value=parsed;
+        return value is null?null:new RTFilter(state.Field,state.Operator,value);
+    }
+
     private void SwapAxes()
     {
         var rows=Keys(rowFields);var cols=Keys(columnFields);SetChecked(rowFields,cols);SetChecked(columnFields,rows);Rebuild();
@@ -95,8 +149,11 @@ public class RTPivotDesigner<T>:UserControl
         var rowDimensions=rd.Select(f=>new RTPivotDimension<T>(f.Key,f.Caption,f.Selector)).ToArray();
         var columnDimensions=cd.Select(f=>new RTPivotDimension<T>(f.Key,f.Caption,f.Selector)).ToArray();
         var values=vf.Select(f=>new RTPivotValue<T>(f.Key,f.Caption,x=>Convert.ToDecimal(f.Selector(x),System.Globalization.CultureInfo.InvariantCulture),agg)).ToArray();
-        RTPivotMatrix.Bind(pivot,rows,rowDimensions,columnDimensions,values,calculated,IncludeTotals);
-        status.Text=$"{rd.Length}R × {cd.Length}C × {vf.Length}V";LayoutChanged?.Invoke(this,EventArgs.Empty);
+        var selectedRows=filters.Length==0?rows:rows.Where(item=>filters.All(filter=>RTGridQuery.Matches(fields.First(x=>x.Key==filter.Column).Selector(item),filter))).ToArray();
+        filteredRowCount=selectedRows.Count;
+        RTPivotMatrix.Bind(pivot,selectedRows,rowDimensions,columnDimensions,values,calculated,IncludeTotals);
+        filter.Text=filters.Length==0?RTLocalization.Text("Pivot.Filters","Filters"):RTLocalization.Text("Pivot.Filters","Filters")+" ("+filters.Length.ToString(CultureInfo.CurrentCulture)+")";
+        status.Text=$"{rd.Length}R × {cd.Length}C × {vf.Length}V · {filteredRowCount:N0}/{rows.Count:N0}";LayoutChanged?.Invoke(this,EventArgs.Empty);
     }
     private static bool IsNumeric(Type type){type=Nullable.GetUnderlyingType(type)??type;return type==typeof(byte)||type==typeof(sbyte)||type==typeof(short)||type==typeof(ushort)||type==typeof(int)||type==typeof(uint)||type==typeof(long)||type==typeof(ulong)||type==typeof(float)||type==typeof(double)||type==typeof(decimal);}
 }
