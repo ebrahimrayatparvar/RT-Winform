@@ -90,7 +90,7 @@ public static class RTPdfGridExporter
             }
             using var ms=new MemoryStream();
             var codec=ImageCodecInfo.GetImageEncoders().First(x=>x.FormatID==ImageFormat.Jpeg.Guid);
-            using var parameters=new EncoderParameters(1);parameters.Param[0]=new EncoderParameter(Encoder.Quality,Math.Clamp(o.JpegQuality,30,100));
+            using var parameters=new EncoderParameters(1);parameters.Param[0]=new EncoderParameter(System.Drawing.Imaging.Encoder.Quality,Math.Clamp(o.JpegQuality,30,100));
             bitmap.Save(ms,codec,parameters);result.Add(new Page(ms.ToArray(),width,height));
             if(source.RowCount==0)break;
         }
