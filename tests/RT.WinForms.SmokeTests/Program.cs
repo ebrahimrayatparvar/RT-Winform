@@ -56,3 +56,8 @@ sortModel.SetValue(new RTCellAddress(1,0),"B");sortModel.SetValue(new RTCellAddr
 sortModel.SetValue(new RTCellAddress(2,0),"A");sortModel.SetValue(new RTCellAddress(2,1),1m);
 sortModel.SortRows(new RTCellRange(new RTCellAddress(0,0),new RTCellAddress(2,1)),0,false,true);
 Check(Convert.ToString(sortModel.GetValue(new RTCellAddress(1,0)))=="A","Spreadsheet range sort");
+
+Check(RTFormulaReferences.TryParse("$B$12",out var absoluteRef)&&absoluteRef.AbsoluteColumn&&absoluteRef.AbsoluteRow&&absoluteRef.Address==new RTCellAddress(11,1),"Absolute formula reference parsing");
+Check(RTFormulaReferences.TranslateRelative("A1+$B$2+C$3+$D4",2,3)=="D3+$B$2+F$3+$D6","Relative formula translation");
+Check(RTFormulaReferences.TranslateRelative("Sheet1!A1+'Sales 1405'!B2",1,1)=="Sheet1!B2+'Sales 1405'!C3","Cross sheet relative translation");
+Check(RTFormulaReferences.RenameSheet("Sheet1!A1+'Sales 1405'!B2","Sales 1405","Archive 1405")=="Sheet1!A1+'Archive 1405'!B2","Quoted sheet rename");
