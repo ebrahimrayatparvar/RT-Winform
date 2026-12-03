@@ -2,6 +2,4 @@
 
 ![نمای مفهومی](../images/RTProgressBar.svg)
 
-ProgressBar با رسم اختصاصی و مقدار ۰ تا ۱۰۰.
-
-تصویر بالا نمای مفهومی مستندات است و اسکرین‌شات اجرای واقعی برنامه نیست.
+ProgressBar گرد با Minimum/Maximum دلخواه، حالت Determinate و Marquee، جهت RTL و متن درصد.

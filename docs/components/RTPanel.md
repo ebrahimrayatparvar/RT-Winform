@@ -1,10 +1,5 @@
 # RTPanel
 
 ![Concept preview](../images/RTPanel.svg)
-Double-buffered themed Panel. Supports Dock, Anchor, Padding, AutoScroll and Controls.
 
-```csharp
-var panel = new RTPanel { Dock = DockStyle.Fill, Padding = new Padding(12) };
-panel.Controls.Add(new RTTextBox());
-```
-Custom borders, shadows and collapsible group containers are planned.
+Double-buffered themed container with optional rounded clipping, border color/thickness and corner radius while retaining standard Panel docking, anchoring, AutoScroll and child-control behavior. Use `RTCardPanel` when gradient/shadow card styling is required.
