@@ -119,3 +119,7 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 ## Dock Workspace و Ribbon Layout
 - [Dock/Float/Hide با Layout JSON](docs/fa/RTDockWorkspace.md)
 - [Ribbon قابل‌سفارشی‌سازی](docs/fa/RTRibbonLayout.md)
+
+## Tooltip و Flyout
+- [RTSuperToolTip](docs/fa/RTSuperToolTip.md): Tooltip غنی هماهنگ با Theme شامل عنوان، متن، آیکن اختیاری و Shortcut؛ همراه Popup Container عمومی.
+- [RTFlyoutPanel](docs/fa/RTFlyoutPanel.md): پنل Flyout انیمیشنی از چهار سمت برای فیلتر، ویرایش یا ناوبری موقت.

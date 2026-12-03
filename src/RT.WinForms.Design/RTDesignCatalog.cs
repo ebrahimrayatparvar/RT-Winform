@@ -46,6 +46,7 @@ public static class RTDesignCatalog
         [typeof(RTAccordion)]=("Containers","Accordion",new Size(380,280)),
         [typeof(RTLayoutControl)]=("Containers","Form layout",new Size(440,280)),
         [typeof(RTWizardControl)]=("Containers","Wizard",new Size(520,320)),
+        [typeof(RTFlyoutPanel)]=("Containers","Animated flyout panel",new Size(320,300)),
         [typeof(RTDockPanel)]=("Containers","Docking surface",new Size(600,340)),
         [typeof(RTRibbonControl)]=("Navigation","Ribbon tabs and groups",new Size(680,150)),
         [typeof(RTSideBar)]=("Navigation","Side navigation",new Size(220,340)),
