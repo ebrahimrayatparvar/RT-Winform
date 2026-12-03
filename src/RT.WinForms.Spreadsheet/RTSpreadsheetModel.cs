@@ -82,7 +82,7 @@ public sealed class RTSpreadsheetModel
     public void Recalculate(){cache.Clear();Changed?.Invoke(this,EventArgs.Empty);}
     public IReadOnlyDictionary<string,RTCellRange> NamedRanges=>new Dictionary<string,RTCellRange>(namedRanges,StringComparer.OrdinalIgnoreCase);
     public int UsedRowCount=>values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Concat(validations.Keys).Concat(notes.Keys).Concat(hyperlinks.Keys).Select(x=>x.Row+1).DefaultIfEmpty(0).Max();
-    public int UsedColumnCount=>values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Select(x=>x.Column+1).DefaultIfEmpty(0).Max();
+    public int UsedColumnCount=>values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Concat(validations.Keys).Concat(notes.Keys).Concat(hyperlinks.Keys).Select(x=>x.Column+1).DefaultIfEmpty(0).Max();
 
     public void SetValue(RTCellAddress address,object? value)
     {
@@ -248,8 +248,7 @@ public sealed class RTSpreadsheetModel
     }
 
     private static string ShiftFormulaRows(string formula,int index,int count,bool deleting)=>RTFormulaReferences.ShiftRows(formula,index,count,deleting);
-    private static string ShiftFormulaColumns(string formula,int index,int count,bool deleting)=>RTFormulaReferences.ShiftColumns(formula,index,count,deleting););
-    }
+    private static string ShiftFormulaColumns(string formula,int index,int count,bool deleting)=>RTFormulaReferences.ShiftColumns(formula,index,count,deleting);
 
     public bool Undo()
     {
