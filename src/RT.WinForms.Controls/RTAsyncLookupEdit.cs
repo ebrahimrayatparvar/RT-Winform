@@ -1,3 +1,4 @@
+using RT.WinForms.Core;
 using System.ComponentModel;
 namespace RT.WinForms.Controls;
 
@@ -21,7 +22,7 @@ public class RTAsyncLookupEdit:UserControl
     [DefaultValue(50)]public int PageSizeHint{get;set;}=50;
     [DefaultValue(true)]public bool AllowClear{get;set;}=true;
     public event EventHandler? ValueChanged;
-    public event EventHandler<Exception>? LoadFailed;
+    public event EventHandler<RTExceptionEventArgs>? LoadFailed;
 
     public RTAsyncLookupEdit(){Height=36;Controls.Add(display);Controls.Add(button);button.Click+=async(_,_)=>await OpenAsync();}
 
@@ -57,7 +58,7 @@ public class RTAsyncLookupEdit:UserControl
                 more.Enabled=page.HasMore&&!string.IsNullOrEmpty(continuation);status.Text=$"{all.Count:N0} items"+(page.HasMore?" — more available":string.Empty);
             }
             catch(OperationCanceledException)when(token.IsCancellationRequested){}
-            catch(Exception ex){if(request==generation&&!form.IsDisposed){status.Text=ex.Message;LoadFailed?.Invoke(this,ex);}}
+            catch(Exception ex){if(request==generation&&!form.IsDisposed){status.Text=ex.Message;LoadFailed?.Invoke(this,new RTExceptionEventArgs(ex));}}
             finally{if(request==generation&&!form.IsDisposed)search.Enabled=true;}
         }
 
