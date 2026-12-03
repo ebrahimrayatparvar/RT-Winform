@@ -1,7 +1,3 @@
 # RTAnimation
 
-![نمای مفهومی](../images/RTAnimation.svg)
-
-انیمیشن زمان‌محور روی UI Thread.
-
-تصویر بالا نمای مفهومی مستندات است و اسکرین‌شات اجرای واقعی برنامه نیست.
+Scheduler مشترک در هر UI Thread اکنون تمام Animationهای فعال را با یک Timer مدیریت می‌کند. هر RTAnimation بر اساس Elapsed Time و Easing مکعبی اجرا و پس از پایان از Scheduler حذف می‌شود.

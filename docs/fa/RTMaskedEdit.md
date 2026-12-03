@@ -2,6 +2,4 @@
 
 ![نمای مفهومی](../images/RTMaskedEdit.svg)
 
-ویرایشگر متن با Mask.
-
-تصویر بالا نمای مفهومی مستندات است و اسکرین‌شات اجرای واقعی برنامه نیست.
+MaskedEdit با ظاهر گرد اختصاصی و موتور Mask بومی ویندوز. Mask، PromptChar، AsciiOnly، TextMaskFormat، MaskCompleted، ReadOnly و Border خطا در دسترس هستند.

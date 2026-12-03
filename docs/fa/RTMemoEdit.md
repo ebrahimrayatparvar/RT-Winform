@@ -2,6 +2,4 @@
 
 ![نمای مفهومی](../images/RTMemoEdit.svg)
 
-ویرایشگر متن چندخطی.
-
-تصویر بالا نمای مفهومی مستندات است و اسکرین‌شات اجرای واقعی برنامه نیست.
+MemoEdit چندخطی با Chrome گرد اختصاصی و TextBox داخلی بومی. WordWrap، ScrollBars، ReadOnly، AcceptsTab/Return، MaxLength و Border خطا پشتیبانی می‌شود.
