@@ -190,23 +190,25 @@ public class RTSchedulerControl:Control
     }
 
     private static string PersianMonthName(int month)=>new[]{"فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"}[month-1];
+    private static string PersianDayName(DayOfWeek day)=>day switch{DayOfWeek.Saturday=>"ش",DayOfWeek.Sunday=>"ی",DayOfWeek.Monday=>"د",DayOfWeek.Tuesday=>"س",DayOfWeek.Wednesday=>"چ",DayOfWeek.Thursday=>"پ",_=>"ج"};
 
     private void PaintMonth(Graphics g)
     {
         var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;var month=DisplayMonth();
         int header=44,weekHeader=28;var body=new Rectangle(0,header+weekHeader,Width,Height-header-weekHeader);
-        TextRenderer.DrawText(g,month.Caption,new Font(Font,FontStyle.Bold),new Rectangle(12,0,Width-24,header),t.Text,TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter);
+        using(var titleFont=new Font(Font,FontStyle.Bold))TextRenderer.DrawText(g,month.Caption,titleFont,new Rectangle(12,0,Width-24,header),t.Text,TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter);
         int startOffset=((int)month.Start.DayOfWeek-(int)FirstDayOfWeek+7)%7;DateTime gridStart=month.Start.AddDays(-startOffset);
         int cellW=Math.Max(1,Width/7),cellH=Math.Max(1,body.Height/6);
         for(int col=0;col<7;col++)
         {
-            var day=gridStart.AddDays(col);string name=CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(day.DayOfWeek);
-            TextRenderer.DrawText(g,name,Font,new Rectangle(col*cellW,header,cellW,weekHeader),p.MutedText,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
+            var day=gridStart.AddDays(col);string name=RTCalendar.DisplayCalendar==RTCalendarKind.Persian?PersianDayName(day.DayOfWeek):CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(day.DayOfWeek);
+            int visualCol=RightToLeft==RightToLeft.Yes?6-col:col;
+            TextRenderer.DrawText(g,name,Font,new Rectangle(visualCol*cellW,header,cellW,weekHeader),p.MutedText,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
         }
         using var border=new Pen(t.Border);
         for(int row=0;row<6;row++)for(int col=0;col<7;col++)
         {
-            var day=gridStart.AddDays(row*7+col);var r=new Rectangle(col*cellW,body.Top+row*cellH,col==6?Width-col*cellW:cellW,row==5?body.Bottom-(body.Top+row*cellH):cellH);
+            var day=gridStart.AddDays(row*7+col);int visualCol=RightToLeft==RightToLeft.Yes?6-col:col;var r=new Rectangle(visualCol*cellW,body.Top+row*cellH,visualCol==6?Width-visualCol*cellW:cellW,row==5?body.Bottom-(body.Top+row*cellH):cellH);
             dateHits.Add((r,day));bool current=day>=month.Start&&day<month.End;
             using(var bg=new SolidBrush(day==DateTime.Today?p.Hover:current?t.Surface:p.SurfaceAlt))g.FillRectangle(bg,r);g.DrawRectangle(border,r);
             string label=RTCalendar.DisplayCalendar==RTCalendarKind.Persian?new PersianCalendar().GetDayOfMonth(day).ToString(CultureInfo.InvariantCulture):day.Day.ToString(CultureInfo.CurrentCulture);
@@ -220,8 +222,7 @@ public class RTSchedulerControl:Control
         var t=RTThemeManager.Current;var list=Occurrences(day.Date,day.Date.AddDays(1)).OrderBy(a=>a.Start).Take(3).ToArray();int y=cell.Top+24;
         foreach(var occurrence in list)
         {
-            var item=occurrence.Appointment
-        {
+            var item=occurrence.Appointment;
             var r=new Rectangle(cell.Left+4,y,Math.Max(4,cell.Width-8),18);Color accent=item.Accent??t.Accent;using var b=new SolidBrush(RTRenderer.Blend(accent,t.Surface,.15));g.FillRectangle(b,r);
             TextRenderer.DrawText(g,item.Title,Font,Rectangle.Inflate(r,-4,0),t.AccentText,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);appointmentHits.Add((r,occurrence));y+=20;
         }
@@ -239,7 +240,7 @@ public class RTSchedulerControl:Control
         using var border=new Pen(t.Border);
         for(int d=0;d<days;d++)for(int ri=0;ri<resourceCount;ri++)
         {
-            DateTime date=first.AddDays(d);int lane=d*resourceCount+ri;var hr=new Rectangle(timeWidth+lane*laneW,0,lane==laneCount-1?Width-(timeWidth+lane*laneW):laneW,header);
+            DateTime date=first.AddDays(d);int logicalLane=d*resourceCount+ri;int lane=RightToLeft==RightToLeft.Yes?laneCount-1-logicalLane:logicalLane;var hr=new Rectangle(timeWidth+lane*laneW,0,lane==laneCount-1?Width-(timeWidth+lane*laneW):laneW,header);
             string caption=RTCalendar.Format(date)+(resources.Length>0?"\n"+resources[ri].Caption:string.Empty);
             TextRenderer.DrawText(g,caption,Font,hr,date.Date==DateTime.Today?t.Accent:t.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.WordBreak);
             dateHits.Add((hr,date));
@@ -255,7 +256,7 @@ public class RTSchedulerControl:Control
             var item=occurrence.Appointment;int d=(occurrence.Start.Date-first).Days;if(d<0||d>=days)continue;
             int ri=0;if(resources.Length>0&&item.ResourceKey is not null){int found=Array.FindIndex(resources,r=>r.Key.Equals(item.ResourceKey,StringComparison.Ordinal));if(found>=0)ri=found;}
             double startMinutes=Math.Max(StartHour*60,occurrence.Start.TimeOfDay.TotalMinutes),endMinutes=Math.Min(EndHour*60,occurrence.End.TimeOfDay.TotalMinutes);if(endMinutes<=startMinutes)continue;
-            int lane=d*resourceCount+ri,x=timeWidth+lane*laneW+3,y=header+(int)((startMinutes-StartHour*60)/TimeScaleMinutes*slotH)+2;
+            int logicalLane=d*resourceCount+ri,lane=RightToLeft==RightToLeft.Yes?laneCount-1-logicalLane:logicalLane,x=timeWidth+lane*laneW+3,y=header+(int)((startMinutes-StartHour*60)/TimeScaleMinutes*slotH)+2;
             int h=Math.Max(20,(int)((endMinutes-startMinutes)/TimeScaleMinutes*slotH)-4);var r=new Rectangle(x,y,Math.Max(6,laneW-6),h);
             Color accent=item.Accent??(resources.Length>ri?resources[ri].Accent:null)??t.Accent;RTRenderer.Fill(g,r,5,accent,accent);TextRenderer.DrawText(g,item.Title,Font,Rectangle.Inflate(r,-5,-3),t.AccentText,TextFormatFlags.WordBreak|TextFormatFlags.EndEllipsis);appointmentHits.Add((r,occurrence));
         }
