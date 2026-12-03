@@ -65,6 +65,7 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTChartControl](docs/components/RTChartControl.md) · [Persian](docs/fa/RTChartControl.md)
 - [RTXYChartControl](docs/components/RTXYChartControl.md) · [Persian](docs/fa/RTXYChartControl.md)
 - [RTNavigation](docs/components/RTNavigation.md) · [Persian](docs/fa/RTNavigation.md)
+- [RTCommandBindingManager](docs/components/RTCommandBindingManager.md) · [Persian](docs/fa/RTCommandBindingManager.md)
 - [RTSchedulerControl / Navigator](docs/components/RTSchedulerControl.md) · [Persian](docs/fa/RTSchedulerControl.md)
 - [RTRecurrenceEdit](docs/components/RTRecurrenceEdit.md) · [Persian](docs/fa/RTRecurrenceEdit.md)
 - [RTSchedulerAppointmentEdit](docs/components/RTSchedulerAppointmentEdit.md) · [Persian](docs/fa/RTSchedulerAppointmentEdit.md)
