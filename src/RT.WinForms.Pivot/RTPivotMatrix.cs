@@ -67,7 +67,7 @@ public static class RTPivotMatrix
         int maxColumns=512)
     {
         ArgumentNullException.ThrowIfNull(grid);ArgumentNullException.ThrowIfNull(rows);ArgumentNullException.ThrowIfNull(rowDimensions);ArgumentNullException.ThrowIfNull(columnDimensions);ArgumentNullException.ThrowIfNull(values);
-        var rd=rowDimensions.ToArray();var cd=columnDimensions.ToArray();var vs=values.ToArray();var calc=calculated?.ToArray()??Array.Empty<RTPivotCalculatedValue>();
+        var materialized=rows.ToArray();var rd=rowDimensions.ToArray();var cd=columnDimensions.ToArray();var vs=values.ToArray();var calc=calculated?.ToArray()??Array.Empty<RTPivotCalculatedValue>();
         if(rd.Length==0||cd.Length==0||vs.Length==0)throw new ArgumentException("At least one row dimension, column dimension and value are required.");
         var allKeys=vs.Select(x=>x.Key).Concat(calc.Select(x=>x.Key)).ToArray();
         if(allKeys.Any(string.IsNullOrWhiteSpace)||allKeys.Distinct(StringComparer.Ordinal).Count()!=allKeys.Length)throw new ArgumentException("Value and calculated keys must be unique.");
@@ -76,7 +76,7 @@ public static class RTPivotMatrix
         string Caption(string key)=>key.Replace(""," / ");
         var cells=new Dictionary<(string Row,string Col,string Value),Aggregate>();
         var rowKeys=new HashSet<string>(StringComparer.Ordinal);var colKeys=new HashSet<string>(StringComparer.Ordinal);
-        foreach(var item in rows)
+        foreach(var item in materialized)
         {
             string rk=Composite(item,rd),ck=Composite(item,cd);rowKeys.Add(rk);colKeys.Add(ck);
             if((long)colKeys.Count*(vs.Length+calc.Length)+(includeTotals?vs.Length+calc.Length:0)>maxColumns)throw new InvalidOperationException("Pivot column limit exceeded.");
@@ -96,5 +96,17 @@ public static class RTPivotMatrix
             foreach(var c in calc)columns.Add(new RTGridColumn("__total|"+c.Key,"Total · "+c.Caption,typeof(decimal),135){Alignment=DataGridViewContentAlignment.MiddleRight});
         }
         grid.SetSource(source,columns);
+        var drillMap=new Dictionary<string,string>(StringComparer.Ordinal);
+        foreach(var ck in sortedCols)
+        {
+            foreach(var v in vs)drillMap[ck+"|"+v.Key]=ck;
+            foreach(var calculatedValue in calc)drillMap[ck+"|"+calculatedValue.Key]=ck;
+        }
+        if(includeTotals)
+        {
+            foreach(var v in vs)drillMap["__total|"+v.Key]="__total";
+            foreach(var calculatedValue in calc)drillMap["__total|"+calculatedValue.Key]="__total";
+        }
+        grid.ConfigureDrillDown(materialized,item=>Composite(item,rd),item=>Composite(item,cd),sortedRows,drillMap);
     }
 }
