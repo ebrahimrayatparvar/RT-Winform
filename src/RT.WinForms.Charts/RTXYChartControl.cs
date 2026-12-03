@@ -21,7 +21,9 @@ public class RTXYChartControl:Control
     [DefaultValue("")]public string Title{get=>title;set{title=value??string.Empty;Invalidate();}}
     [DefaultValue("")]public string XAxisTitle{get=>xAxisTitle;set{xAxisTitle=value??string.Empty;Invalidate();}}
     [DefaultValue("")]public string YAxisTitle{get=>yAxisTitle;set{yAxisTitle=value??string.Empty;Invalidate();}}
+    [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Func<double,string>? XFormatter{get;set;}
+    [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Func<double,string>? YFormatter{get;set;}
     public event EventHandler<RTXYHitEventArgs>? PointClicked;
     public RTXYChartControl()
