@@ -104,6 +104,7 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [RTSettings](docs/components/RTSettings.md) · [Persian](docs/fa/RTSettings.md)
 - [RTAsyncGridSource](docs/components/RTAsyncGridSource.md) · [Persian](docs/fa/RTAsyncGridSource.md)
+- [RTServerGridControl](docs/components/RTServerGridControl.md) · [Persian](docs/fa/RTServerGridControl.md)
 - [RTFilterBuilder](docs/components/RTFilterBuilder.md) · [Persian](docs/fa/RTFilterBuilder.md)
 - [RTRepositoryEditors](docs/components/RTRepositoryEditors.md) · [Persian](docs/fa/RTRepositoryEditors.md)
 
