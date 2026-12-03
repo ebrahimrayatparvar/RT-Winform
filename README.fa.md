@@ -139,3 +139,6 @@ RTGridColumn به تنظیمات کامل نمایش، فرمت، Alignment، Fr
 
 ## جستجو و Clipboard
 Grid Search، کپی ردیف‌های انتخابی و Find/Replace متنی به مجموعه اضافه شدند.
+
+## Export مستقیم Grid
+RTGridExportService خروجی CSV/XLSX/PDF را مستقیماً از ستون‌های قابل‌مشاهده RTGridControl تولید می‌کند. Ctrl+C و Ctrl+Shift+C نیز کپی بدون/با Header هستند.

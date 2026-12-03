@@ -129,6 +129,8 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTGridSearchPanel](docs/components/RTGridSearchPanel.md) · [Persian](docs/fa/RTGridSearchPanel.md)
 - [RTFindReplacePanel](docs/components/RTFindReplacePanel.md) · [Persian](docs/fa/RTFindReplacePanel.md)
 
+- [RTGridExportService](docs/components/RTGridExportService.md) · [Persian](docs/fa/RTGridExportService.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

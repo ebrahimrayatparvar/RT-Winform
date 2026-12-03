@@ -1,0 +1,21 @@
+using RT.WinForms.Grid;
+namespace RT.WinForms.Export;
+public static class RTGridExportService
+{
+    public static IReadOnlyList<RTGridColumn> VisibleColumns(RTGridControl grid)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        return grid.Columns.Cast<DataGridViewColumn>().Where(c=>c.Visible).OrderBy(c=>c.DisplayIndex).Select(c=>new RTGridColumn(c.Name,c.HeaderText,c.ValueType??typeof(string),c.Width)
+        {
+            MinimumWidth=c.MinimumWidth,Visible=c.Visible,Frozen=c.Frozen,ReadOnly=c.ReadOnly,Resizable=c.Resizable!=DataGridViewTriState.False,
+            Format=c.DefaultCellStyle.Format,NullValue=c.DefaultCellStyle.NullValue,ToolTipText=c.ToolTipText,Alignment=c.DefaultCellStyle.Alignment,HeaderAlignment=c.HeaderCell.Style.Alignment
+        }).ToArray();
+    }
+    private static IRTGridSource Source(RTGridControl grid)=>grid.Source??throw new InvalidOperationException("The grid has no data source.");
+    public static void WriteCsv(Stream output,RTGridControl grid,RTExportOptions? options=null)=>RTGridExporter.WriteCsv(output,Source(grid),VisibleColumns(grid),options);
+    public static void WriteXlsx(Stream output,RTGridControl grid,RTExportOptions? options=null)=>RTGridExporter.WriteXlsx(output,Source(grid),VisibleColumns(grid),options);
+    public static void WritePdf(Stream output,RTGridControl grid,RTPdfExportOptions? options=null)=>RTPdfExporter.WritePdf(output,Source(grid),VisibleColumns(grid),options);
+    public static void SaveCsv(string path,RTGridControl grid,RTExportOptions? options=null){using var stream=File.Create(path);WriteCsv(stream,grid,options);}
+    public static void SaveXlsx(string path,RTGridControl grid,RTExportOptions? options=null){using var stream=File.Create(path);WriteXlsx(stream,grid,options);}
+    public static void SavePdf(string path,RTGridControl grid,RTPdfExportOptions? options=null){using var stream=File.Create(path);WritePdf(stream,grid,options);}
+}

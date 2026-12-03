@@ -89,6 +89,13 @@ public class RTGridControl : DataGridView
     {if(source is not null&&e.RowIndex>=0&&e.RowIndex<source.RowCount&&e.ColumnIndex>=0)e.Value=source.GetValue(e.RowIndex,Columns[e.ColumnIndex].Name);}
     private void OnFormat(object? sender,DataGridViewCellFormattingEventArgs e)
     {if(e.Value is DateTime date){e.Value=RTCalendar.Format(date);e.FormattingApplied=true;}else if(e.Value is DateOnly day){e.Value=RTCalendar.Format(day.ToDateTime(TimeOnly.MinValue));e.FormattingApplied=true;}}
+    protected override bool ProcessCmdKey(ref Message msg,Keys keyData)
+    {
+        if(keyData==(Keys.Control|Keys.C)){RTGridClipboard.Copy(this,includeHeaders:false);return true;}
+        if(keyData==(Keys.Control|Keys.Shift|Keys.C)){RTGridClipboard.Copy(this,includeHeaders:true);return true;}
+        if(keyData==(Keys.Control|Keys.A)){SelectAll();return true;}
+        return base.ProcessCmdKey(ref msg,keyData);
+    }
     private void CalendarChanged(object? s,EventArgs e)=>Invalidate();
     private void ThemeChanged(object? s,EventArgs e)=>ApplyTheme();
     private void ApplyTheme()
