@@ -2,6 +2,4 @@
 
 ![نمای مفهومی](../images/RTPivotGrid.svg)
 
-PivotGrid اکنون علاوه بر Sum، Count، Average، Min و Max از چند Measure هم‌زمان، جمع هر ردیف و Grand Total پشتیبانی می‌کند. API قبلی Bind نیز برای سازگاری حفظ شده است.
-
-تصویر نمونه مفهومی است و اسکرین‌شات اجرای واقعی نیست.
+PivotGrid از چند Measure، Totals و Grand Total پشتیبانی می‌کند و اکنون Drill-down نیز دارد. با DoubleClick روی سلول، رویداد DrillDownRequested رکوردهای اصلی مربوط به همان Row/Column را برمی‌گرداند. متد DrillDown نیز مستقیم قابل استفاده است.

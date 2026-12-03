@@ -2,94 +2,114 @@ using System.ComponentModel;
 using RT.WinForms.Grid;
 namespace RT.WinForms.TreeList;
 public sealed record RTTreeNode(string Key,string? ParentKey,IReadOnlyDictionary<string,object?> Values);
-public class RTTreeList : RTGridControl
+public class RTTreeList:RTGridControl
 {
-    private sealed class Source : IRTGridSource
+    private sealed class Source:IRTGridSource
     {
         public readonly List<(RTTreeNode Node,int Level)> Rows=new();
         public string TreeColumn="";
         public HashSet<string> Expanded=new(StringComparer.Ordinal);
         public Dictionary<string,List<RTTreeNode>> Children=new(StringComparer.Ordinal);
         public HashSet<string>? VisibleKeys;
+        public Dictionary<string,CheckState> Checks=new(StringComparer.Ordinal);
+        public HashSet<string> LazyCandidates=new(StringComparer.Ordinal);
+        public bool ShowChecks;
         public int RowCount=>Rows.Count;
         public object? GetValue(int row,string column)
         {
-            var (node,level)=Rows[row];
-            node.Values.TryGetValue(column,out var value);
-            if(column!=TreeColumn)return value;
-            string marker=Children.ContainsKey(node.Key)?Expanded.Contains(node.Key)?"▾ ":"▸ ":"  ";
-            return new string(' ',Math.Min(level,100)*3)+marker+Convert.ToString(value);
+            var (node,level)=Rows[row];node.Values.TryGetValue(column,out var value);if(column!=TreeColumn)return value;
+            bool hasChildren=Children.ContainsKey(node.Key)||LazyCandidates.Contains(node.Key);
+            string marker=hasChildren?Expanded.Contains(node.Key)?"▾ ":"▸ ":"  ";
+            string check=ShowChecks?(Checks.GetValueOrDefault(node.Key) switch{CheckState.Checked=>"☑ ",CheckState.Indeterminate=>"◩ ",_=>"☐ "}):"";
+            return new string(' ',Math.Min(level,100)*3)+marker+check+Convert.ToString(value);
         }
     }
     private readonly Source data=new();
     private RTTreeNode[] roots=Array.Empty<RTTreeNode>();
     private readonly Dictionary<string,RTTreeNode> index=new(StringComparer.Ordinal);
     private Func<RTTreeNode,bool>? filter;
+    private Func<RTTreeNode,IEnumerable<RTTreeNode>>? lazyLoader;
+    [DefaultValue(false)]public bool ShowCheckBoxes{get=>data.ShowChecks;set{data.ShowChecks=value;Invalidate();}}
+    [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public IReadOnlyCollection<string> CheckedKeys=>data.Checks.Where(x=>x.Value==CheckState.Checked).Select(x=>x.Key).ToArray();
+    [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public string? SelectedKey=>CurrentCell is null||CurrentCell.RowIndex<0||CurrentCell.RowIndex>=data.Rows.Count?null:data.Rows[CurrentCell.RowIndex].Node.Key;
     public RTTreeList()
     {
         CellDoubleClick+=(_,e)=>{if(e.RowIndex>=0&&e.RowIndex<data.Rows.Count)Toggle(data.Rows[e.RowIndex].Node.Key);};
-        KeyDown+=(_,e)=>{if(CurrentCell is null||CurrentCell.RowIndex<0||CurrentCell.RowIndex>=data.Rows.Count)return;var key=data.Rows[CurrentCell.RowIndex].Node.Key;if(e.KeyCode==Keys.Right){Expand(key);e.Handled=true;}else if(e.KeyCode==Keys.Left){Collapse(key);e.Handled=true;}};
+        KeyDown+=(_,e)=>{if(CurrentCell is null||CurrentCell.RowIndex<0||CurrentCell.RowIndex>=data.Rows.Count)return;var key=data.Rows[CurrentCell.RowIndex].Node.Key;if(e.KeyCode==Keys.Right){Expand(key);e.Handled=true;}else if(e.KeyCode==Keys.Left){Collapse(key);e.Handled=true;}else if(e.KeyCode==Keys.Space&&ShowCheckBoxes){SetChecked(key,data.Checks.GetValueOrDefault(key)!=CheckState.Checked,true);e.Handled=true;}};
     }
-    [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public string? SelectedKey=>CurrentCell is null||CurrentCell.RowIndex<0||CurrentCell.RowIndex>=data.Rows.Count?null:data.Rows[CurrentCell.RowIndex].Node.Key;
     public void SetNodes(IEnumerable<RTTreeNode> nodes,IEnumerable<RTGridColumn> columns,string treeColumn)
     {
-        ArgumentNullException.ThrowIfNull(nodes);ArgumentNullException.ThrowIfNull(columns);
-        var items=nodes.ToArray();var specs=columns.ToArray();
-        if(!specs.Any(c=>c.Key==treeColumn&&c.ValueType==typeof(string)))throw new ArgumentException("Tree column must be a string column.",nameof(treeColumn));
-        if(items.Select(n=>n.Key).Distinct(StringComparer.Ordinal).Count()!=items.Length)throw new ArgumentException("Tree keys must be unique.",nameof(nodes));
-        var lookup=items.ToDictionary(n=>n.Key,StringComparer.Ordinal);
-        if(items.Any(n=>string.IsNullOrEmpty(n.Key)||n.ParentKey is not null&&!lookup.ContainsKey(n.ParentKey)))throw new ArgumentException("Invalid tree keys.",nameof(nodes));
-        var children=items.Where(n=>n.ParentKey is not null).GroupBy(n=>n.ParentKey!,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.ToList(),StringComparer.Ordinal);
-        var newRoots=items.Where(n=>n.ParentKey is null).ToArray();
-        var pending=new Stack<RTTreeNode>(newRoots);int visited=0;
-        while(pending.TryPop(out var n)){visited++;if(children.TryGetValue(n.Key,out var descendants))foreach(var child in descendants)pending.Push(child);}
-        if(visited!=items.Length)throw new ArgumentException("Cycles are not supported.",nameof(nodes));
-        index.Clear();foreach(var item in items)index.Add(item.Key,item);
-        data.Children=children;roots=newRoots;data.TreeColumn=treeColumn;data.Expanded.Clear();filter=null;Rebuild();SetSource(data,specs);
+        ArgumentNullException.ThrowIfNull(nodes);ArgumentNullException.ThrowIfNull(columns);var items=nodes.ToArray();var specs=columns.ToArray();
+        ValidateColumns(specs,treeColumn);LoadIndex(items);lazyLoader=null;data.LazyCandidates.Clear();data.TreeColumn=treeColumn;data.Expanded.Clear();filter=null;RebuildHierarchy();Rebuild();SetSource(data,specs);
     }
-    public void Toggle(string key){if(!data.Children.ContainsKey(key))return;if(!data.Expanded.Add(key))data.Expanded.Remove(key);Rebuild();RefreshRows();}
-    public void Expand(string key){if(data.Children.ContainsKey(key)&&data.Expanded.Add(key)){Rebuild();RefreshRows();}}
+    public void SetLazyNodes(IEnumerable<RTTreeNode> nodes,IEnumerable<RTGridColumn> columns,string treeColumn,Func<RTTreeNode,bool> mayHaveChildren,Func<RTTreeNode,IEnumerable<RTTreeNode>> loader)
+    {
+        ArgumentNullException.ThrowIfNull(mayHaveChildren);ArgumentNullException.ThrowIfNull(loader);SetNodes(nodes,columns,treeColumn);lazyLoader=loader;data.LazyCandidates.UnionWith(index.Values.Where(mayHaveChildren).Select(x=>x.Key));Rebuild();RefreshRows();
+    }
+    private static void ValidateColumns(RTGridColumn[] specs,string treeColumn){if(!specs.Any(c=>c.Key==treeColumn&&c.ValueType==typeof(string)))throw new ArgumentException("Tree column must be a string column.",nameof(treeColumn));}
+    private void LoadIndex(IEnumerable<RTTreeNode> items)
+    {
+        index.Clear();foreach(var n in items){if(string.IsNullOrEmpty(n.Key)||!index.TryAdd(n.Key,n))throw new ArgumentException("Tree keys must be nonempty and unique.");}
+        if(index.Values.Any(n=>n.ParentKey is not null&&!index.ContainsKey(n.ParentKey)))throw new ArgumentException("Parent key not found.");
+        ValidateAcyclic();
+    }
+    private void ValidateAcyclic()
+    {
+        foreach(var n in index.Values){var seen=new HashSet<string>(StringComparer.Ordinal);var current=n;while(current.ParentKey is not null){if(!seen.Add(current.Key))throw new ArgumentException("Cycles are not supported.");current=index[current.ParentKey];}}
+    }
+    private void RebuildHierarchy(){data.Children=index.Values.Where(n=>n.ParentKey is not null).GroupBy(n=>n.ParentKey!,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.ToList(),StringComparer.Ordinal);roots=index.Values.Where(n=>n.ParentKey is null).ToArray();}
+    public void Toggle(string key){if(data.Expanded.Contains(key))Collapse(key);else Expand(key);}
+    public void Expand(string key)
+    {
+        if(!index.TryGetValue(key,out var node))return;
+        if(data.LazyCandidates.Remove(key)&&lazyLoader is not null)
+        {
+            var children=lazyLoader(node).ToArray();
+            foreach(var child in children)
+            {
+                if(child.ParentKey!=key)throw new InvalidOperationException("Lazy child ParentKey must match the expanded node.");
+                if(!index.TryAdd(child.Key,child))throw new InvalidOperationException("Lazy loader returned a duplicate key.");
+                data.Checks.TryAdd(child.Key,CheckState.Unchecked);
+            }
+            RebuildHierarchy();
+        }
+        if((data.Children.ContainsKey(key)||data.LazyCandidates.Contains(key))&&data.Expanded.Add(key)){Rebuild();RefreshRows();}
+    }
     public void Collapse(string key){if(data.Expanded.Remove(key)){Rebuild();RefreshRows();}}
     public void ExpandAll(){data.Expanded.UnionWith(data.Children.Keys);Rebuild();RefreshRows();}
     public void CollapseAll(){data.Expanded.Clear();Rebuild();RefreshRows();}
-    public bool ExpandTo(string key)
-    {
-        if(!index.TryGetValue(key,out var node))return false;
-        while(node.ParentKey is not null&&index.TryGetValue(node.ParentKey,out var parent)){data.Expanded.Add(parent.Key);node=parent;}
-        Rebuild();RefreshRows();return SelectNode(key);
-    }
-    public bool SelectNode(string key)
-    {
-        int row=data.Rows.FindIndex(x=>x.Node.Key==key);if(row<0)return false;CurrentCell=Columns.Count==0?null:Rows[row].Cells[0];if(CurrentCell is not null)FirstDisplayedScrollingRowIndex=Math.Max(0,row);return true;
-    }
+    public bool ExpandTo(string key){if(!index.TryGetValue(key,out var node))return false;while(node.ParentKey is not null&&index.TryGetValue(node.ParentKey,out var parent)){data.Expanded.Add(parent.Key);node=parent;}Rebuild();RefreshRows();return SelectNode(key);}
+    public bool SelectNode(string key){int row=data.Rows.FindIndex(x=>x.Node.Key==key);if(row<0)return false;CurrentCell=Columns.Count==0?null:Rows[row].Cells[0];if(CurrentCell is not null)FirstDisplayedScrollingRowIndex=Math.Max(0,row);return true;}
     public void SetFilter(Func<RTTreeNode,bool>? predicate)
     {
-        filter=predicate;
-        if(filter is null)data.VisibleKeys=null;
-        else
-        {
-            var visible=new HashSet<string>(StringComparer.Ordinal);
-            foreach(var node in index.Values.Where(filter))
-            {
-                var current=node;visible.Add(current.Key);
-                while(current.ParentKey is not null&&index.TryGetValue(current.ParentKey,out var parent)){visible.Add(parent.Key);data.Expanded.Add(parent.Key);current=parent;}
-            }
-            data.VisibleKeys=visible;
-        }
-        Rebuild();RefreshRows();
+        filter=predicate;if(filter is null)data.VisibleKeys=null;else{var visible=new HashSet<string>(StringComparer.Ordinal);foreach(var node in index.Values.Where(filter)){var current=node;visible.Add(current.Key);while(current.ParentKey is not null&&index.TryGetValue(current.ParentKey,out var parent)){visible.Add(parent.Key);data.Expanded.Add(parent.Key);current=parent;}}data.VisibleKeys=visible;}Rebuild();RefreshRows();
     }
-    public IReadOnlyList<RTTreeNode> VisibleNodes()=>data.Rows.Select(x=>x.Node).ToArray();
-    private void Rebuild()
+    public void SetChecked(string key,bool value,bool cascade)
     {
-        data.Rows.Clear();var stack=new Stack<(RTTreeNode Node,int Level)>();
-        for(int i=roots.Length-1;i>=0;i--)stack.Push((roots[i],0));
-        while(stack.TryPop(out var entry))
-        {
-            if(data.VisibleKeys is not null&&!data.VisibleKeys.Contains(entry.Node.Key))continue;
-            data.Rows.Add(entry);
-            if(data.Expanded.Contains(entry.Node.Key)&&data.Children.TryGetValue(entry.Node.Key,out var children))
-                for(int i=children.Count-1;i>=0;i--)stack.Push((children[i],entry.Level+1));
-        }
+        if(!index.ContainsKey(key))throw new ArgumentException("Unknown node.",nameof(key));data.Checks[key]=value?CheckState.Checked:CheckState.Unchecked;
+        if(cascade&&data.Children.TryGetValue(key,out var children))foreach(var child in children)SetChecked(child.Key,value,true);
+        UpdateParentCheckState(index[key].ParentKey);Invalidate();
     }
+    private void UpdateParentCheckState(string? parentKey)
+    {
+        if(parentKey is null||!data.Children.TryGetValue(parentKey,out var children))return;var states=children.Select(x=>data.Checks.GetValueOrDefault(x.Key)).Distinct().ToArray();
+        data.Checks[parentKey]=states.Length==1?states[0]:CheckState.Indeterminate;UpdateParentCheckState(index[parentKey].ParentKey);
+    }
+    public bool MoveNode(string key,string? newParentKey)
+    {
+        if(!index.TryGetValue(key,out var node)||newParentKey==key||newParentKey is not null&&!index.ContainsKey(newParentKey))return false;
+        if(newParentKey is not null){var p=index[newParentKey];while(true){if(p.Key==key)return false;if(p.ParentKey is null)break;p=index[p.ParentKey];}}
+        index[key]=node with{ParentKey=newParentKey};RebuildHierarchy();Rebuild();RefreshRows();return true;
+    }
+    public object? SummarizeDescendants(string key,string column,RTSummaryKind kind)
+    {
+        if(!index.ContainsKey(key))throw new ArgumentException("Unknown node.",nameof(key));var nodes=Descendants(key).ToArray();if(kind==RTSummaryKind.Count)return nodes.Length;var values=nodes.Select(n=>n.Values.TryGetValue(column,out var v)?v:null).Where(v=>v is not null&&v!=DBNull.Value).ToArray();
+        if(kind is RTSummaryKind.Sum or RTSummaryKind.Average){decimal sum=values.Sum(v=>Convert.ToDecimal(v,System.Globalization.CultureInfo.InvariantCulture));return kind==RTSummaryKind.Sum?sum:values.Length==0?null:sum/values.Length;}
+        object? result=null;foreach(var v in values)if(result is null||(kind==RTSummaryKind.Minimum?Comparer<object>.Default.Compare(v!,result)<0:Comparer<object>.Default.Compare(v!,result)>0))result=v;return result;
+    }
+    private IEnumerable<RTTreeNode> Descendants(string key){if(!data.Children.TryGetValue(key,out var children))yield break;foreach(var child in children){yield return child;foreach(var d in Descendants(child.Key))yield return d;}}
+    public IReadOnlyList<RTTreeNode> VisibleNodes()=>data.Rows.Select(x=>x.Node).ToArray();
+    private void Rebuild(){data.Rows.Clear();var stack=new Stack<(RTTreeNode Node,int Level)>();for(int i=roots.Length-1;i>=0;i--)stack.Push((roots[i],0));while(stack.TryPop(out var entry)){if(data.VisibleKeys is not null&&!data.VisibleKeys.Contains(entry.Node.Key))continue;data.Rows.Add(entry);if(data.Expanded.Contains(entry.Node.Key)&&data.Children.TryGetValue(entry.Node.Key,out var children))for(int i=children.Count-1;i>=0;i--)stack.Push((children[i],entry.Level+1));}}
 }
