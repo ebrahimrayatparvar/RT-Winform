@@ -1,27 +1,57 @@
-# Architecture and roadmap
+# RT WinForms architecture
 
-## Foundation
-Core owns theme tokens and calendar display conversion. Controls use native editing when possible and custom painting for visuals. Global theme/calendar changes are UI-thread operations. Future controls must unsubscribe from events, respect DPI and RTL, support keyboard and UI Automation, and ship documentation and tests. ModernDark, Flat, Classic and HighContrast have initial tokens; Fluent currently shares modern light tokens. No third-party runtime packages are currently required.
+![Architecture overview](images/architecture.svg)
 
-## Planned modules
-- Editors: TextBox, MaskedEdit, MemoEdit, ComboBox, LookupEdit, SpinEdit, DateEdit popup, TimeEdit, CheckEdit, Radio, Toggle, ColorEdit, FontEdit, validation and repository editors.
-- Grid: viewport virtualization, typed data adapters, stable row keys, sorting/filter expression model, grouping, summaries, master-detail, column chooser, pinned columns, drag/drop, conditional formatting, reusable in-place editors, layout persistence and server-side query adapters. Avoid per-cell controls and full data copies; cancel stale queries.
-- TreeList: shared grid rendering, flattened visible hierarchy, lazy expansion, check states, node movement and summaries.
-- Pivot: separate aggregation engine, typed dimensions/measures, sparse results, drill-down and virtualized matrix.
-- Containers: panel, group panel, split, tabs, accordion, dock, layout, ribbon and navigation.
-- Dialogs and exports: font/color/message dialogs, print preview, independent XLSX and PDF exporters; evaluate dependencies and licenses before selection. Export typed dates, not formatted strings, with an explicit display-calendar option.
-- Design: out-of-process Visual Studio designer integration and toolbox packaging.
+RT WinForms is split into small Windows-only assemblies so applications can reference only the functionality they need. The implementation targets .NET 8 and .NET 10 and currently avoids third-party runtime UI dependencies.
 
-## Calendar contract
-Gregorian DateTime/DateOnly values remain typed throughout sorting, filtering, grouping, persistence and export. Persian display is a formatting/parsing boundary. Persian month filters must translate to Gregorian half-open date ranges; never compare formatted strings. UTC is appropriate for instants, not date-only values. Future grid/tree/pivot and dialogs must implement this contract; it is not yet integrated.
+## Core contracts
 
-## Performance gates
-Measure release builds on a specified Windows machine; compare identical workloads and settings against native WinForms and licensed competitors. Record startup, allocation, working set, frame latency p50/p95, scroll throughput, sorting/filtering, and export time. Test 10k/100k/1m rows, 100/150/200% DPI, RTL and accessibility. No speed superiority claim until measured. GDI+/TextRenderer first, evaluate Direct2D only after profiling. Cache bounded resources and dispose GDI objects deterministically.
+RT.WinForms.Core owns theme profiles, semantic colors, density metrics, rendering helpers, shared animation scheduling, accessibility helpers, application settings, localization and Gregorian/Persian display conversion.
 
-## Delivery phases
-1. Foundation, automated build/tests, controls gallery.
-2. Editors and shared popup/validation infrastructure.
-3. Virtualized grid and data engine.
-4. TreeList and Pivot.
-5. Containers, dialogs, export, skins and designer.
-6. Benchmarks, accessibility, packaging and API documentation.
+The calendar contract is strict: persisted and queryable values remain typed DateTime / DateOnly. Gregorian is the default display calendar. Switching to Persian changes formatting/parsing only. Persian month ranges are converted to Gregorian half-open ranges; formatted date strings are never the sorting/filtering contract.
+
+## Editors and controls
+
+RT.WinForms.Controls contains compatibility-oriented native wrappers and richer RT-owned controls. Native text engines are retained where they provide IME, clipboard, accessibility and editing behavior, while RT controls own chrome, validation, popups and rendering.
+
+Implemented areas include shaped/gradient/badged buttons, rounded text/memo/masked/numeric/combo/date/time/password editors, local and asynchronous lookup, multi-select/token/image/calculator editors, Gregorian/Persian calendar and date ranges, custom color/font/time pickers, tri-state animated toggle, validation provider, SVG icons, themed dialogs, cards, accordion, layout, wizard, docking/floating, panels, splitters, tabs, sliders, progress and rounded images.
+
+## Data grid
+
+RT.WinForms.Grid is virtual-mode first. It includes typed in-memory data, stable row keys, editable/reorderable sources, async paged providers with cancellation and bounded LRU caching, typed filters, AND/OR/NOT expressions, Excel-style distinct-value filters, quick search, multi-column sorting/grouping, summaries, conditional formatting, column chooser/pinning/layout persistence, repository editors, master-detail (split, inline and async), clipboard, navigation, row drag/drop and search UI.
+
+Data sources expose values on demand; the grid does not create one WinForms control per cell.
+
+## Tree and pivot
+
+RT.WinForms.TreeList flattens only the visible hierarchy into the shared virtual grid. It supports synchronous/asynchronous lazy loading, cancellation, expand/collapse, ancestor-preserving filters, icons, indentation, tri-state checks, inline editing, node movement, drag/drop and descendant summaries.
+
+RT.WinForms.Pivot contains sparse aggregation for Sum/Count/Average/Min/Max, multiple measures, totals, grand totals, source-record drill-down, interactive field selection, multi-level row/column dimensions and calculated measures.
+
+## Visualization
+
+RT.WinForms.Charts contains indexed charts and true numeric-X charts. Both support multiple series; interactive charting adds hit testing, tooltips, clicks, zoom and live point updates. RTXYChartControl also decimates rendered data without mutating its source series.
+
+## Export and printing
+
+RT.WinForms.Export provides dependency-free CSV and XLSX, plus independent raster-PDF generation that supports Persian/RTL without relying on Microsoft Print to PDF. XLSX uses typed Excel dates by default and exposes explicit display-calendar/ISO text modes.
+
+RT.WinForms.Printing provides paginated Windows print preview and native printer integration. RTGridExportService exports the visible columns of a live grid in display order.
+
+## Navigation and application shell
+
+RT.WinForms.Navigation provides themed forms, a borderless resizable modern form, side navigation, breadcrumb, grouped/collapsible ribbon with shortcuts, menu/context/tool/status strips, splash and notifications.
+
+## Design-time
+
+RT.WinForms.Design exposes a searchable component catalog and presets. RT.WinForms.DesignHost is an out-of-process preview host suitable for documentation tooling and future IDE adapters. Public controls follow normal WinForms property/event patterns and are discoverable from referenced assemblies. A Visual Studio-specific VSIX is intentionally a separate integration product rather than a runtime dependency.
+
+## Documentation contract
+
+Every public component should have English documentation under docs/components, Persian documentation under docs/fa, and—when a visual explanation adds value—a shared conceptual SVG under docs/images. Concept illustrations are not represented as runtime screenshots.
+
+## Performance and release gates
+
+The codebase contains a benchmark harness but no unverified speed claim is made. Release validation should record startup, allocations, working set, frame latency, scroll throughput, query operations and exports on a specified Windows machine at 100/150/200% DPI, LTR/RTL and accessibility modes.
+
+Public NuGet release remains separate from local preview packaging because the repository owner still needs to choose an explicit project license and run the desired validation pipeline.

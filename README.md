@@ -1,7 +1,7 @@
 # RT WinForms
-An independent Windows Forms component library targeting .NET 8 and .NET 10. Early development, not a production release.
+An independent, modular Windows Forms component library targeting .NET 8 and .NET 10. The repository contains the active preview implementation; production validation and public package release are intentionally separate steps.
 
-[Persian README](README.fa.md) | [Architecture and roadmap](docs/architecture.md)
+[Persian README](README.fa.md) | [Architecture](docs/architecture.md)
 
 ## Component documentation
 - [RTButton](docs/components/RTButton.md) · [Persian](docs/fa/RTButton.md)
@@ -103,7 +103,7 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTSettings](docs/components/RTSettings.md) · [Persian](docs/fa/RTSettings.md)
 - [RTAsyncGridSource](docs/components/RTAsyncGridSource.md) · [Persian](docs/fa/RTAsyncGridSource.md)
 - [RTFilterBuilder](docs/components/RTFilterBuilder.md) · [Persian](docs/fa/RTFilterBuilder.md)
-- [RTRepositoryEditors](docs/components/RTRepositoryEditors.md) · [Persian](docs/fa/RTRepositoryEditors.md) · [Persian](docs/fa/RTRepositoryEditors.md)
+- [RTRepositoryEditors](docs/components/RTRepositoryEditors.md) · [Persian](docs/fa/RTRepositoryEditors.md)
 
 - [RTTheme](docs/components/RTTheme.md) · [Persian](docs/fa/RTTheme.md)
 
@@ -141,4 +141,4 @@ dotnet run --project src/RT.WinForms.Demo -f net10.0-windows
 ```powershell
 dotnet run --project tests/RT.WinForms.SmokeTests -f net10.0-windows
 ```
-The initial editors use native editing behavior and global theme colors. Custom chrome and advanced dropdowns are planned. The conceptual design images remain in the original foundation archive. Performance claims require benchmarking.
+Rich editors combine native Windows editing engines with RT-owned chrome and popups. Concept illustrations under docs/images are shared by English and Persian documentation and are design references rather than runtime screenshots. Performance claims remain intentionally unverified until benchmarks are executed on a specified Windows machine.
