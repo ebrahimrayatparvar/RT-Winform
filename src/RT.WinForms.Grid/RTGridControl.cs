@@ -24,12 +24,24 @@ public class RTGridControl : DataGridView
 {
     private IRTGridSource? source;
     private readonly Dictionary<string,RTGridColumn> definitions=new(StringComparer.Ordinal);
+    private bool alternatingRows=true;
+    private bool modernGridLines=true;
+    private int rowHeight=-1;
+    private int headerHeight=-1;
+
+    [DefaultValue(true)]public bool AlternatingRows{get=>alternatingRows;set{alternatingRows=value;ApplyTheme();}}
+    [DefaultValue(true)]public bool ModernGridLines{get=>modernGridLines;set{modernGridLines=value;ApplyTheme();}}
+    [DefaultValue(-1)]public int RowHeight{get=>rowHeight;set{if(value!= -1&&value<18)throw new ArgumentOutOfRangeException(nameof(value));rowHeight=value;ApplyTheme();}}
+    [DefaultValue(-1)]public int HeaderHeight{get=>headerHeight;set{if(value!= -1&&value<18)throw new ArgumentOutOfRangeException(nameof(value));headerHeight=value;ApplyTheme();}}
+
     public RTGridControl()
     {
         VirtualMode=true;ReadOnly=true;AllowUserToAddRows=false;AllowUserToDeleteRows=false;
         AllowUserToOrderColumns=true;AutoGenerateColumns=false;RowHeadersVisible=false;
         AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.None;
         SelectionMode=DataGridViewSelectionMode.FullRowSelect;DoubleBuffered=true;
+        BorderStyle=BorderStyle.None;CellBorderStyle=DataGridViewCellBorderStyle.SingleHorizontal;ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;
+        ColumnHeadersHeightSizeMode=DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
         CellValueNeeded+=OnValueNeeded;CellFormatting+=OnFormat;
         RTThemeManager.Changed+=ThemeChanged;RTCalendar.Changed+=CalendarChanged;ApplyTheme();
     }
@@ -102,9 +114,14 @@ public class RTGridControl : DataGridView
     private void ThemeChanged(object? s,EventArgs e)=>ApplyTheme();
     private void ApplyTheme()
     {
-        var t=RTThemeManager.Current;BackgroundColor=t.Surface;GridColor=t.Border;EnableHeadersVisualStyles=false;
-        DefaultCellStyle.BackColor=t.Surface;DefaultCellStyle.ForeColor=t.Text;DefaultCellStyle.SelectionBackColor=t.Accent;DefaultCellStyle.SelectionForeColor=t.AccentText;
-        ColumnHeadersDefaultCellStyle.BackColor=t.Surface;ColumnHeadersDefaultCellStyle.ForeColor=t.Text;ColumnHeadersDefaultCellStyle.SelectionBackColor=t.Surface;ColumnHeadersDefaultCellStyle.SelectionForeColor=t.Text;
+        var t=RTThemeManager.Current;var p=RTThemeManager.Profile;BackgroundColor=t.Surface;GridColor=modernGridLines?p.Border:t.Surface;EnableHeadersVisualStyles=false;
+        RowTemplate.Height=rowHeight>0?rowHeight:Math.Max(28,p.Metrics.ControlHeight);
+        ColumnHeadersHeight=headerHeight>0?headerHeight:Math.Max(32,p.Metrics.ControlHeight+2);
+        CellBorderStyle=modernGridLines?DataGridViewCellBorderStyle.SingleHorizontal:DataGridViewCellBorderStyle.None;
+        DefaultCellStyle.BackColor=t.Surface;DefaultCellStyle.ForeColor=t.Text;DefaultCellStyle.SelectionBackColor=RTRenderer.Blend(t.Accent,t.Surface,.08);DefaultCellStyle.SelectionForeColor=t.AccentText;
+        DefaultCellStyle.Padding=new Padding(Math.Max(4,p.Metrics.Spacing/2),2,Math.Max(4,p.Metrics.Spacing/2),2);
+        AlternatingRowsDefaultCellStyle.BackColor=alternatingRows?p.Palette.SurfaceAlt:t.Surface;AlternatingRowsDefaultCellStyle.ForeColor=t.Text;
+        ColumnHeadersDefaultCellStyle.BackColor=p.Palette.SurfaceAlt;ColumnHeadersDefaultCellStyle.ForeColor=t.Text;ColumnHeadersDefaultCellStyle.Font=new Font(Font,FontStyle.Bold);ColumnHeadersDefaultCellStyle.Padding=new Padding(Math.Max(4,p.Metrics.Spacing/2));ColumnHeadersDefaultCellStyle.SelectionBackColor=t.Surface;ColumnHeadersDefaultCellStyle.SelectionForeColor=t.Text;
         Invalidate();
     }
     protected override void Dispose(bool disposing){if(disposing){RTThemeManager.Changed-=ThemeChanged;RTCalendar.Changed-=CalendarChanged;}base.Dispose(disposing);}
