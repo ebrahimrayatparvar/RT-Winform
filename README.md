@@ -153,6 +153,7 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTRangeTrackBar](docs/components/RTRangeTrackBar.md) · [Persian](docs/fa/RTRangeTrackBar.md)
 - [RTRatingControl](docs/components/RTRatingControl.md) · [Persian](docs/fa/RTRatingControl.md)
 - [RTStepProgress](docs/components/RTStepProgress.md) · [Persian](docs/fa/RTStepProgress.md)
+- [RTTimelineControl](docs/components/RTTimelineControl.md) · [Persian](docs/fa/RTTimelineControl.md)
 - [RTAvatar](docs/components/RTAvatar.md) · [Persian](docs/fa/RTAvatar.md)
 - [RTChip](docs/components/RTChip.md) · [Persian](docs/fa/RTChip.md)
 
