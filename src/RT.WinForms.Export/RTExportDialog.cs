@@ -2,7 +2,7 @@ using RT.WinForms.Controls;
 using RT.WinForms.Core;
 using RT.WinForms.Grid;
 namespace RT.WinForms.Export;
-public enum RTExportFormat{Csv,Xlsx,Pdf,Json,Html}
+public enum RTExportFormat{Csv,Xlsx,Pdf,RasterPdf,Json,Html}
 public static class RTExportDialog
 {
     public static bool Show(IWin32Window owner,RTGridControl grid,string suggestedName="export")
@@ -18,7 +18,7 @@ public static class RTExportDialog
         var export=new RTButton{Text=RTLocalization.Text("Export.Export","Export"),DialogResult=DialogResult.OK};var cancel=new RTButton{Text=RTLocalization.Text("Common.Cancel","Cancel"),VisualStyle=RTButtonStyle.Outline,DialogResult=DialogResult.Cancel};
         buttons.Controls.Add(export);buttons.Controls.Add(cancel);form.Controls.Add(layout);form.Controls.Add(buttons);form.AcceptButton=export;form.CancelButton=cancel;
         if(form.ShowDialog(owner)!=DialogResult.OK||format.SelectedItem is not RTExportFormat selected)return false;
-        string ext=selected.ToString().ToLowerInvariant();using var save=new SaveFileDialog{FileName=suggestedName+"."+ext,DefaultExt=ext,AddExtension=true,OverwritePrompt=true,Filter=selected switch{RTExportFormat.Csv=>"CSV (*.csv)|*.csv",RTExportFormat.Xlsx=>"Excel workbook (*.xlsx)|*.xlsx",RTExportFormat.Pdf=>"PDF (*.pdf)|*.pdf",RTExportFormat.Json=>"JSON (*.json)|*.json",_=>"HTML (*.html)|*.html"}};
+        string ext=selected==RTExportFormat.RasterPdf?"pdf":selected.ToString().ToLowerInvariant();using var save=new SaveFileDialog{FileName=suggestedName+"."+ext,DefaultExt=ext,AddExtension=true,OverwritePrompt=true,Filter=selected switch{RTExportFormat.Csv=>"CSV (*.csv)|*.csv",RTExportFormat.Xlsx=>"Excel workbook (*.xlsx)|*.xlsx",RTExportFormat.Pdf=>"PDF (*.pdf)|*.pdf",RTExportFormat.RasterPdf=>"Raster PDF (*.pdf)|*.pdf",RTExportFormat.Json=>"JSON (*.json)|*.json",_=>"HTML (*.html)|*.html"}};
         if(save.ShowDialog(owner)!=DialogResult.OK)return false;var dateMode=calendar.SelectedItem is RTExportDateMode mode?mode:RTExportDateMode.DisplayCalendarText;
         using var stream=File.Create(save.FileName);
         switch(selected)
@@ -26,6 +26,7 @@ public static class RTExportDialog
             case RTExportFormat.Csv:RTGridExportService.WriteCsv(stream,grid,new RTExportOptions(dateMode));break;
             case RTExportFormat.Xlsx:RTGridExportService.WriteXlsx(stream,grid,new RTExportOptions(dateMode));break;
             case RTExportFormat.Pdf:RTGridExportService.WritePdf(stream,grid,new RTPdfExportOptions(Path.GetFileNameWithoutExtension(save.FileName),rtl.Checked));break;
+            case RTExportFormat.RasterPdf:RTGridExportService.WriteRasterPdf(stream,grid,new RTPdfExportOptions(Title:Path.GetFileNameWithoutExtension(save.FileName),RightToLeft:rtl.Checked));break;
             case RTExportFormat.Json:RTGridExportService.WriteJson(stream,grid,new RTJsonExportOptions(true,dateMode,true));break;
             case RTExportFormat.Html:RTGridExportService.WriteHtml(stream,grid,new RTHtmlExportOptions(Path.GetFileNameWithoutExtension(save.FileName),rtl.Checked,dateMode,true));break;
         }
