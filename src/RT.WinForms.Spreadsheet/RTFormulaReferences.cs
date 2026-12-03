@@ -91,5 +91,54 @@ public static partial class RTFormulaReferences
         return output.ToString();
     }
 
-    private static bool IsReferenceChar(char ch)=>char.IsLetterOrDigit(ch)||ch is '_' or '$';
+    public static string RenameSheet(string formula,string oldName,string newName)=>TransformSheet(formula,oldName,newName,false);
+    public static string RemoveSheet(string formula,string name)=>TransformSheet(formula,name,"#REF",true);
+
+    private static string TransformSheet(string formula,string oldName,string replacement,bool removed)
+    {
+        ArgumentNullException.ThrowIfNull(formula);var output=new StringBuilder(formula.Length+16);int i=0;
+        while(i<formula.Length)
+        {
+            if(formula[i]=='"')
+            {
+                output.Append('"');i++;
+                while(i<formula.Length){char ch=formula[i++];output.Append(ch);if(ch!='"')continue;if(i<formula.Length&&formula[i]=='"'){output.Append('"');i++;continue;}break;}
+                continue;
+            }
+
+            int save=i;string? sheet=null;bool quoted=false;
+            if(formula[i]=='\'')
+            {
+                quoted=true;i++;var b=new StringBuilder();
+                while(i<formula.Length)
+                {
+                    char ch=formula[i++];if(ch=='\''){if(i<formula.Length&&formula[i]=='\''){b.Append('\'');i++;continue;}sheet=b.ToString();break;}b.Append(ch);
+                }
+            }
+            else if(char.IsLetter(formula[i])||formula[i]=='_')
+            {
+                int start=i++;while(i<formula.Length&&(char.IsLetterOrDigit(formula[i])||formula[i] is '_' or '.'))i++;sheet=formula[start..i];
+            }
+
+            if(sheet is not null&&i<formula.Length&&formula[i]=='!'&&sheet.Equals(oldName,StringComparison.OrdinalIgnoreCase))
+            {
+                if(removed){output.Append("#REF!");i++;continue;}
+                output.Append(QuoteSheetName(replacement));output.Append('!');i++;continue;
+            }
+
+            i=save;output.Append(formula[i++]);
+        }
+        return output.ToString();
+    }
+
+    public static string QuoteSheetName(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        bool simple=(char.IsLetter(name[0])||name[0]=='_')&&name.All(ch=>char.IsLetterOrDigit(ch)||ch is '_' or '.');
+        return simple?name:"'"+name.Replace("'","''") + "'";
+    }
+
+    private static bool IsReferenceChar(char ch)=>char.IsLetterOrDigit(ch)||ch is '_' or '
+}
+;
 }
