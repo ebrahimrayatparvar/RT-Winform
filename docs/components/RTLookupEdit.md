@@ -1,6 +1,11 @@
 # RTLookupEdit
-Searchable modal lookup with unique typed keys, captions and ValueChanged. SetItems replaces the list. Search is local and synchronous; remote paging and custom popup rendering are pending.
+
+![Concept preview](../images/RTLookupEdit.svg)
+
+Searchable typed lookup supporting both local item lists and asynchronous remote providers. Implement `IRTLookupProvider` for paged search and key resolution. Search input is debounced, stale requests are cancelled, `More` loads the next page, and `LoadFailed` surfaces provider errors.
+
 ```csharp
-lookup.SetItems(new[] { new RTLookupItem(1, "Active"), new RTLookupItem(2, "Inactive") });
-lookup.Value = 1;
+lookup.SetProvider(provider);
+lookup.PageSize = 100;
+lookup.Value = customerId;
 ```

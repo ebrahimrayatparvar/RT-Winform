@@ -1,7 +1,3 @@
 # RTMasterDetailView
 
-![نمای مفهومی](../images/RTMasterDetailView.svg)
-
-نمای Master/Detail دوپنله.
-
-تصویر بالا نمای مفهومی مستندات است و اسکرین‌شات اجرای واقعی برنامه نیست.
+نمای Master/Detail دوپنله اکنون BindAsync دارد. با تغییر ردیف Master، درخواست Detail قبلی Cancel و منبع جدید به‌صورت غیرهمزمان دریافت می‌شود. در زمان دریافت Loading نمایش داده می‌شود و خطا از DetailLoadFailed گزارش می‌شود.
