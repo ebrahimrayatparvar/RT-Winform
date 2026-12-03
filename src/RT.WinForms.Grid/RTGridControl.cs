@@ -28,6 +28,7 @@ public class RTGridControl : DataGridView
     private bool modernGridLines=true;
     private int rowHeight=-1;
     private int headerHeight=-1;
+    private Font? headerFont;
 
     [DefaultValue(true)]public bool AlternatingRows{get=>alternatingRows;set{alternatingRows=value;ApplyTheme();}}
     [DefaultValue(true)]public bool ModernGridLines{get=>modernGridLines;set{modernGridLines=value;ApplyTheme();}}
@@ -110,6 +111,7 @@ public class RTGridControl : DataGridView
         if(keyData==(Keys.Control|Keys.A)){SelectAll();return true;}
         return base.ProcessCmdKey(ref msg,keyData);
     }
+    protected override void OnFontChanged(EventArgs e){base.OnFontChanged(e);if(!IsDisposed&&IsHandleCreated)ApplyTheme();}
     private void CalendarChanged(object? s,EventArgs e)=>Invalidate();
     private void ThemeChanged(object? s,EventArgs e)=>ApplyTheme();
     private void ApplyTheme()
@@ -121,8 +123,10 @@ public class RTGridControl : DataGridView
         DefaultCellStyle.BackColor=t.Surface;DefaultCellStyle.ForeColor=t.Text;DefaultCellStyle.SelectionBackColor=RTRenderer.Blend(t.Accent,t.Surface,.08);DefaultCellStyle.SelectionForeColor=t.AccentText;
         DefaultCellStyle.Padding=new Padding(Math.Max(4,p.Metrics.Spacing/2),2,Math.Max(4,p.Metrics.Spacing/2),2);
         AlternatingRowsDefaultCellStyle.BackColor=alternatingRows?p.Palette.SurfaceAlt:t.Surface;AlternatingRowsDefaultCellStyle.ForeColor=t.Text;
-        ColumnHeadersDefaultCellStyle.BackColor=p.Palette.SurfaceAlt;ColumnHeadersDefaultCellStyle.ForeColor=t.Text;ColumnHeadersDefaultCellStyle.Font=new Font(Font,FontStyle.Bold);ColumnHeadersDefaultCellStyle.Padding=new Padding(Math.Max(4,p.Metrics.Spacing/2));ColumnHeadersDefaultCellStyle.SelectionBackColor=t.Surface;ColumnHeadersDefaultCellStyle.SelectionForeColor=t.Text;
+        ColumnHeadersDefaultCellStyle.BackColor=p.Palette.SurfaceAlt;ColumnHeadersDefaultCellStyle.ForeColor=t.Text;
+        var oldHeaderFont=headerFont;headerFont=new Font(Font,FontStyle.Bold);ColumnHeadersDefaultCellStyle.Font=headerFont;oldHeaderFont?.Dispose();
+        ColumnHeadersDefaultCellStyle.Padding=new Padding(Math.Max(4,p.Metrics.Spacing/2));ColumnHeadersDefaultCellStyle.SelectionBackColor=t.Surface;ColumnHeadersDefaultCellStyle.SelectionForeColor=t.Text;
         Invalidate();
     }
-    protected override void Dispose(bool disposing){if(disposing){RTThemeManager.Changed-=ThemeChanged;RTCalendar.Changed-=CalendarChanged;}base.Dispose(disposing);}
+    protected override void Dispose(bool disposing){if(disposing){RTThemeManager.Changed-=ThemeChanged;RTCalendar.Changed-=CalendarChanged;headerFont?.Dispose();headerFont=null;}base.Dispose(disposing);}
 }
