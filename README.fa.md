@@ -170,3 +170,7 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## Scheduler
 - [RTSchedulerControl](docs/fa/RTSchedulerControl.md): نمایش ماه/هفته/روز، تقویم شمسی/میلادی، Recurrence و Resource Lane با نگهداری DateTime میلادی در مدل.
+
+## Gantt و iCalendar
+- [RTGanttControl](docs/fa/RTGanttControl.md): Timeline پروژه با سلسله‌مراتب، Progress و Dependency.
+- [RTSchedulerIcsExporter](docs/fa/RTSchedulerIcsExporter.md): Import/Export فایل ICS و Recurrence.
