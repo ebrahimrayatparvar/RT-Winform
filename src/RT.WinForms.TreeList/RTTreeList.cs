@@ -21,7 +21,7 @@ public class RTTreeList:RTGridControl
             bool hasChildren=Children.ContainsKey(node.Key)||LazyCandidates.Contains(node.Key);
             string marker=hasChildren?Expanded.Contains(node.Key)?"▾ ":"▸ ":"  ";
             string check=ShowChecks?(Checks.GetValueOrDefault(node.Key) switch{CheckState.Checked=>"☑ ",CheckState.Indeterminate=>"◩ ",_=>"☐ "}):"";
-            return new string(' ',Math.Min(level,100)*3)+marker+check+Convert.ToString(value);
+            return marker+check+Convert.ToString(value);
         }
     }
     private readonly Source data=new();
@@ -30,12 +30,17 @@ public class RTTreeList:RTGridControl
     private Func<RTTreeNode,bool>? filter;
     private Func<RTTreeNode,IEnumerable<RTTreeNode>>? lazyLoader;
     [DefaultValue(false)]public bool ShowCheckBoxes{get=>data.ShowChecks;set{data.ShowChecks=value;Invalidate();}}
+    [DefaultValue(18)]public int IndentWidth{get;set;}=18;
+    [DefaultValue(18)]public int NodeImageSize{get;set;}=18;
+    [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public Func<RTTreeNode,Image?>? NodeImageSelector{get;set;}
     [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public IReadOnlyCollection<string> CheckedKeys=>data.Checks.Where(x=>x.Value==CheckState.Checked).Select(x=>x.Key).ToArray();
     [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public string? SelectedKey=>CurrentCell is null||CurrentCell.RowIndex<0||CurrentCell.RowIndex>=data.Rows.Count?null:data.Rows[CurrentCell.RowIndex].Node.Key;
     public RTTreeList()
     {
+        CellFormatting+=FormatTreeCell;CellPainting+=PaintTreeIcon;
         CellDoubleClick+=(_,e)=>{if(e.RowIndex>=0&&e.RowIndex<data.Rows.Count)Toggle(data.Rows[e.RowIndex].Node.Key);};
         KeyDown+=(_,e)=>{if(CurrentCell is null||CurrentCell.RowIndex<0||CurrentCell.RowIndex>=data.Rows.Count)return;var key=data.Rows[CurrentCell.RowIndex].Node.Key;if(e.KeyCode==Keys.Right){Expand(key);e.Handled=true;}else if(e.KeyCode==Keys.Left){Collapse(key);e.Handled=true;}else if(e.KeyCode==Keys.Space&&ShowCheckBoxes){SetChecked(key,data.Checks.GetValueOrDefault(key)!=CheckState.Checked,true);e.Handled=true;}};
     }
@@ -110,6 +115,21 @@ public class RTTreeList:RTGridControl
         object? result=null;foreach(var v in values)if(result is null||(kind==RTSummaryKind.Minimum?Comparer<object>.Default.Compare(v!,result)<0:Comparer<object>.Default.Compare(v!,result)>0))result=v;return result;
     }
     private IEnumerable<RTTreeNode> Descendants(string key){if(!data.Children.TryGetValue(key,out var children))yield break;foreach(var child in children){yield return child;foreach(var d in Descendants(child.Key))yield return d;}}
+    private void FormatTreeCell(object? sender,DataGridViewCellFormattingEventArgs e)
+    {
+        if(e.RowIndex<0||e.RowIndex>=data.Rows.Count||e.ColumnIndex<0||Columns[e.ColumnIndex].Name!=data.TreeColumn)return;
+        int level=data.Rows[e.RowIndex].Level;int image=NodeImageSelector?.Invoke(data.Rows[e.RowIndex].Node) is null?0:Math.Max(0,NodeImageSize)+4;
+        int indent=Math.Max(0,level*Math.Max(0,IndentWidth)+image);
+        e.CellStyle.Padding=RightToLeft==RightToLeft.Yes?new Padding(0,0,indent,0):new Padding(indent,0,0,0);
+    }
+    private void PaintTreeIcon(object? sender,DataGridViewCellPaintingEventArgs e)
+    {
+        if(e.RowIndex<0||e.RowIndex>=data.Rows.Count||e.ColumnIndex<0||Columns[e.ColumnIndex].Name!=data.TreeColumn||NodeImageSelector is null)return;
+        var image=NodeImageSelector(data.Rows[e.RowIndex].Node);if(image is null)return;
+        int size=Math.Min(Math.Max(8,NodeImageSize),Math.Max(8,e.CellBounds.Height-6));int level=data.Rows[e.RowIndex].Level;
+        int baseIndent=level*Math.Max(0,IndentWidth);int x=RightToLeft==RightToLeft.Yes?e.CellBounds.Right-baseIndent-size-4:e.CellBounds.Left+baseIndent+4;int y=e.CellBounds.Top+(e.CellBounds.Height-size)/2;
+        e.Paint(e.ClipBounds,DataGridViewPaintParts.All);e.Graphics.DrawImage(image,new Rectangle(x,y,size,size));e.Handled=true;
+    }
     public IReadOnlyList<RTTreeNode> VisibleNodes()=>data.Rows.Select(x=>x.Node).ToArray();
     private void Rebuild(){data.Rows.Clear();var stack=new Stack<(RTTreeNode Node,int Level)>();for(int i=roots.Length-1;i>=0;i--)stack.Push((roots[i],0));while(stack.TryPop(out var entry)){if(data.VisibleKeys is not null&&!data.VisibleKeys.Contains(entry.Node.Key))continue;data.Rows.Add(entry);if(data.Expanded.Contains(entry.Node.Key)&&data.Children.TryGetValue(entry.Node.Key,out var children))for(int i=children.Count-1;i>=0;i--)stack.Push((children[i],entry.Level+1));}}
 }
