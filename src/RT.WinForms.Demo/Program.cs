@@ -4,6 +4,9 @@ using RT.WinForms.Grid;
 using RT.WinForms.TreeList;
 using RT.WinForms.Pivot;
 using RT.WinForms.Export;
+using RT.WinForms.Charts;
+using RT.WinForms.Navigation;
+using RT.WinForms.Printing;
 
 internal static class Program
 {
@@ -51,6 +54,22 @@ internal static class Program
         var tree=new RTTreeList{Dock=DockStyle.Fill};Page("Tree List").Controls.Add(tree);
         tree.SetNodes(new[]{new RTTreeNode("company",null,new Dictionary<string,object?>{{"Name","Company"}}),new RTTreeNode("dev","company",new Dictionary<string,object?>{{"Name","Development"}}),new RTTreeNode("web","dev",new Dictionary<string,object?>{{"Name","Web applications"}}),new RTTreeNode("support","company",new Dictionary<string,object?>{{"Name","Support"}})},new[]{new RTGridColumn("Name","Department",typeof(string),280)},"Name");tree.ExpandAll();
         var pivot=new RTPivotGrid{Dock=DockStyle.Fill};Page("Pivot Grid").Controls.Add(pivot);pivot.Bind(orders,o=>o.Region,o=>o.Product,o=>o.Total);
+        var editors=new RTFlowLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(12),AutoScroll=true};
+        Page("Advanced Editors").Controls.Add(editors);
+        var lookup=new RTLookupEdit{Width=240};lookup.SetItems(new[]{new RTLookupItem(1,"Hardware"),new RTLookupItem(2,"Software")});lookup.Value=1;
+        editors.Controls.AddRange(new Control[]{new RTRoundedTextEdit{PlaceholderText="Rounded text",Width=220},lookup,new RTDatePicker{Value=DateTime.Today,Width=200},new RTDateRangeEdit{StartDate=DateTime.Today,EndDate=DateTime.Today.AddDays(7),Width=420},new RTColorEdit{Width=180},new RTFontEdit{Width=200},new RTTimeEdit{Width=120},new RTPasswordEdit{Width=220},new RTCalendarControl(),new RTSvgPictureBox{Svg="<svg viewBox='0 0 24 24'><path d='M4 12 L9 17 L20 6'/></svg>"},new RTButton{Text="Notifications",BadgeText="12",GradientEnd=Color.RoyalBlue},new RTButton{Text="Loading",Loading=true}});
+        var advanced=new RTGridView<Order>{Dock=DockStyle.Fill};
+        advanced.Bind(orders,new Dictionary<string,Func<Order,object?>>{{"Id",o=>o.Id},{"Region",o=>o.Region},{"Product",o=>o.Product},{"Date",o=>o.Date},{"Total",o=>o.Total}},columns);
+        advanced.SetSummary("Total",RTSummaryKind.Sum);advanced.AddConditionalRule(new RTConditionalRule("Total",v=>v is decimal d&&d>=900,Color.DarkGreen,Color.Honeydew));Page("Advanced Grid").Controls.Add(advanced);
+        
+        // Use an independent source so filtering the other tab cannot invalidate row indices.
+        var independent=new RTMemoryGridSource<Order>(orders,new Dictionary<string,Func<Order,object?>>{{"Id",o=>o.Id},{"Region",o=>o.Region},{"Product",o=>o.Product},{"Date",o=>o.Date},{"Total",o=>o.Total}});
+        var grouped=new RTNestedGridSource(independent,new[]{"Region","Product"},"Region",new[]{new RTGroupSummary("Total",RTSummaryKind.Sum)});
+        var nested=new RTGridControl{Dock=DockStyle.Fill};nested.SetSource(grouped,columns);nested.CellDoubleClick+=(_,e)=>{if(e.RowIndex>=0&&grouped.IsGroupRow(e.RowIndex)){grouped.Toggle(e.RowIndex);nested.RefreshRows();}};Page("Nested Groups").Controls.Add(nested);
+        var chart=new RTChartControl{Dock=DockStyle.Fill};chart.SetPoints(new[]{new RTChartPoint("Jan",120),new RTChartPoint("Feb",180),new RTChartPoint("Mar",95),new RTChartPoint("Apr",240)});
+        var chartPage=Page("Charts");chartPage.Controls.Add(chart);var chartKind=new RTComboBox{Dock=DockStyle.Top,DataSource=Enum.GetValues<RTChartKind>()};chartKind.SelectedIndexChanged+=(_,_)=>{if(chartKind.SelectedItem is RTChartKind kind)chart.Kind=kind;};chartPage.Controls.Add(chartKind);
+        var navigation=Page("Navigation");var ribbon=new RTRibbonControl();var ribbonPage=ribbon.AddPage("Home");ribbon.AddCommand(ribbonPage,"Preview",()=>{using var doc=new RTGridPrintDocument(independent,columns);doc.ShowPreview(form);});navigation.Controls.Add(ribbon);
+        var side=new RTSideBar{Dock=DockStyle.Left};side.AddItem("Editors",()=>tabs.SelectedIndex=0);side.AddItem("Grid",()=>tabs.SelectedIndex=2);navigation.Controls.Add(side);
         ApplyTheme();try{Application.Run(form);}finally{RTThemeManager.Changed-=changed;form.Dispose();selectedFont?.Dispose();}
     }
 }
