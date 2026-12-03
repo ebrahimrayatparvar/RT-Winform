@@ -30,7 +30,8 @@ public sealed record RTSpreadsheetCellStyle(
     bool Underline=false,
     DataGridViewContentAlignment Alignment=DataGridViewContentAlignment.NotSet,
     bool Wrap=false,
-    string? NumberFormat=null);
+    string? NumberFormat=null,
+    bool Locked=true);
 
 public readonly record struct RTCellAddress(int Row,int Column)
 {
