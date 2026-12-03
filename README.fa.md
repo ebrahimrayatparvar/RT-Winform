@@ -167,3 +167,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## Server Mode Grid
 - [RTServerGridControl](docs/fa/RTServerGridControl.md): اتصال مستقیم Grid به Provider صفحه‌ای Async با Cache محدود.
+
+## Scheduler
+- [RTSchedulerControl](docs/fa/RTSchedulerControl.md): نمایش ماه/هفته/روز، تقویم شمسی/میلادی، Recurrence و Resource Lane با نگهداری DateTime میلادی در مدل.
