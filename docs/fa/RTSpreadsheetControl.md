@@ -71,3 +71,10 @@ Referenceها می‌توانند نسبی یا مطلق/ترکیبی باشند
 Style هر سلول دارای `Locked` است. با Protect کردن Sheet، ویرایش سلول‌های Locked در UI متوقف می‌شود و می‌توان اجازه Formatting یا تغییر ساختار را جداگانه فعال کرد.
 
 رمز Protection با Salt و PBKDF2 hash می‌شود، اما **Protection رمزنگاری فایل نیست** و نباید برای نگهداری اطلاعات محرمانه به‌عنوان امنیت فایل در نظر گرفته شود.
+
+
+## Sort، Filter و View State
+
+Sort روی Range مقدار، Formula، Style و Validation را با Row جابه‌جا می‌کند و Relative/Absolute Reference را رعایت می‌کند. Range دارای Merge قبل از Sort باید Unmerge شود.
+
+Filter چندشرطی مقدار داده را تغییر نمی‌دهد و فقط Rowهای نامنطبق را مخفی می‌کند. View State شامل Freeze، عرض و Visibility ستون، Rowهای مخفی و Filterها در JSON Workbook ذخیره می‌شود.
