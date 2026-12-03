@@ -67,7 +67,9 @@ public static class RTDesignCatalog
         [typeof(RTDockPanel)]=("Containers","Docking surface",new Size(600,340)),
         [typeof(RTRibbonControl)]=("Navigation","Ribbon tabs and groups",new Size(680,150)),
         [typeof(RTSideBar)]=("Navigation","Side navigation",new Size(220,340)),
-        [typeof(RTBreadcrumb)]=("Navigation","Breadcrumb",new Size(520,40))
+        [typeof(RTBreadcrumb)]=("Navigation","Breadcrumb",new Size(520,40)),
+        [typeof(RTNavigationPane)]=("Navigation","Collapsible application navigation pane",new Size(620,360)),
+        [typeof(RTTileView)]=("Navigation","Responsive dashboard tile view",new Size(620,320))
     };
 
     private static readonly Lazy<IReadOnlyList<RTDesignComponent>> components=new(Build);
@@ -163,6 +165,8 @@ public static class RTPreviewFactory
             case RTRangeTrackBar r:r.Minimum=0;r.Maximum=100;r.SetRange(25,75);break;
             case RTRatingControl r:r.Value=4.5m;break;
             case RTThemePicker picker:picker.ApplyImmediately=false;break;
+            case RTTileView tiles:tiles.SetItems(new[]{new RTTileItem("orders","Orders","1,240 open"),new RTTileItem("customers","Customers","Active accounts"),new RTTileItem("reports","Reports","Sales and inventory")});break;
+            case RTNavigationPane pane:pane.AddPage("home","Home",new RTLabel{Text="Navigation content",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter});pane.AddPage("data","Data",new RTLabel{Text="Data content",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter});break;
             case RTStepProgress s:s.SetSteps(new[]{new RTStepItem("Account"),new RTStepItem("Address"),new RTStepItem("Review"),new RTStepItem("Done")});s.CurrentStep=2;break;
             case RTAvatar av:av.Initials="ER";av.Status=RTAvatarStatus.Online;break;
             case RTChip chip:chip.Text="Active";chip.Checkable=true;chip.Checked=true;chip.ShowCloseButton=true;break;
