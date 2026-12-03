@@ -19,11 +19,22 @@ public class RTButton : Button
     [Category("RT Appearance"),DefaultValue(false)] public bool Loading { get=>loading; set {loading=value;Invalidate();} }
     [Category("RT Appearance"),DefaultValue("")] public string BadgeText { get=>badgeText; set {badgeText=value??string.Empty;Invalidate();} }
     protected override void OnClick(EventArgs e) { if(!loading)base.OnClick(e); }
-    [Category("RT Appearance"), DefaultValue(-1)] public int CornerRadius { get => radius; set { radius = Math.Max(-1,value); Invalidate(); } }
-    [Category("RT Appearance"), DefaultValue(RTButtonShape.Rounded)] public RTButtonShape Shape { get => shape; set { shape=value; Invalidate(); } }
+    [Category("RT Appearance"), DefaultValue(-1)] public int CornerRadius { get => radius; set { radius = Math.Max(-1,value); UpdateRegion(); Invalidate(); } }
+    [Category("RT Appearance"), DefaultValue(RTButtonShape.Rounded)] public RTButtonShape Shape { get => shape; set { shape=value; UpdateRegion(); Invalidate(); } }
     [Category("RT Appearance"), DefaultValue(RTButtonStyle.Primary)] public RTButtonStyle VisualStyle { get => style; set { style=value; Invalidate(); } }
-    public RTButton() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor,true); BackColor=Color.Transparent; FlatStyle=FlatStyle.Flat; FlatAppearance.BorderSize=0; Size=new Size(140,40); RTThemeManager.Changed += ThemeChanged; }
-    private void ThemeChanged(object? s, EventArgs e) => Invalidate();
+    public RTButton() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor,true); BackColor=Color.Transparent; FlatStyle=FlatStyle.Flat; FlatAppearance.BorderSize=0; Size=new Size(140,40); RTThemeManager.Changed += ThemeChanged; UpdateRegion(); }
+    private void ThemeChanged(object? s, EventArgs e) { UpdateRegion(); Invalidate(); }
+    protected override void OnResize(EventArgs e) { base.OnResize(e); UpdateRegion(); }
+    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); UpdateRegion(); }
+    private void UpdateRegion()
+    {
+        if(Width<=0||Height<=0||shape==RTButtonShape.Rectangle){var old=Region;Region=null;old?.Dispose();return;}
+        var rect=new Rectangle(0,0,Width,Height);
+        if(shape==RTButtonShape.Circle){int d=Math.Min(Width,Height);rect=new Rectangle((Width-d)/2,(Height-d)/2,d,d);}
+        int logical=radius<0?RTThemeManager.Current.Radius:radius;
+        int r=shape is RTButtonShape.Pill or RTButtonShape.Circle?Math.Min(rect.Width,rect.Height)/2:LogicalToDeviceUnits(logical);
+        using var path=Rounded(rect,r);var next=new Region(path);var previous=Region;Region=next;previous?.Dispose();
+    }
     protected override void Dispose(bool disposing) { if(disposing) RTThemeManager.Changed -= ThemeChanged; base.Dispose(disposing); }
     protected override void OnMouseEnter(EventArgs e) { hover=true; Invalidate(); base.OnMouseEnter(e); }
     protected override void OnMouseLeave(EventArgs e) { hover=false; pressed=false; Invalidate(); base.OnMouseLeave(e); }
