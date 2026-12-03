@@ -50,7 +50,8 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTGridLayout](docs/components/RTGridLayout.md)
 - [RTGroupedGridSource](docs/components/RTGroupedGridSource.md)
 
-- [RTGridView](docs/components/RTGridView.md)
+- [RTGridView](docs/components/RTGridView.md) · [Persian](docs/fa/RTGridView.md)
+- [RTGridNavigator](docs/components/RTGridNavigator.md) · [Persian](docs/fa/RTGridNavigator.md)
 - [RTMasterDetailView](docs/components/RTMasterDetailView.md)
 
 - [RTRenderer](docs/components/RTRenderer.md)

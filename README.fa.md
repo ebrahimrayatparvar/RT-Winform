@@ -91,3 +91,6 @@ RTGridView با فیلتر ستون، مرتب‌سازی چندستونی، گ�
 ## Skin و Chart
 - [RTTheme](docs/fa/RTTheme.md): پروفایل کامل تم، Density و Skinهای جدید.
 - [RTChartControl](docs/fa/RTChartControl.md): نمودار چندسری، Legend، Doughnut و HorizontalBar.
+
+## تکمیل RTGridView
+[RTGridView](docs/fa/RTGridView.md) با جستجوی سریع، انتخاب مقادیر مشابه Excel و گروه‌بندی چندستونی تکمیل شد. [RTGridNavigator](docs/fa/RTGridNavigator.md) نیز برای حرکت ردیفی اضافه شد.
