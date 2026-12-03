@@ -128,7 +128,7 @@ RTXlsxWorkbookSerializer.Write("report.xlsx", workbook);
 RTXlsxWorkbookSerializer.Read("report.xlsx", workbook);
 ```
 
-The current XLSX bridge preserves multiple sheets, scalar values, booleans, Gregorian DateTime values and formulas. Shared strings are accepted on import. The exporter writes inline strings and a date number format. RT-only metadata such as validation rules, conditional rules and named-range UI metadata remain fully preserved in the native JSON workbook format; XLSX is intended as interoperability output/input rather than a lossless RT project format.
+The XLSX bridge preserves multiple sheets, scalar values, booleans, Gregorian DateTime values, formulas, merged ranges, local named ranges, external hyperlinks and classic Excel notes/comments. Notes are written with a comments part plus the legacy VML drawing required by desktop Excel. Shared strings are accepted on import. RT-only metadata such as validation rules, conditional rules and view state remain fully preserved in the native JSON workbook format; XLSX is intended as interoperability output/input rather than a lossless RT project format.
 
 
 ## Merge and protection
