@@ -13,6 +13,7 @@
   <Project Path="src/RT.WinForms.Design/RT.WinForms.Design.csproj" />
   <Project Path="src/RT.WinForms/RT.WinForms.csproj" />
   <Project Path="src/RT.WinForms.Demo/RT.WinForms.Demo.csproj" />
+  <Project Path="src/RT.WinForms.ToolboxTest/RT.WinForms.ToolboxTest.csproj" />
   <Project Path="src/RT.WinForms.DesignHost/RT.WinForms.DesignHost.csproj" />
   <Project Path="src/RT.WinForms.Benchmarks/RT.WinForms.Benchmarks.csproj" />
   <Project Path="tests/RT.WinForms.SmokeTests/RT.WinForms.SmokeTests.csproj" />
