@@ -25,6 +25,11 @@
     <ProjectReference Include="../RT.WinForms.Design/RT.WinForms.Design.csproj" />
   </ItemGroup>
 
+  <!--
+    The consumer installs/references only RT.WinForms. Internally the suite stays
+    modular, but every module assembly and XML documentation file is embedded
+    into the same NuGet package for each target framework.
+  -->
   <Target Name="IncludeRTWinFormsModulesInPackage">
     <ItemGroup>
       <BuildOutputInPackage Include="$(OutputPath)RT.WinForms.*.dll"
