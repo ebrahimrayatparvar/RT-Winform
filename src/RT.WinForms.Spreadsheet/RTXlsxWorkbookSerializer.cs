@@ -23,13 +23,13 @@ public static class RTXlsxWorkbookSerializer
     {
         ArgumentNullException.ThrowIfNull(output);ArgumentNullException.ThrowIfNull(workbook);
         using var zip=new ZipArchive(output,ZipArchiveMode.Create,true,Encoding.UTF8);
-        var sheets=workbook.Sheets.ToArray();
+        var sheets=workbook.Sheets.ToArray();var styles=new RTXlsxStyleCatalog(workbook);
         WriteXml(zip,"[Content_Types].xml",ContentTypes(sheets.Length));
         WriteXml(zip,"_rels/.rels",RootRelationships());
         WriteXml(zip,"xl/workbook.xml",WorkbookXml(sheets));
         WriteXml(zip,"xl/_rels/workbook.xml.rels",WorkbookRelationships(sheets.Length));
-        WriteXml(zip,"xl/styles.xml",StylesXml());
-        for(int i=0;i<sheets.Length;i++)WriteXml(zip,$"xl/worksheets/sheet{i+1}.xml",SheetXml(sheets[i].Spreadsheet));
+        WriteXml(zip,"xl/styles.xml",styles.BuildXml());
+        for(int i=0;i<sheets.Length;i++)WriteXml(zip,$"xl/worksheets/sheet{i+1}.xml",SheetXml(sheets[i].Spreadsheet,styles));
     }
 
     public static void Read(string path,RTWorkbookControl workbook)
@@ -125,7 +125,7 @@ public static class RTXlsxWorkbookSerializer
                 new XElement(Main+"cellStyles",new XAttribute("count",1),new XElement(Main+"cellStyle",new XAttribute("name","Normal"),new XAttribute("xfId",0),new XAttribute("builtinId",0)))));
     }
 
-    private static XDocument SheetXml(RTSpreadsheetControl sheet)
+    private static XDocument SheetXml(RTSpreadsheetControl sheet,RTXlsxStyleCatalog styles)
     {
         var data=new XElement(Main+"sheetData");
         foreach(var group in sheet.Model.StoredCells().GroupBy(x=>x.Address.Row).OrderBy(x=>x.Key))
@@ -134,15 +134,17 @@ public static class RTXlsxWorkbookSerializer
             foreach(var cell in group.OrderBy(x=>x.Address.Column))
             {
                 var address=cell.Address.ToString();var element=new XElement(Main+"c",new XAttribute("r",address));
+                bool isDate=cell.RawValue is DateTime or DateOnly;if(cell.Formula is not null)try{isDate=sheet.Model.GetValue(cell.Address) is DateTime or DateOnly;}catch{}
+                int styleIndex=styles.IndexOf(sheet.Model.GetStyle(cell.Address),isDate);if(styleIndex>0)element.SetAttributeValue("s",styleIndex);
                 if(cell.Formula is not null)
                 {
                     element.Add(new XElement(Main+"f",NormalizeFormulaForExcel(cell.Formula)));
                     object? cached=null;try{cached=sheet.Model.GetValue(cell.Address);}catch{}
                     AddFormulaCachedValue(element,cached);
-                    if(cached is DateTime or DateOnly)element.SetAttributeValue("s","1");
+
                 }
                 else AddValue(element,cell.RawValue);
-                if(cell.RawValue is DateTime or DateOnly)element.SetAttributeValue("s","1");
+
                 row.Add(element);
             }
             data.Add(row);
