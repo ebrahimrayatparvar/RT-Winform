@@ -52,6 +52,7 @@ public static class RTDesignCatalog
         [typeof(RTKpiCard)]=("Visualization","KPI dashboard card",new Size(280,170)),
         [typeof(RTXYChartControl)]=("Visualization","Numeric XY chart",new Size(620,320)),
         [typeof(RTStepProgress)]=("Visualization","Step progress",new Size(560,90)),
+        [typeof(RTTimelineControl)]=("Visualization","Calendar-aware activity timeline",new Size(620,360)),
         [typeof(RTAvatar)]=("Visualization","Avatar and presence",new Size(64,64)),
         [typeof(RTChip)]=("Visualization","Checkable chip",new Size(120,32)),
         [typeof(RTProgressBar)]=("Visualization","Determinate/marquee progress",new Size(240,24)),
@@ -189,6 +190,7 @@ public static class RTPreviewFactory
             case RTGanttControl gantt:
                 gantt.SetTasks(new[]{new RTGanttTask("release","Release",DateTime.Today,DateTime.Today.AddDays(14),40),new RTGanttTask("api","Backend",DateTime.Today,DateTime.Today.AddDays(7),70,"release"),new RTGanttTask("ui","UI",DateTime.Today.AddDays(4),DateTime.Today.AddDays(12),45,"release")},new[]{new RTGanttDependency("api","ui")});break;
             case RTStepProgress s:s.SetSteps(new[]{new RTStepItem("Account"),new RTStepItem("Address"),new RTStepItem("Review"),new RTStepItem("Done")});s.CurrentStep=2;break;
+            case RTTimelineControl timeline:timeline.SetItems(new[]{new RTTimelineItem("a",DateTime.Now,"Created","Request created"),new RTTimelineItem("b",DateTime.Now.AddHours(-2),"Approved","Manager approved",Color.SeaGreen),new RTTimelineItem("c",DateTime.Now.AddDays(-1),"Submitted","Initial submission",Color.MediumPurple)});break;
             case RTAvatar av:av.Initials="ER";av.Status=RTAvatarStatus.Online;break;
             case RTChip chip:chip.Text="Active";chip.Checkable=true;chip.Checked=true;chip.ShowCloseButton=true;break;
             case RTProgressBar p:p.Value=68;p.ShowText=true;break;
