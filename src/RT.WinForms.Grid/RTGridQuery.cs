@@ -39,6 +39,9 @@ public static class RTGridQuery
         type=Nullable.GetUnderlyingType(type)??type;value=null;
         if(type==typeof(string)){value=text;return true;}
         if(type==typeof(DateTime)||type==typeof(DateOnly)){if(!RTCalendar.TryParse(text,out var date))return false;value=type==typeof(DateOnly)?(object)DateOnly.FromDateTime(date):date;return true;}
+        if(type==typeof(TimeOnly)){if(TimeOnly.TryParse(text,CultureInfo.CurrentCulture,DateTimeStyles.None,out var time)||TimeOnly.TryParse(text,CultureInfo.InvariantCulture,DateTimeStyles.None,out time)){value=time;return true;}return false;}
+        if(type==typeof(Guid)){if(Guid.TryParse(text,out var guid)){value=guid;return true;}return false;}
+        if(type.IsEnum){if(Enum.TryParse(type,text,true,out var parsed)){value=parsed;return true;}return false;}
         try{value=Convert.ChangeType(text,type,CultureInfo.CurrentCulture);return true;}catch(Exception e)when(e is FormatException or InvalidCastException or OverflowException){return false;}
     }
 }
