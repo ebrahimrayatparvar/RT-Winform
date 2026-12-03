@@ -1,6 +1,7 @@
 using RT.WinForms.Core;
 using RT.WinForms.Grid;
 using RT.WinForms.Export;
+using RT.WinForms.Spreadsheet;
 using System.IO.Compression;
 using System.Xml.Linq;
 static void Check(bool result,string name){if(!result)throw new Exception(name);Console.WriteLine("PASS: "+name);}
@@ -37,3 +38,21 @@ Check(groups.RowCount==8,"Nested grouping rows");
 Check(groups.IsGroupRow(0)&&(decimal)groups.GetValue(0,"Total")! ==30m,"Nested group sum");
 groups.Toggle(0);Check(groups.RowCount==4,"Collapse nested group");groups.ExpandAll();Check(groups.RowCount==8,"Expand nested group");
 var details=new RTInlineDetailSource(nestedSource,_=>nestedSource,"Region");details.Toggle(0);Check(details.RowCount==6&&details.IsDetailRow(1),"Inline details");details.Toggle(0);Check(details.RowCount==3,"Collapse details");
+
+var workbookModel=new RTSpreadsheetModel();
+workbookModel.SetValue(new RTCellAddress(0,0),10m);
+workbookModel.SetValue(new RTCellAddress(1,0),20m);
+workbookModel.SetFormula(new RTCellAddress(2,0),"=SUM(A1:A2)");
+Check(Convert.ToDecimal(workbookModel.GetValue(new RTCellAddress(2,0)))==30m,"Spreadsheet SUM formula");
+workbookModel.DefineName("Sales",new RTCellRange(new RTCellAddress(0,0),new RTCellAddress(1,0)));
+workbookModel.SetFormula(new RTCellAddress(3,0),"=AVERAGE(Sales)");
+Check(Convert.ToDecimal(workbookModel.GetValue(new RTCellAddress(3,0)))==15m,"Spreadsheet named range");
+workbookModel.SetNote(new RTCellAddress(0,0),"note");
+workbookModel.SetHyperlink(new RTCellAddress(0,0),"https://example.test");
+Check(workbookModel.GetNote(new RTCellAddress(0,0))=="note"&&workbookModel.GetHyperlink(new RTCellAddress(0,0))=="https://example.test","Spreadsheet metadata");
+var sortModel=new RTSpreadsheetModel();
+sortModel.SetValue(new RTCellAddress(0,0),"Name");sortModel.SetValue(new RTCellAddress(0,1),"Value");
+sortModel.SetValue(new RTCellAddress(1,0),"B");sortModel.SetValue(new RTCellAddress(1,1),2m);
+sortModel.SetValue(new RTCellAddress(2,0),"A");sortModel.SetValue(new RTCellAddress(2,1),1m);
+sortModel.SortRows(new RTCellRange(new RTCellAddress(0,0),new RTCellAddress(2,1)),0,false,true);
+Check(Convert.ToString(sortModel.GetValue(new RTCellAddress(1,0)))=="A","Spreadsheet range sort");
