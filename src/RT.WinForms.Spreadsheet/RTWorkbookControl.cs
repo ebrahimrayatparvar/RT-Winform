@@ -63,7 +63,7 @@ public class RTWorkbookControl:UserControl
     public void SaveJson(string path)
     {
         var dto=new WorkbookDto(sheets.Select(s=>new SheetDto(s.Name,s.Spreadsheet.SheetRows,s.Spreadsheet.SheetColumns,
-            s.Spreadsheet.Model.StoredCells().Select(c=>CellDto.From(c.Address,c.RawValue,c.Formula,s.Spreadsheet.Model.GetStyle(c.Address),s.Spreadsheet.Model.GetValidation(c.Address))).ToArray(),s.Spreadsheet.ConditionalRules.ToArray(),s.Spreadsheet.Model.NamedRanges.Select(n=>new NamedRangeDto(n.Key,n.Value.ToString())).ToArray())).ToArray());
+            s.Spreadsheet.Model.StoredCells().Select(c=>CellDto.From(c.Address,c.RawValue,c.Formula,s.Spreadsheet.Model.GetStyle(c.Address),s.Spreadsheet.Model.GetValidation(c.Address))).ToArray(),s.Spreadsheet.ConditionalRules.ToArray(),s.Spreadsheet.MergedRanges.Select(r=>r.ToString()).ToArray(),s.Spreadsheet.Model.NamedRanges.Select(n=>new NamedRangeDto(n.Key,n.Value.ToString())).ToArray())).ToArray());
         var full=Path.GetFullPath(path);Directory.CreateDirectory(Path.GetDirectoryName(full)!);File.WriteAllText(full,JsonSerializer.Serialize(dto,new JsonSerializerOptions{WriteIndented=true}));
     }
 
@@ -84,6 +84,7 @@ public class RTWorkbookControl:UserControl
                 if(cell.Validation is not null)sheet.Spreadsheet.Model.SetValidation(address,cell.Validation);
             }
             sheet.Spreadsheet.SetConditionalRules(sheetDto.ConditionalRules??Array.Empty<RTSpreadsheetConditionalRule>());
+            sheet.Spreadsheet.SetMergedRanges((sheetDto.MergedRanges??Array.Empty<string>()).Select(x=>RTCellRange.TryParse(x,out var range)?range:(RTCellRange?)null).Where(x=>x is not null).Select(x=>x!.Value));
             foreach(var named in sheetDto.NamedRanges??Array.Empty<NamedRangeDto>())if(RTCellRange.TryParse(named.Range,out var nr))try{sheet.Spreadsheet.Model.DefineName(named.Name,nr);}catch(ArgumentException){}
             sheet.Spreadsheet.Model.AcceptChanges();
         }
@@ -174,7 +175,7 @@ public class RTWorkbookControl:UserControl
     protected override void Dispose(bool disposing){if(disposing)ClearAll();base.Dispose(disposing);}
 
     private sealed record WorkbookDto(SheetDto[] Sheets);
-    private sealed record SheetDto(string Name,int Rows,int Columns,CellDto[] Cells,RTSpreadsheetConditionalRule[]? ConditionalRules,NamedRangeDto[]? NamedRanges);
+    private sealed record SheetDto(string Name,int Rows,int Columns,CellDto[] Cells,RTSpreadsheetConditionalRule[]? ConditionalRules,string[]? MergedRanges,NamedRangeDto[]? NamedRanges);
     private sealed record NamedRangeDto(string Name,string Range);
     private sealed record CellDto(string Address,string? Formula,string? Type,string? Value,RTSpreadsheetCellStyle? Style,RTSpreadsheetValidation? Validation)
     {
