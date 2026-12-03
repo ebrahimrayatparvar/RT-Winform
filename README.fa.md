@@ -158,3 +158,9 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## Virtual List و Pager
 - [RTVirtualListView و RTDataPager](docs/fa/RTVirtualListView.md)
+
+## PDF مستقل Raster
+- [RTPdfGridExporter](docs/fa/RTPdfGridExporter.md): خروجی PDF بدون وابستگی به Printer Driver با رندر مناسب فارسی و RTL.
+
+## انتخاب Theme و جهت رابط
+- [RTThemePicker](docs/fa/RTThemePicker.md): انتخاب Skin، Density و Accent در زمان اجرا و Helper تغییر RTL/LTR.
