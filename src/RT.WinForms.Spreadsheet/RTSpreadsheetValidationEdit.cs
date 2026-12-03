@@ -60,8 +60,7 @@ public class RTSpreadsheetValidationEdit:UserControl
         if(k is RTSpreadsheetValidationKind.WholeNumber or RTSpreadsheetValidationKind.Decimal or RTSpreadsheetValidationKind.TextLength){if(useMin.Checked)min=minNumber.Value;if(useMax.Checked)max=maxNumber.Value;}
         else if(k==RTSpreadsheetValidationKind.Date){if(useMin.Checked)minD=minDate.Value?.Date;if(useMax.Checked)maxD=maxDate.Value?.Date;}
         else if(k==RTSpreadsheetValidationKind.Time){if(useMin.Checked)min=minTime.Value.Hour*60+minTime.Value.Minute+minTime.Value.Second/60m;if(useMax.Checked)max=maxTime.Value.Hour*60+maxTime.Value.Minute+maxTime.Value.Second/60m;}
-        else if(k==RTSpreadsheetValidationKind.List)allowed=listValues.Text.Split(new[]{',',';','
-',''},StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).Distinct(StringComparer.CurrentCultureIgnoreCase).ToArray();
+        else if(k==RTSpreadsheetValidationKind.List)allowed=listValues.Text.Split(new[]{',',';','\n','\r'},StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).Distinct(StringComparer.CurrentCultureIgnoreCase).ToArray();
         return new RTSpreadsheetValidation(k,min,max,minD,maxD,allowed,allowBlank.Checked,string.IsNullOrWhiteSpace(errorMessage.Text)?null:errorMessage.Text.Trim());
     }
 
