@@ -26,8 +26,8 @@ public class RTRoundedTextEdit:UserControl
     [DefaultValue(null)]public Image? SuffixImage{get=>suffixImage;set{suffixImage=value;PerformLayout();Invalidate();}}
     [Browsable(true),DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
     public override string Text{get=>editor?.Text??base.Text;set{if(editor is null)base.Text=value;else editor.Text=value;}}
-    [Browsable(false)]public int SelectionStart{get=>editor.SelectionStart;set=>editor.SelectionStart=value;}
-    [Browsable(false)]public int SelectionLength{get=>editor.SelectionLength;set=>editor.SelectionLength=value;}
+    [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]public int SelectionStart{get=>editor.SelectionStart;set=>editor.SelectionStart=value;}
+    [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]public int SelectionLength{get=>editor.SelectionLength;set=>editor.SelectionLength=value;}
     public event EventHandler? PrefixClick;
     public event EventHandler? SuffixClick;
     public RTRoundedTextEdit()
