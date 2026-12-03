@@ -131,8 +131,9 @@ public class RTWorkbookControl:UserControl
 
     private static string Csv(string value,char separator)
     {
-        if(value.Contains(separator)||value.Contains('"')||value.Contains('
-')||value.Contains(''))return """+value.Replace(""","""")+""";return value;
+        if(value.Contains(separator)||value.Contains('"')||value.Contains('\n')||value.Contains('\r'))
+            return "\""+value.Replace("\"","\"\"")+"\"";
+        return value;
     }
     private static List<string> ParseCsv(string line,char separator)
     {
