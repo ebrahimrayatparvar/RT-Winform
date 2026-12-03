@@ -11,6 +11,7 @@ public sealed class RTTreeNodeEditedEventArgs:EventArgs
     public RTTreeNode OldNode{get;}public RTTreeNode NewNode{get;}
     public RTTreeNodeEditedEventArgs(RTTreeNode oldNode,RTTreeNode newNode){OldNode=oldNode;NewNode=newNode;}
 }
+[Designer("RTControlDesigner")]
 public class RTTreeList:RTGridControl
 {
     private sealed class Source:IRTGridSource

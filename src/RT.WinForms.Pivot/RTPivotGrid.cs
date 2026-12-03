@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using RT.WinForms.Grid;
 namespace RT.WinForms.Pivot;
@@ -8,6 +9,7 @@ public sealed class RTPivotDrillDownEventArgs:EventArgs
     public string RowKey{get;}public string ColumnKey{get;}public IReadOnlyList<object> Records{get;}
     public RTPivotDrillDownEventArgs(string rowKey,string columnKey,IReadOnlyList<object> records){RowKey=rowKey;ColumnKey=columnKey;Records=records;}
 }
+[Designer("RTControlDesigner")]
 public class RTPivotGrid:RTGridControl
 {
     private sealed class Cell{public decimal Sum,Min,Max;public int Count;public void Add(decimal v){if(Count==0){Min=Max=v;}else{Min=Math.Min(Min,v);Max=Math.Max(Max,v);}Sum+=v;Count++;}public object? Value(RTPivotAggregate kind)=>Count==0?null:kind switch{RTPivotAggregate.Count=>Count,RTPivotAggregate.Average=>Sum/Count,RTPivotAggregate.Min=>Min,RTPivotAggregate.Max=>Max,_=>Sum};}

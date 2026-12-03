@@ -169,6 +169,8 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [Typed grid group intervals](docs/components/RTGridGroupIntervals.md) · [Persian](docs/fa/RTGridGroupIntervals.md)
 
+- [Optional Visual Studio OOP designer companion](docs/components/RTVisualStudioDesigner.md) · [Persian](docs/fa/RTVisualStudioDesigner.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

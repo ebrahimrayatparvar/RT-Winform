@@ -4,6 +4,7 @@ using RT.WinForms.Core;
 namespace RT.WinForms.Controls;
 public enum RTButtonShape { Rectangle, Rounded, Pill, Circle }
 public enum RTButtonStyle { Primary, Outline, Flat }
+[Designer("RTControlDesigner")]
 public class RTButton : Button
 {
     private int radius = -1;

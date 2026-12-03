@@ -10,6 +10,7 @@ public sealed class RTChartHitEventArgs:EventArgs
 {
     public RTChartHit Hit{get;}public RTChartHitEventArgs(RTChartHit hit)=>Hit=hit;
 }
+[Designer("RTControlDesigner")]
 public class RTChartControl:Control
 {
     private RTChartSeries[] series=Array.Empty<RTChartSeries>();

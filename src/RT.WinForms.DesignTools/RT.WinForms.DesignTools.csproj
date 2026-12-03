@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>RT.WinForms.DesignTools</PackageId>
+    <Description>Optional out-of-process Visual Studio designer companion for RT WinForms.</Description>
+    <IsPackable>true</IsPackable>
+    <UseDesignerSDK>true</UseDesignerSDK>
+    <DisableImplicitNamespaceImports>true</DisableImplicitNamespaceImports>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);IncludeDesignerServer</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WinForms.Designer.SDK" Version="1.13.0-preview.2.24575.3" PrivateAssets="all" />
+    <ProjectReference Include="../RT.WinForms.Controls/RT.WinForms.Controls.csproj" />
+    <ProjectReference Include="../RT.WinForms.Grid/RT.WinForms.Grid.csproj" />
+    <ProjectReference Include="../RT.WinForms.TreeList/RT.WinForms.TreeList.csproj" />
+    <ProjectReference Include="../RT.WinForms.Pivot/RT.WinForms.Pivot.csproj" />
+    <ProjectReference Include="../RT.WinForms.Charts/RT.WinForms.Charts.csproj" />
+  </ItemGroup>
+  <Target Name="IncludeDesignerServer">
+    <PropertyGroup>
+      <_DesignerTfm Condition="'$(TargetFramework)' == 'net8.0-windows'">net8.0-windows7.0</_DesignerTfm>
+      <_DesignerTfm Condition="'$(TargetFramework)' == 'net10.0-windows'">net10.0-windows7.0</_DesignerTfm>
+      <_DesignerTfm Condition="'$(_DesignerTfm)' == ''">$(TargetFramework)</_DesignerTfm>
+    </PropertyGroup>
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(TargetPath)">
+        <PackagePath>lib/$(_DesignerTfm)/Design/WinForms/Server/</PackagePath>
+      </TfmSpecificPackageFile>
+    </ItemGroup>
+  </Target>
+</Project>

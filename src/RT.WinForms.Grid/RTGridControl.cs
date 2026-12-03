@@ -19,6 +19,7 @@ public sealed record RTGridColumn(string Key,string Caption,Type ValueType,int W
     public DataGridViewContentAlignment Alignment{get;init;}=DataGridViewContentAlignment.MiddleLeft;
     public DataGridViewContentAlignment HeaderAlignment{get;init;}=DataGridViewContentAlignment.MiddleLeft;
 }
+[Designer("RTControlDesigner")]
 public class RTGridControl : DataGridView
 {
     private IRTGridSource? source;

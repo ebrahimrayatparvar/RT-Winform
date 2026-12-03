@@ -109,3 +109,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## Group Interval نوع‌دار
 - [گروه‌بندی تاریخ، سال/ماه، حرف اول و بازه عددی](docs/fa/RTGridGroupIntervals.md)
+
+## Visual Studio OOP Designer
+- [Companion اختیاری DesignTools](docs/fa/RTVisualStudioDesigner.md)
