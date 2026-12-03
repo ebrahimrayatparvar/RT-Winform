@@ -70,6 +70,7 @@ public class RTTreeList:RTGridControl
 
     public event EventHandler? StructureChanged;
     public event EventHandler<RTTreeNodeEventArgs>? NodeLoaded;
+    public event EventHandler<Exception>? NodeLoadFailed;
     public event EventHandler<RTTreeNodeEditedEventArgs>? NodeEdited;
     public event EventHandler<RTTreeNodeCheckEventArgs>? NodeCheckStateChanged;
 
@@ -131,8 +132,8 @@ public class RTTreeList:RTGridControl
     public void Expand(string key)
     {
         EnsureUi();if(!data.Index.TryGetValue(key,out var node)||!HasPotentialChildren(node))return;
-        if(data.Expanded.Add(key)){RefreshStructure();_ = EnsureLoadedAsync(node,CancellationToken.None);}
-        else if(IsLazy&&!loaded.Contains(key))_ = EnsureLoadedAsync(node,CancellationToken.None);
+        if(data.Expanded.Add(key)){RefreshStructure();StartLazyLoad(node);}
+        else if(IsLazy&&!loaded.Contains(key))StartLazyLoad(node);
     }
     public async Task ExpandAsync(string key,CancellationToken cancellationToken=default)
     {
@@ -156,12 +157,19 @@ public class RTTreeList:RTGridControl
         RefreshStructure();
     }
 
+    private async void StartLazyLoad(RTTreeNode node)
+    {
+        try{await EnsureLoadedAsync(node,CancellationToken.None);RefreshStructure();}
+        catch(Exception ex){NodeLoadFailed?.Invoke(this,ex);}
+    }
+
     private async Task EnsureLoadedAsync(RTTreeNode parent,CancellationToken cancellationToken)
     {
         if(lazyLoader is null||loaded.Contains(parent.Key)||!HasPotentialChildren(parent))return;
         if(loading.TryGetValue(parent.Key,out var existing)){await existing;return;}
         async Task Load()
         {
+            await Task.Yield();
             try
             {
                 var received=(await lazyLoader(parent,cancellationToken))?.ToArray()??Array.Empty<RTTreeNode>();cancellationToken.ThrowIfCancellationRequested();
@@ -184,7 +192,13 @@ public class RTTreeList:RTGridControl
     public IReadOnlyList<RTTreeNode> GetPath(string key)
     {
         if(!data.Index.TryGetValue(key,out var node))return Array.Empty<RTTreeNode>();var result=new List<RTTreeNode>();
-        while(true){result.Add(node);if(node.ParentKey is null||!data.Index.TryGetValue(node.ParentKey,out node!))break;}result.Reverse();return result;
+        while(true)
+        {
+            result.Add(node);
+            if(node.ParentKey is null||!data.Index.TryGetValue(node.ParentKey,out var parent))break;
+            node=parent;
+        }
+        result.Reverse();return result;
     }
 
     public bool SelectNode(string key)
@@ -266,8 +280,8 @@ public class RTTreeList:RTGridControl
     public void RestoreLayout(string json)
     {
         EnsureUi();var state=JsonSerializer.Deserialize<RTTreeListLayoutState>(json)??throw new ArgumentException("Invalid tree layout.",nameof(json));
-        RTGridLayout.Restore(this,state.GridLayout);data.Expanded.Clear();data.Expanded.UnionWith(state.ExpandedKeys.Where(data.Index.ContainsKey));
-        checkStates.Clear();foreach(var pair in state.Checks)if(data.Index.ContainsKey(pair.Key))checkStates[pair.Key]=pair.Value;
+        RTGridLayout.Restore(this,state.GridLayout);data.Expanded.Clear();data.Expanded.UnionWith((state.ExpandedKeys??Array.Empty<string>()).Where(data.Index.ContainsKey));
+        checkStates.Clear();foreach(var pair in state.Checks??new Dictionary<string,CheckState>(StringComparer.Ordinal))if(data.Index.ContainsKey(pair.Key))checkStates[pair.Key]=pair.Value;
         indentWidth=Math.Clamp(state.IndentWidth,8,80);showCheckBoxes=state.ShowCheckBoxes;filterText=string.IsNullOrWhiteSpace(state.FilterText)?null:state.FilterText;filterPredicate=null;RefreshStructure(false);
         if(state.SelectedKey is not null)SelectNode(state.SelectedKey);
     }
