@@ -48,3 +48,10 @@ Conditional Formatting روی Range به فرم A1:D20 اعمال می‌شود 
 ## نوار فرمان Workbook
 
 `RTWorkbookCommandBar` عملیات افزودن، تغییر نام و حذف Sheet، ذخیره و بازکردن JSON Workbook و Import/Export CSV را بدون کدنویسی اضافی در اختیار کاربر قرار می‌دهد.
+
+
+## Reference و توابع Formula
+
+Referenceها می‌توانند نسبی یا مطلق/ترکیبی باشند: `A1`، `$A1`، `A$1` و `$A$1`. در Fill فقط بخش نسبی جابه‌جا می‌شود و متن شبیه A1 داخل رشته‌های نقل‌قول‌شده تغییر نمی‌کند.
+
+توابع منطقی IF/AND/OR/NOT، تاریخ TODAY/NOW/DATE/YEAR/MONTH/DAY و متن CONCAT/LEN/LEFT/RIGHT/MID/UPPER/LOWER/TEXT اضافه شده‌اند.
