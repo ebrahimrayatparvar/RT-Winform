@@ -42,7 +42,7 @@ RT.WinForms.Spreadsheet provides a lightweight virtual spreadsheet and multi-she
 
 ## Export and printing
 
-RT.WinForms.Export provides dependency-free CSV and XLSX, plus independent raster-PDF generation that supports Persian/RTL without relying on Microsoft Print to PDF. XLSX uses typed Excel dates by default and exposes explicit display-calendar/ISO text modes.
+RT.WinForms.Export provides dependency-free CSV and XLSX, independent raster-PDF generation for maximum Persian/RTL fidelity, and a searchable Unicode PDF backend that embeds a caller-supplied TrueType font as a Type0/CIDFont with ToUnicode/ActualText mapping. XLSX uses typed Excel dates by default and exposes explicit display-calendar/ISO text modes.
 
 RT.WinForms.Printing provides paginated Windows print preview and native printer integration. RTGridExportService exports the visible columns of a live grid in display order.
 
