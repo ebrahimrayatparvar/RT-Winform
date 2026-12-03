@@ -22,6 +22,10 @@ public class RTPivotDesigner<T>:UserControl
     private readonly RTButton swap=new(){Width=105,VisualStyle=RTButtonStyle.Outline};
     private readonly RTButton filter=new(){Width=95,VisualStyle=RTButtonStyle.Outline};
     private readonly RTLabel status=new(){AutoSize=true,Margin=new Padding(8,10,2,0)};
+    private readonly Label rowsCaption=Caption("");
+    private readonly Label columnsCaption=Caption("");
+    private readonly Label valuesCaption=Caption("");
+    private readonly Label aggregateCaption=Caption("");
     private IReadOnlyList<T> rows=Array.Empty<T>();
     private RTPivotField<T>[] fields=Array.Empty<RTPivotField<T>>();
     private RTPivotCalculatedValue[] calculated=Array.Empty<RTPivotCalculatedValue>();
@@ -40,10 +44,10 @@ public class RTPivotDesigner<T>:UserControl
     {
         var top=new FlowLayoutPanel{Dock=DockStyle.Top,Height=126,Padding=new Padding(8),AutoScroll=true,WrapContents=false};
         top.Controls.AddRange(new Control[]{
-            Caption("Rows"),rowFields,
-            Caption("Columns"),columnFields,
-            Caption("Values"),valueFields,
-            Caption("Aggregate"),aggregate,totals,apply,swap,filter,status});
+            rowsCaption,rowFields,
+            columnsCaption,columnFields,
+            valuesCaption,valueFields,
+            aggregateCaption,aggregate,totals,apply,swap,filter,status});
         Controls.Add(pivot);Controls.Add(top);
         apply.Click+=(_,_)=>Rebuild();
         swap.Click+=(_,_)=>SwapAxes();
@@ -60,7 +64,9 @@ public class RTPivotDesigner<T>:UserControl
     {
         totals.Text=RTLocalization.Text("Pivot.Totals","Totals");apply.Text=RTLocalization.Text("Common.Apply","Apply");
         swap.Text=RTLocalization.Text("Pivot.SwapAxes","Swap axes");
-        UpdateText();
+        filter.Text=filters.Length==0?RTLocalization.Text("Pivot.Filters","Filters"):RTLocalization.Text("Pivot.Filters","Filters")+" ("+filters.Length.ToString(CultureInfo.CurrentCulture)+")";
+        rowsCaption.Text=RTLocalization.Text("Pivot.Rows","Rows");columnsCaption.Text=RTLocalization.Text("Pivot.Columns","Columns");
+        valuesCaption.Text=RTLocalization.Text("Pivot.Values","Values");aggregateCaption.Text=RTLocalization.Text("Pivot.Aggregate","Aggregate");
     }
     private static Label Caption(string text)=>new(){Text=text,AutoSize=true,Margin=new Padding(8,10,2,0)};
     private void DeferredRebuild(object? s,ItemCheckEventArgs e){if(IsHandleCreated)BeginInvoke((Action)Rebuild);}
