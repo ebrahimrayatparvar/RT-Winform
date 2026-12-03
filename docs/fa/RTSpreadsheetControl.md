@@ -78,3 +78,10 @@ Style هر سلول دارای `Locked` است. با Protect کردن Sheet، و
 Sort روی Range مقدار، Formula، Style و Validation را با Row جابه‌جا می‌کند و Relative/Absolute Reference را رعایت می‌کند. Range دارای Merge قبل از Sort باید Unmerge شود.
 
 Filter چندشرطی مقدار داده را تغییر نمی‌دهد و فقط Rowهای نامنطبق را مخفی می‌کند. View State شامل Freeze، عرض و Visibility ستون، Rowهای مخفی و Filterها در JSON Workbook ذخیره می‌شود.
+
+
+## Note و Hyperlink
+
+هر سلول می‌تواند Note و Hyperlink مستقل داشته باشد. Note با علامت گوشه و Tooltip نمایش داده می‌شود. Hyperlink ظاهر Accent/Underline دارد و در DoubleClick فقط رویداد `HyperlinkActivated` را ایجاد می‌کند؛ کتابخانه URL را خودکار اجرا نمی‌کند.
+
+`RTSpreadsheetCellInfoDialog` برای ویرایش این دو مورد آماده است و JSON Workbook آن‌ها را ذخیره می‌کند.
