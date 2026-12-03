@@ -94,3 +94,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 - [RTPercentEdit](docs/fa/RTPercentEdit.md): ویرایشگر درصد با مقدار decimal و تبدیل مستقیم به/از مقدار کسری.
 - [RTDateTimeEdit](docs/fa/RTDateTimeEdit.md): ترکیب انتخاب تاریخ شمسی/میلادی و زمان؛ مقدار داخلی همیشه DateTime میلادی باقی می‌ماند.
 - [RTNullableDatePicker](docs/fa/RTNullableDatePicker.md): انتخابگر تاریخ Nullable با دکمه پاک کردن مقدار.
+
+## Summary Footer ستونی و Layoutهای نام‌دار
+- [راهنما](docs/fa/RTGridSummaryFooter.md)

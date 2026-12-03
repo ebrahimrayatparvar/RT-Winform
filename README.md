@@ -159,6 +159,8 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTDateTimeEdit](docs/components/RTDateTimeEdit.md) · [Persian](docs/fa/RTDateTimeEdit.md)
 - [RTNullableDatePicker](docs/components/RTNullableDatePicker.md) · [Persian](docs/fa/RTNullableDatePicker.md)
 
+- [RTGridSummaryFooter and named layouts](docs/components/RTGridSummaryFooter.md) · [Persian](docs/fa/RTGridSummaryFooter.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
