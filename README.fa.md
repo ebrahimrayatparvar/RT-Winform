@@ -87,3 +87,7 @@ RTGridView با فیلتر ستون، مرتب‌سازی چندستونی، گ�
 
 ## PDF مستقل
 [RTPdfExporter](docs/fa/RTPdfExporter.md) خروجی PDF تصویری چندصفحه‌ای با پشتیبانی از RTL، فارسی و تقویم فعال را بدون Microsoft Print to PDF تولید می‌کند.
+
+## Skin و Chart
+- [RTTheme](docs/fa/RTTheme.md): پروفایل کامل تم، Density و Skinهای جدید.
+- [RTChartControl](docs/fa/RTChartControl.md): نمودار چندسری، Legend، Doughnut و HorizontalBar.

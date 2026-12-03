@@ -58,7 +58,7 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTCardPanel](docs/components/RTCardPanel.md)
 - [RTDropDownButton](docs/components/RTDropDownButton.md)
 
-- [RTChartControl](docs/components/RTChartControl.md)
+- [RTChartControl](docs/components/RTChartControl.md) · [Persian](docs/fa/RTChartControl.md)
 - [RTNavigation](docs/components/RTNavigation.md)
 - [RTGridPrintDocument](docs/components/RTGridPrintDocument.md)
 
@@ -101,6 +101,8 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTAsyncGridSource](docs/components/RTAsyncGridSource.md) · [Persian](docs/fa/RTAsyncGridSource.md)
 - [RTFilterBuilder](docs/components/RTFilterBuilder.md) · [Persian](docs/fa/RTFilterBuilder.md)
 - [RTRepositoryEditors](docs/components/RTRepositoryEditors.md) · [Persian](docs/fa/RTRepositoryEditors.md) · [Persian](docs/fa/RTRepositoryEditors.md)
+
+- [RTTheme](docs/components/RTTheme.md) · [Persian](docs/fa/RTTheme.md)
 
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.

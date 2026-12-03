@@ -1,6 +1,15 @@
 # RTChartControl
-Owner-drawn bar, line, area, pie and indexed scatter charts with theme colors. Set Kind and SetPoints. Negative values work in Cartesian charts; pie ignores nonpositive values. Scatter uses indexed X coordinates. Legends, arbitrary X values, hit testing, zoom, decimation and live data streaming remain pending.
+
+![Concept preview](../images/RTChartControl.svg)
+
+Owner-drawn multi-series charts with Bar, Line, Area, Scatter, Pie, Doughnut and HorizontalBar modes. Series support names, optional colors and legends. `SetPoints` remains the simple single-series API; `SetSeries` enables dashboards with multiple data sets.
+
 ```csharp
 chart.Kind = RTChartKind.Line;
-chart.SetPoints(new[] { new RTChartPoint("Jan", 120), new RTChartPoint("Feb", 180) });
+chart.SetSeries(new[] {
+    new RTChartSeries("Revenue", revenue),
+    new RTChartSeries("Cost", cost, Color.IndianRed)
+});
 ```
+
+The illustration is a conceptual reference, not a runtime screenshot.
