@@ -81,6 +81,7 @@ public static class RTDesignCatalog
         [typeof(RTSpreadsheetControl)]=("Data","Editable formula spreadsheet",new Size(720,420)),
         [typeof(RTWorkbookControl)]=("Data","Multi sheet spreadsheet workbook",new Size(760,460)),
         [typeof(RTSpreadsheetFindPanel)]=("Data","Spreadsheet find and replace panel",new Size(720,44)),
+        [typeof(RTSpreadsheetFormatBar)]=("Data","Spreadsheet formatting toolbar",new Size(760,44)),
         [typeof(RTGanttControl)]=("Data","Hierarchical gantt timeline",new Size(760,420)),
         [typeof(RTSchedulerAgendaView)]=("Data","Upcoming scheduler occurrence agenda",new Size(720,340))
     };
