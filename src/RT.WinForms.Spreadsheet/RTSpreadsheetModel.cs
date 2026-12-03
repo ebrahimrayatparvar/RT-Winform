@@ -99,6 +99,16 @@ public sealed class RTSpreadsheetModel
         Validate(range.Start);Validate(range.End);namedRanges[name]=range;cache.Clear();Changed?.Invoke(this,EventArgs.Empty);
     }
     public bool RemoveName(string name){bool removed=namedRanges.Remove(name);if(removed){cache.Clear();Changed?.Invoke(this,EventArgs.Empty);}return removed;}
+    public void RenameExternalSheetReferences(string oldName,string newName)
+    {
+        bool changed=false;foreach(var key in formulas.Keys.ToArray()){string next=RTFormulaReferences.RenameSheet(formulas[key],oldName,newName);if(next!=formulas[key]){formulas[key]=next;changed=true;}}
+        if(changed){cache.Clear();Changed?.Invoke(this,EventArgs.Empty);}
+    }
+    public void RemoveExternalSheetReferences(string name)
+    {
+        bool changed=false;foreach(var key in formulas.Keys.ToArray()){string next=RTFormulaReferences.RemoveSheet(formulas[key],name);if(next!=formulas[key]){formulas[key]=next;changed=true;}}
+        if(changed){cache.Clear();Changed?.Invoke(this,EventArgs.Empty);}
+    }
     public bool TryGetName(string name,out RTCellRange range)=>namedRanges.TryGetValue(name,out range);
     public RTSpreadsheetCellStyle? GetStyle(RTCellAddress address)=>styles.TryGetValue(address,out var style)?style:null;
     public RTSpreadsheetValidation? GetValidation(RTCellAddress address)=>validations.TryGetValue(address,out var validation)?validation:null;
