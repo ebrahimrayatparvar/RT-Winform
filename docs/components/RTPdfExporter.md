@@ -18,7 +18,7 @@ RTPdfExporter.WritePdf(file, source, columns,
 
 `RTSearchablePdfExporter` embeds a caller-supplied TrueType `.ttf` as a Type0/CIDFont, writes vector text, a CID-to-glyph map and a ToUnicode map, and adds `ActualText` so logical cell content remains searchable/selectable.
 
-No font file is bundled with RT WinForms. Supply a font that your application is licensed to embed.
+No font file is bundled with RT WinForms. Supply a font that your application is licensed to embed. The exporter reads `OS/2.fsType` and rejects Restricted License Embedding and bitmap-only fonts for searchable text output.
 
 ```csharp
 RTGridExportService.SaveSearchablePdf(
