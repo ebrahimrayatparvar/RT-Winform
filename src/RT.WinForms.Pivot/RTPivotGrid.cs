@@ -66,8 +66,8 @@ public class RTPivotGrid : RTGridControl
             if(ShowTotals&&row==Rows.Length)
             {
                 if(column=="dimension")return "Grand Total";
-                int ti=int.Parse(column.AsSpan(1),System.Globalization.CultureInfo.InvariantCulture);var aggregate=Aggregates.TryGetValue(Cols[ti],out var mapped)?mapped:Aggregate;
-                return aggregate switch
+                int ti=int.Parse(column.AsSpan(1),System.Globalization.CultureInfo.InvariantCulture);var totalAggregate=Aggregates.TryGetValue(Cols[ti],out var totalMapped)?totalMapped:Aggregate;
+                return totalAggregate switch
                 {
                     RTPivotAggregate.Count=>Rows.Sum(r=>Cells.TryGetValue((r,Cols[ti]),out var c)?c.Count:0),
                     RTPivotAggregate.Sum=>Rows.Sum(r=>Cells.TryGetValue((r,Cols[ti]),out var c)?c.Sum:0),
@@ -78,8 +78,8 @@ public class RTPivotGrid : RTGridControl
                 };
             }
             if(column=="dimension")return Rows[row];
-            int i=int.Parse(column.AsSpan(1),System.Globalization.CultureInfo.InvariantCulture);var aggregate=Aggregates.TryGetValue(Cols[i],out var mapped)?mapped:Aggregate;
-            return Cells.TryGetValue((Rows[row],Cols[i]),out var cell)?cell.Value(aggregate):null;
+            int i=int.Parse(column.AsSpan(1),System.Globalization.CultureInfo.InvariantCulture);var rowAggregate=Aggregates.TryGetValue(Cols[i],out var rowMapped)?rowMapped:Aggregate;
+            return Cells.TryGetValue((Rows[row],Cols[i]),out var cell)?cell.Value(rowAggregate):null;
         }
         private object? AverageColumn(int i){decimal sum=0;int count=0;foreach(var r in Rows)if(Cells.TryGetValue((r,Cols[i]),out var c)){sum+=c.Sum;count+=c.Count;}return count==0?null:sum/count;}
         private object? MinMaxColumn(int i,bool min){decimal? value=null;foreach(var r in Rows)if(Cells.TryGetValue((r,Cols[i]),out var c)&&c.Count>0)value=value is null?(min?c.Min:c.Max):min?Math.Min(value.Value,c.Min):Math.Max(value.Value,c.Max);return value;}
