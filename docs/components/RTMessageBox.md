@@ -1,7 +1,5 @@
 # RTMessageBox
 
 ![Concept preview](../images/RTMessageBox.svg)
-Native message box adapter; owner, buttons and icon are configurable. Custom themed window is planned.
-```csharp
-RTMessageBox.Show(this, "Saved", "Information");
-```
+
+Themed modal message dialog using RT controls instead of the native MessageBox window. Common button combinations are supported; owner/caption/text remain compatible with the original helper API.

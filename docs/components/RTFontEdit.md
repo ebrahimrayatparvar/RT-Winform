@@ -1,6 +1,5 @@
-# RTFontEdit
-A font display and native font chooser. The setter clones the supplied font; the getter returns a caller-owned clone that must be disposed. ValueChanged reports changes. Custom font preview dialog is pending.
-```csharp
-var editor = new RTFontEdit();
-using var chosen = editor.Value;
-```
+# RTFontEdit / RTFontPicker
+
+![Concept preview](../images/RTFontEdit.svg)
+
+Font editor with a themed custom picker for installed family, size, bold/italic and live preview. Returned fonts are caller-owned clones.

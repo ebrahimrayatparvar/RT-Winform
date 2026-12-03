@@ -1,7 +1,5 @@
-# RTFontEdit
+# RTFontEdit / RTFontPicker
 
 ![نمای مفهومی](../images/RTFontEdit.svg)
 
-ویرایشگر فونت.
-
-تصویر بالا نمای مفهومی مستندات است و اسکرین‌شات اجرای واقعی برنامه نیست.
+انتخابگر فونت اختصاصی با Family، Size، Bold/Italic و Preview زنده اضافه شد. فونت خروجی یک Clone مستقل است.

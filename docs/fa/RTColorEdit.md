@@ -1,7 +1,5 @@
-# RTColorEdit
+# RTColorEdit / RTColorPicker
 
 ![نمای مفهومی](../images/RTColorEdit.svg)
 
-ویرایشگر رنگ.
-
-تصویر بالا نمای مفهومی مستندات است و اسکرین‌شات اجرای واقعی برنامه نیست.
+ویرایشگر رنگ اکنون از Color Picker اختصاصی RGBA با Alpha و Preview استفاده می‌کند و دیگر به ColorDialog بومی وابسته نیست.
