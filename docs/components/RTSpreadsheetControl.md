@@ -117,3 +117,15 @@ Additional functions include:
 - dynamic dates: `TODAY`, `NOW`
 - text: `CONCAT`, `LEN`, `LEFT`, `RIGHT`, `MID`, `UPPER`, `LOWER`, `TEXT`
 - dates: `DATE`, `YEAR`, `MONTH`, `DAY`
+
+
+## XLSX interoperability
+
+`RTXlsxWorkbookSerializer` reads and writes standard `.xlsx` files directly with ZIP/Open XML primitives; it does not require Microsoft Excel, Office Interop, EPPlus, ClosedXML or another spreadsheet package.
+
+```csharp
+RTXlsxWorkbookSerializer.Write("report.xlsx", workbook);
+RTXlsxWorkbookSerializer.Read("report.xlsx", workbook);
+```
+
+The current XLSX bridge preserves multiple sheets, scalar values, booleans, Gregorian DateTime values and formulas. Shared strings are accepted on import. The exporter writes inline strings and a date number format. RT-only metadata such as validation rules, conditional rules and named-range UI metadata remain fully preserved in the native JSON workbook format; XLSX is intended as interoperability output/input rather than a lossless RT project format.
