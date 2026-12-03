@@ -2,15 +2,50 @@
 
 ![Concept preview](../images/RTPivotGrid.svg)
 
-Sparse pivot aggregation with multiple measures, row totals, grand total and drill-down to original records. Double-clicking a value cell raises `DrillDownRequested`; `DrillDown(rowKey,columnKey)` can also be called directly. Sum, Count, Average, Min and Max are supported.
+Sparse virtual pivot aggregation with multiple row/column dimensions, multiple measures, calculated values, grand totals, typed filters, JSON layout persistence and drill-down to original records.
 
+## Drill-down
 
-`BindMulti` accepts independent aggregates per measure. A single pivot can therefore show, for example, Revenue=Sum, Orders=Count and Price=Average at the same time:
+Double-clicking a value cell raises `DrillDownRequested`. The event contains the logical row/column keys and the original source records behind the cell. Grand-total rows/columns resolve to the matching complete record set.
 
 ```csharp
-pivot.BindMulti(rows, x => x.Region, x => x.Month, new[] {
-    ("Revenue", (Func<Order,decimal>)(x => x.Total), RTPivotAggregate.Sum),
-    ("Orders", x => 1m, RTPivotAggregate.Count),
-    ("Average", x => x.Total, RTPivotAggregate.Average)
-});
+pivot.DrillDownRequested += (_, e) => {
+    var records = e.Records;
+};
+
+var rows = pivot.DrillDown("North", "2026");
 ```
+
+`RTPivotMatrix` configures the same drill-down index for multidimensional pivots, so `RTPivotWorkspace<T>` can show its detail grid for both simple and multi-dimensional layouts.
+
+## Filters and persistent layout
+
+`RTPivotDesigner<T>` accepts `RTFilter` conditions using the same typed operators as RTGrid.
+
+```csharp
+pivotDesigner.SetFilters(new[] {
+    new RTFilter("region", RTFilterOperator.Equals, "North"),
+    new RTFilter("date", RTFilterOperator.GreaterOrEqual,
+        new DateTime(2026, 1, 1))
+});
+
+string layout = pivotDesigner.CaptureLayout();
+// row/column/value fields, aggregate, totals and filters
+pivotDesigner.RestoreLayout(layout);
+```
+
+The built-in Filters button opens a typed filter editor. `FilteredRowCount` reports the number of source records used after filters.
+
+## Export
+
+Because `RTPivotGrid` derives from `RTGridControl`, the shared export facade can write the visible pivot directly:
+
+```csharp
+RTGridExportService.SaveXlsx("pivot.xlsx", pivot);
+RTGridExportService.SaveCsv("pivot.csv", pivot);
+RTGridExportService.SavePdf("pivot.pdf", pivot);
+```
+
+Export stays in `RT.WinForms.Export`; the Pivot assembly does not take an export dependency.
+
+Sum, Count, Average, Min and Max are supported. `BindMulti` can use an independent aggregate for every measure.
