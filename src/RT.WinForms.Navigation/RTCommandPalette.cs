@@ -1,7 +1,12 @@
 using RT.WinForms.Controls;
 using RT.WinForms.Core;
 namespace RT.WinForms.Navigation;
-public sealed record RTCommand(string Id,string Caption,string Category,Action Execute,Keys Shortcut=Keys.None,Func<bool>? IsEnabled=null,string? Keywords=null);
+public sealed record RTCommand(string Id,string Caption,string Category,Action Execute,Keys Shortcut=Keys.None,Func<bool>? IsEnabled=null,string? Keywords=null,Func<bool>? IsChecked=null,Func<string>? DynamicCaption=null)
+{
+    public string CurrentCaption=>DynamicCaption?.Invoke()??Caption;
+    public bool Enabled=>IsEnabled?.Invoke()!=false;
+    public bool Checked=>IsChecked?.Invoke()==true;
+}
 public static class RTCommandPalette
 {
     private sealed record Item(RTCommand Command,string Display);
@@ -18,8 +23,8 @@ public static class RTCommandPalette
         void Refresh()
         {
             string q=search.Query.Trim();var terms=q.Split(' ',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
-            var matches=all.Where(c=>c.IsEnabled?.Invoke()!=false&&terms.All(term=>(c.Caption+" "+c.Category+" "+c.Keywords+" "+c.Id).Contains(term,StringComparison.CurrentCultureIgnoreCase)))
-                .Select(c=>new Item(c,c.Caption+(c.Shortcut==Keys.None?"":"    "+c.Shortcut))).ToArray();
+            var matches=all.Where(c=>c.Enabled&&terms.All(term=>(c.CurrentCaption+" "+c.Category+" "+c.Keywords+" "+c.Id).Contains(term,StringComparison.CurrentCultureIgnoreCase)))
+                .Select(c=>new Item(c,c.CurrentCaption+(c.Shortcut==Keys.None?"":"    "+c.Shortcut))).ToArray();
             list.BeginUpdate();try{list.Items.Clear();list.Items.AddRange(matches.Cast<object>().ToArray());if(list.Items.Count>0)list.SelectedIndex=0;}finally{list.EndUpdate();}
         }
         void Execute(){if(list.SelectedItem is not Item item)return;form.Tag=item.Command;form.DialogResult=DialogResult.OK;form.Close();}
@@ -32,10 +37,14 @@ public sealed class RTCommandRegistry
 {
     private readonly Dictionary<string,RTCommand> commands=new(StringComparer.OrdinalIgnoreCase);
     public IReadOnlyCollection<RTCommand> Commands=>commands.Values.ToArray();
-    public void Register(RTCommand command){ArgumentNullException.ThrowIfNull(command);if(!commands.TryAdd(command.Id,command))throw new ArgumentException("Duplicate command id.",nameof(command));}
-    public bool Remove(string id)=>commands.Remove(id);
+    public event EventHandler? Changed;
+    public void Register(RTCommand command){ArgumentNullException.ThrowIfNull(command);if(!commands.TryAdd(command.Id,command))throw new ArgumentException("Duplicate command id.",nameof(command));Changed?.Invoke(this,EventArgs.Empty);}
+    public bool Remove(string id){bool removed=commands.Remove(id);if(removed)Changed?.Invoke(this,EventArgs.Empty);return removed;}
+    public bool TryGet(string id,out RTCommand command)=>commands.TryGetValue(id,out command!);
+    public RTCommand Get(string id)=>commands.TryGetValue(id,out var command)?command:throw new KeyNotFoundException("Unknown command: "+id);
+    public bool TryExecute(string id){if(!commands.TryGetValue(id,out var command)||!command.Enabled)return false;command.Execute();return true;}
     public bool TryExecuteShortcut(Keys keys)
     {
-        var command=commands.Values.FirstOrDefault(c=>c.Shortcut==keys&&c.IsEnabled?.Invoke()!=false);if(command is null)return false;command.Execute();return true;
+        var command=commands.Values.FirstOrDefault(c=>c.Shortcut==keys&&c.Enabled);if(command is null)return false;command.Execute();return true;
     }
 }
