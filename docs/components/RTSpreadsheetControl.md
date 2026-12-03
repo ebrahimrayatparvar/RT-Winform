@@ -105,3 +105,15 @@ var workbook = new RTWorkbookControl();
 var commands = new RTWorkbookCommandBar { Dock = DockStyle.Top };
 commands.Attach(workbook);
 ```
+
+
+## Formula reference rules
+
+References may be relative or mixed/absolute: `A1`, `$A1`, `A$1`, `$A$1`. Fill Down/Right changes only the relative row/column parts. Insert/Delete Row/Column structurally remap references even when they are absolute, while reference-looking text inside string literals is left unchanged.
+
+Additional functions include:
+
+- logical: `IF`, `AND`, `OR`, `NOT`
+- dynamic dates: `TODAY`, `NOW`
+- text: `CONCAT`, `LEN`, `LEFT`, `RIGHT`, `MID`, `UPPER`, `LOWER`, `TEXT`
+- dates: `DATE`, `YEAR`, `MONTH`, `DAY`
