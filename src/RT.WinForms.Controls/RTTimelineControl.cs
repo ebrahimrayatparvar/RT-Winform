@@ -72,14 +72,14 @@ public class RTTimelineControl:ScrollableControl
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        base.OnPaint(e);var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;e.Graphics.Clear(t.Surface);e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;hitBounds.Clear();
+        base.OnPaint(e);var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;e.Graphics.Clear(t.Surface);e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;hitBounds.Clear();
         var visible=VisibleItems();if(visible.Length==0){TextRenderer.DrawText(e.Graphics,RTLocalization.Text("Common.NoData","No data"),Font,ClientRectangle,p.MutedText,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);return;}
         if(orientation==RTTimelineOrientation.Vertical)PaintVertical(e.Graphics,visible);else PaintHorizontal(e.Graphics,visible);
     }
 
     private void PaintVertical(Graphics g,RTTimelineItem[] visible)
     {
-        var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;int gap=Math.Max(4,Gap),h=Math.Max(58,ItemHeight),lineX=RightToLeft==RightToLeft.Yes?Width-42:42;
+        var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;int gap=Math.Max(4,Gap),h=Math.Max(58,ItemHeight),lineX=RightToLeft==RightToLeft.Yes?Width-42:42;
         using var line=new Pen(t.Border,2);g.DrawLine(line,lineX,AutoScrollPosition.Y+gap,lineX,AutoScrollPosition.Y+gap+visible.Length*(h+gap)-gap);
         for(int i=0;i<visible.Length;i++)
         {
@@ -91,7 +91,7 @@ public class RTTimelineControl:ScrollableControl
 
     private void PaintHorizontal(Graphics g,RTTimelineItem[] visible)
     {
-        var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;int gap=Math.Max(4,Gap),w=Math.Max(140,ItemWidth),lineY=Math.Max(60,Height/2);
+        var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;int gap=Math.Max(4,Gap),w=Math.Max(140,ItemWidth),lineY=Math.Max(60,Height/2);
         using var line=new Pen(t.Border,2);g.DrawLine(line,AutoScrollPosition.X+gap,lineY,AutoScrollPosition.X+gap+visible.Length*(w+gap)-gap,lineY);
         for(int i=0;i<visible.Length;i++)
         {
