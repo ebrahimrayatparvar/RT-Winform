@@ -374,7 +374,7 @@ public class RTSpreadsheetControl:UserControl
 
     private void FormulaKeyDown(object? sender,KeyEventArgs e)
     {
-        if(e.KeyCode!=Keys.Enter||CurrentAddress is not RTCellAddress address)return;e.SuppressKeyPress=true;
+        if(e.KeyCode!=Keys.Enter||CurrentAddress is not RTCellAddress address)return;e.SuppressKeyPress=true;if(!CanUserEdit(address)){formulaBar.Invalid=true;return;}
         try{SetCell(address.Row,address.Column,ParseInput(formulaBar.Text));formulaBar.Invalid=false;grid.InvalidateCell(address.Column,address.Row);CellChanged?.Invoke(this,EventArgs.Empty);}
         catch(Exception){formulaBar.Invalid=true;}
     }
