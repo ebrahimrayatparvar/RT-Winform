@@ -36,7 +36,7 @@ RTChartControl نمودارهای چندسری با Legend، Hit Test، Tooltip�
 
 ## Export و Print
 
-CSV و XLSX بدون وابستگی Runtime خارجی تولید می‌شوند. تاریخ XLSX به‌صورت Typed Excel Date ذخیره می‌شود مگر اینکه DisplayCalendarText صریحاً انتخاب شود. RTPdfExporter فایل PDF مستقل چندصفحه‌ای و RTL/Persian-friendly می‌سازد. Print Preview بومی ویندوز نیز وجود دارد.
+CSV و XLSX بدون وابستگی Runtime خارجی تولید می‌شوند. تاریخ XLSX به‌صورت Typed Excel Date ذخیره می‌شود مگر اینکه DisplayCalendarText صریحاً انتخاب شود. برای PDF هم مسیر Raster با Fidelity بالای فارسی/RTL و هم `RTSearchablePdfExporter` با Embed فونت TrueType و متن قابل Search/Copy وجود دارد. Print Preview بومی ویندوز نیز موجود است.
 
 ## Navigation و Design
 
