@@ -27,7 +27,7 @@ jobs:
       - name: Pack unified package
         if: matrix.framework == 'net8.0-windows'
         run: |
-          dotnet pack src/RT.WinForms/RT.WinForms.csproj -c Release --no-build -o artifacts 2>&1 | Tee-Object -FilePath pack.log
+          dotnet pack src/RT.WinForms/RT.WinForms.csproj -c Release -o artifacts 2>&1 | Tee-Object -FilePath pack.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Run smoke tests
         run: |
