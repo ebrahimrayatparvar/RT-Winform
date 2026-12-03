@@ -5,12 +5,14 @@ namespace RT.WinForms.Controls;
 public sealed class RTDataFormApplyingEventArgs:CancelEventArgs
 {
     public object Model{get;}public RTDataFormApplyingEventArgs(object model)=>Model=model;
+    protected override void Dispose(bool disposing){if(disposing)validation.Dispose();base.Dispose(disposing);}
 }
 public class RTDataForm:UserControl
 {
     private readonly RTLayoutControl layout=new(){Dock=DockStyle.Fill};
     private readonly Dictionary<string,(PropertyDescriptor Property,Control Editor)> fields=new(StringComparer.Ordinal);
     private readonly Dictionary<Type,Func<PropertyDescriptor,Control>> factories=new();
+    private readonly RTValidationProvider validation=new();
     private object? model;
 
     [DefaultValue(true)]public bool IncludeReadOnlyProperties{get;set;}=true;
@@ -19,8 +21,9 @@ public class RTDataForm:UserControl
     public object? Model=>model;
     public event EventHandler<RTDataFormApplyingEventArgs>? Applying;
     public event EventHandler? Applied;
+    [Browsable(false)]public IReadOnlyDictionary<string,Control> FieldControls=>fields.ToDictionary(x=>x.Key,x=>x.Value.Editor,StringComparer.Ordinal);
 
-    public RTDataForm(){Controls.Add(layout);RegisterDefaults();}
+    public RTDataForm(){Controls.Add(layout);RegisterDefaults();HandleCreated+=(_,_)=>{if(FindForm() is ContainerControl c)validation.Bind(c);};}
 
     public void RegisterEditor(Type propertyType,Func<PropertyDescriptor,Control> factory)
     {
@@ -39,6 +42,14 @@ public class RTDataForm:UserControl
     }
 
     public Control? GetEditor(string propertyName)=>fields.TryGetValue(propertyName,out var field)?field.Editor:null;
+    public void ApplyValidation(RTValidationResult result)
+    {
+        validation.Apply(result,FieldControls);
+    }
+    public async Task<RTValidationResult> ValidateAsync(Func<object,CancellationToken,Task<RTValidationResult>> validator,CancellationToken cancellationToken=default)
+    {
+        ArgumentNullException.ThrowIfNull(validator);if(model is null)return RTValidationResult.Success();var result=await validator(model,cancellationToken);ApplyValidation(result);return result;
+    }
 
     public bool TryApply(out IReadOnlyDictionary<string,string> errors)
     {

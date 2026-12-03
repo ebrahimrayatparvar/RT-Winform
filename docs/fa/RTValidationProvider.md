@@ -1,3 +1,7 @@
-# RTValidationProvider
+# Validation Provider و Summary
 
-زیرساخت مشترک اعتبارسنجی برای مدل و کنترل‌ها. `IRTValidator<T>` برای اعتبارسنجی مدل و `RTValidationProvider` برای اتصال Ruleها به ErrorProvider ویندوز استفاده می‌شود. متد `ValidateAll` تمام Ruleها را یکجا بررسی می‌کند.
+![نمای مفهومی](../images/RTValidationProvider.svg)
+
+Validation اکنون هم Validator همزمان و هم Async Validator با CancellationToken دارد. `RTValidationProvider` خطا را کنار Editor و روی AccessibilityDescription نمایش می‌دهد و برای `RTRoundedTextEdit` حالت Invalid فعال می‌شود.
+
+`RTValidationSummary` خطاها، هشدارها و Infoها را لیست می‌کند و با دوبار کلیک Focus را به فیلد مربوط می‌برد. `RTDataForm` نیز FieldControls و متد اعمال Validation را در اختیار برنامه می‌گذارد.
