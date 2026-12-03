@@ -17,10 +17,10 @@ public class RTPivotDesigner<T>:UserControl
     private readonly CheckedListBox columnFields=new(){Width=190,Height=92,CheckOnClick=true,DisplayMember="Caption"};
     private readonly CheckedListBox valueFields=new(){Width=210,Height=92,CheckOnClick=true,DisplayMember="Caption"};
     private readonly RTComboBox aggregate=new(){Width=115,DropDownStyle=ComboBoxStyle.DropDownList,DataSource=Enum.GetValues<RTPivotAggregate>()};
-    private readonly RTCheckBox totals=new(){Text="Totals",Checked=true,AutoSize=true};
-    private readonly RTButton apply=new(){Text="Apply",Width=90};
-    private readonly RTButton swap=new(){Text="Swap axes",Width=105,VisualStyle=RTButtonStyle.Outline};
-    private readonly RTButton filter=new(){Text="Filters",Width=95,VisualStyle=RTButtonStyle.Outline};
+    private readonly RTCheckBox totals=new(){Checked=true,AutoSize=true};
+    private readonly RTButton apply=new(){Width=90};
+    private readonly RTButton swap=new(){Width=105,VisualStyle=RTButtonStyle.Outline};
+    private readonly RTButton filter=new(){Width=95,VisualStyle=RTButtonStyle.Outline};
     private readonly RTLabel status=new(){AutoSize=true,Margin=new Padding(8,10,2,0)};
     private IReadOnlyList<T> rows=Array.Empty<T>();
     private RTPivotField<T>[] fields=Array.Empty<RTPivotField<T>>();
@@ -53,13 +53,21 @@ public class RTPivotDesigner<T>:UserControl
         valueFields.ItemCheck+=DeferredRebuild;
         aggregate.SelectedIndexChanged+=(_,_)=>Rebuild();
         totals.CheckedChanged+=(_,_)=>Rebuild();
+        RTSettings.Changed+=SettingsChanged;UpdateText();
+    }
+    private void SettingsChanged(object? sender,EventArgs e)=>UpdateText();
+    private void UpdateText()
+    {
+        totals.Text=RTLocalization.Text("Pivot.Totals","Totals");apply.Text=RTLocalization.Text("Common.Apply","Apply");
+        swap.Text=RTLocalization.Text("Pivot.SwapAxes","Swap axes");
+        UpdateText();
     }
     private static Label Caption(string text)=>new(){Text=text,AutoSize=true,Margin=new Padding(8,10,2,0)};
     private void DeferredRebuild(object? s,ItemCheckEventArgs e){if(IsHandleCreated)BeginInvoke((Action)Rebuild);}
 
     public void Bind(IReadOnlyList<T> data,IEnumerable<RTPivotField<T>> definitions)
     {
-        rows=data??throw new ArgumentNullException(nameof(data));fields=definitions.ToArray();
+        rows=data??throw new ArgumentNullException(nameof(data));fields=definitions.ToArray();filters=Array.Empty<RTFilter>();
         if(fields.Length<3||fields.Any(f=>string.IsNullOrWhiteSpace(f.Key))||fields.Select(x=>x.Key).Distinct(StringComparer.Ordinal).Count()!=fields.Length)
             throw new ArgumentException("At least three uniquely keyed fields are required.",nameof(definitions));
         var dimensions=fields.Where(f=>!IsNumeric(f.ValueType)).ToArray();
@@ -156,4 +164,5 @@ public class RTPivotDesigner<T>:UserControl
         status.Text=$"{rd.Length}R × {cd.Length}C × {vf.Length}V · {filteredRowCount:N0}/{rows.Count:N0}";LayoutChanged?.Invoke(this,EventArgs.Empty);
     }
     private static bool IsNumeric(Type type){type=Nullable.GetUnderlyingType(type)??type;return type==typeof(byte)||type==typeof(sbyte)||type==typeof(short)||type==typeof(ushort)||type==typeof(int)||type==typeof(uint)||type==typeof(long)||type==typeof(ulong)||type==typeof(float)||type==typeof(double)||type==typeof(decimal);}
+    protected override void Dispose(bool disposing){if(disposing)RTSettings.Changed-=SettingsChanged;base.Dispose(disposing);}
 }
