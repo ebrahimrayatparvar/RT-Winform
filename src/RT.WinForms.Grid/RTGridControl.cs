@@ -6,7 +6,19 @@ public interface IRTGridSource
     int RowCount { get; }
     object? GetValue(int row, string column);
 }
-public sealed record RTGridColumn(string Key,string Caption,Type ValueType,int Width=120);
+public sealed record RTGridColumn(string Key,string Caption,Type ValueType,int Width=120)
+{
+    public int MinimumWidth{get;init;}=20;
+    public bool Visible{get;init;}=true;
+    public bool Frozen{get;init;}
+    public bool ReadOnly{get;init;}=true;
+    public bool Resizable{get;init;}=true;
+    public string? Format{get;init;}
+    public object? NullValue{get;init;}
+    public string? ToolTipText{get;init;}
+    public DataGridViewContentAlignment Alignment{get;init;}=DataGridViewContentAlignment.MiddleLeft;
+    public DataGridViewContentAlignment HeaderAlignment{get;init;}=DataGridViewContentAlignment.MiddleLeft;
+}
 public class RTGridControl : DataGridView
 {
     private IRTGridSource? source;
@@ -26,13 +38,25 @@ public class RTGridControl : DataGridView
     {
         ArgumentNullException.ThrowIfNull(data);ArgumentNullException.ThrowIfNull(columns);
         var specs=columns.ToArray();
-        if(specs.Any(c=>string.IsNullOrWhiteSpace(c.Key)||c.Width<5||c.ValueType is null)||specs.Select(c=>c.Key).Distinct(StringComparer.Ordinal).Count()!=specs.Length)throw new ArgumentException("Invalid column definitions.",nameof(columns));
+        if(specs.Any(c=>string.IsNullOrWhiteSpace(c.Key)||c.Width<5||c.MinimumWidth<5||c.Width<c.MinimumWidth||c.ValueType is null)||specs.Select(c=>c.Key).Distinct(StringComparer.Ordinal).Count()!=specs.Length)throw new ArgumentException("Invalid column definitions.",nameof(columns));
         if(data.RowCount<0)throw new ArgumentOutOfRangeException(nameof(data));
         SuspendLayout();
         try
         {
             RowCount=0;Columns.Clear();definitions.Clear();source=data;
-            foreach(var spec in specs){definitions.Add(spec.Key,spec);Columns.Add(new DataGridViewTextBoxColumn{Name=spec.Key,HeaderText=spec.Caption,ValueType=spec.ValueType,Width=spec.Width,SortMode=DataGridViewColumnSortMode.Programmatic});}
+            foreach(var spec in specs)
+            {
+                definitions.Add(spec.Key,spec);
+                var style=new DataGridViewCellStyle{Alignment=spec.Alignment};
+                if(!string.IsNullOrWhiteSpace(spec.Format))style.Format=spec.Format;
+                if(spec.NullValue is not null)style.NullValue=spec.NullValue;
+                var headerStyle=new DataGridViewCellStyle{Alignment=spec.HeaderAlignment};
+                Columns.Add(new DataGridViewTextBoxColumn{
+                    Name=spec.Key,HeaderText=spec.Caption,ValueType=spec.ValueType,Width=spec.Width,MinimumWidth=spec.MinimumWidth,
+                    Visible=spec.Visible,Frozen=spec.Frozen,ReadOnly=spec.ReadOnly,Resizable=spec.Resizable?DataGridViewTriState.True:DataGridViewTriState.False,
+                    ToolTipText=spec.ToolTipText??string.Empty,DefaultCellStyle=style,HeaderCell={Style=headerStyle},SortMode=DataGridViewColumnSortMode.Programmatic
+                });
+            }
             if(Columns.Count>0)RowCount=data.RowCount;
         }
         finally{ResumeLayout();}

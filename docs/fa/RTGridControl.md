@@ -2,6 +2,4 @@
 
 ![نمای مفهومی](../images/RTGridControl.svg)
 
-گرید مجازی پایه با Theme، تاریخ، Column Chooser و Pin.
-
-تصویر بالا نمای مفهومی مستندات است و اسکرین‌شات اجرای واقعی برنامه نیست.
+تعریف ستون RTGridColumn اکنون Width، MinimumWidth، Visible، Frozen، ReadOnly، Resizable، Format، NullValue، Tooltip و Alignment متن و Header را پشتیبانی می‌کند. Column Chooser، جابه‌جایی ستون و Repository Editorها نیز قابل استفاده هستند.
