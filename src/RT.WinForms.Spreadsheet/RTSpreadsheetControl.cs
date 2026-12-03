@@ -23,6 +23,14 @@ public class RTSpreadsheetControl:UserControl
     [DefaultValue(true)]public bool ShowFormulaBar{get=>bar.Visible;set=>bar.Visible=value;}
     [Browsable(false)]public RTSpreadsheetModel Model=>model;
     [Browsable(false)]public RTCellAddress? CurrentAddress=>grid.CurrentCell is null?null:new(grid.CurrentCell.RowIndex,grid.CurrentCell.ColumnIndex);
+    [Browsable(false)]public RTCellRange? SelectedRange
+    {
+        get
+        {
+            var cells=grid.SelectedCells.Cast<DataGridViewCell>().ToArray();if(cells.Length==0)return null;
+            return new RTCellRange(new(cells.Min(x=>x.RowIndex),cells.Min(x=>x.ColumnIndex)),new(cells.Max(x=>x.RowIndex),cells.Max(x=>x.ColumnIndex)));
+        }
+    }
     [Browsable(false)]public DataGridView Grid=>grid;
     [Browsable(false)]public IReadOnlyList<RTSpreadsheetConditionalRule> ConditionalRules=>conditionalRules;
 
