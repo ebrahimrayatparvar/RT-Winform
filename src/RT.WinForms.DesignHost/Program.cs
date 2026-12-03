@@ -1,5 +1,6 @@
 using System.Drawing.Imaging;
 using RT.WinForms.Core;
+using RT.WinForms.Controls;
 using RT.WinForms.Design;
 using RT.WinForms.Navigation;
 
@@ -40,7 +41,7 @@ internal static class Program
         if(control.Width>width-56)control.Width=Math.Max(80,width-56);
         if(control.Height>height-76)control.Height=Math.Max(40,height-76);
         form.Controls.Add(control);
-        form.Controls.Add(new Label{Text=item.Category+" / "+item.Name+" — "+item.Description,AutoSize=true,Location=new Point(28,12)});
+        form.Controls.Add(new RTLabel{Text=item.Category+" / "+item.Name+" — "+item.Description,AutoSize=true,Location=new Point(28,12),Tone=RTLabelTone.Muted});
         RTDesignPresets.ApplyRtl(form,rtl);
         form.Show();Application.DoEvents();form.PerformLayout();Application.DoEvents();
         using var bitmap=new Bitmap(form.ClientSize.Width,form.ClientSize.Height,PixelFormat.Format32bppPArgb);
@@ -50,23 +51,23 @@ internal static class Program
     private static void RunInteractive(string[] args)
     {
         using var form=new RTForm{Text="RT WinForms Design Host",Width=1320,Height=820,StartPosition=FormStartPosition.CenterScreen};
-        var top=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,WrapContents=false,Padding=new Padding(5)};
-        var search=new TextBox{Width=260,PlaceholderText="Search component..."};
-        var skin=new ComboBox{Width=140,DropDownStyle=ComboBoxStyle.DropDownList,DataSource=Enum.GetValues<RTSkin>()};
-        var density=new ComboBox{Width=120,DropDownStyle=ComboBoxStyle.DropDownList,DataSource=Enum.GetValues<RTDensity>()};
-        var rtl=new CheckBox{Text="RTL",AutoSize=true,Margin=new Padding(10,8,6,0)};
-        var copyCode=new Button{Text="Copy C#",AutoSize=true};
+        var top=new RTFlowLayoutPanel{Dock=DockStyle.Top,Height=48,WrapContents=false,Padding=new Padding(5),AlternateSurface=true};
+        var search=new RTTextBox{Width=260,PlaceholderText="Search component..."};
+        var skin=new RTComboBox{Width=140,DropDownStyle=ComboBoxStyle.DropDownList,DataSource=Enum.GetValues<RTSkin>()};
+        var density=new RTComboBox{Width=120,DropDownStyle=ComboBoxStyle.DropDownList,DataSource=Enum.GetValues<RTDensity>()};
+        var rtl=new RTCheckBox{Text="RTL",AutoSize=true,Margin=new Padding(10,8,6,0)};
+        var copyCode=new RTButton{Text="Copy C#",AutoSize=true,VisualStyle=RTButtonStyle.Outline};
         top.Controls.AddRange(new Control[]{search,skin,density,rtl,copyCode});
 
-        var outer=new SplitContainer{Dock=DockStyle.Fill,SplitterDistance=340};
-        var list=new ListBox{Dock=DockStyle.Fill,DisplayMember=nameof(RTDesignComponent.Name)};
-        var category=new ComboBox{Dock=DockStyle.Top,DropDownStyle=ComboBoxStyle.DropDownList};
+        var outer=new RTSplitContainer{Dock=DockStyle.Fill,SplitterDistance=340,ShowGrip=true};
+        var list=new RTListBox{Dock=DockStyle.Fill,DisplayMember=nameof(RTDesignComponent.Name)};
+        var category=new RTComboBox{Dock=DockStyle.Top,DropDownStyle=ComboBoxStyle.DropDownList};
         category.Items.Add("All");foreach(var c in RTDesignCatalog.Components.Select(x=>x.Category).Distinct().OrderBy(x=>x))category.Items.Add(c);category.SelectedIndex=0;
         outer.Panel1.Controls.Add(list);outer.Panel1.Controls.Add(category);
 
-        var right=new SplitContainer{Dock=DockStyle.Fill,SplitterDistance=650};
-        var preview=new Panel{Dock=DockStyle.Fill,AutoScroll=true,Padding=new Padding(24)};
-        var inspector=new PropertyGrid{Dock=DockStyle.Fill,ToolbarVisible=true,HelpVisible=true,PropertySort=PropertySort.Categorized};
+        var right=new RTSplitContainer{Dock=DockStyle.Fill,SplitterDistance=650,ShowGrip=true};
+        var preview=new RTScrollPanel{Dock=DockStyle.Fill,Padding=new Padding(24)};
+        var inspector=new RTPropertyGrid{Dock=DockStyle.Fill,ToolbarVisible=true,HelpVisible=true,PropertySort=PropertySort.Categorized};
         right.Panel1.Controls.Add(preview);right.Panel2.Controls.Add(inspector);outer.Panel2.Controls.Add(right);
         form.Controls.Add(outer);form.Controls.Add(top);
         Control? active=null;
@@ -88,10 +89,10 @@ internal static class Program
             try
             {
                 active=RTPreviewFactory.Create(item);active.Location=new Point(24,38);preview.Controls.Add(active);
-                preview.Controls.Add(new Label{Text=item.Category+" / "+item.Name+" — "+item.Description,AutoSize=true,Location=new Point(24,12)});
+                preview.Controls.Add(new RTLabel{Text=item.Category+" / "+item.Name+" — "+item.Description,AutoSize=true,Location=new Point(24,12),Tone=RTLabelTone.Muted});
                 inspector.SelectedObject=active;RTDesignPresets.ApplyRtl(active,rtl.Checked);
             }
-            catch(Exception ex){preview.Controls.Add(new Label{Text=ex.Message,AutoSize=true,ForeColor=Color.Firebrick});}
+            catch(Exception ex){preview.Controls.Add(new RTLabel{Text=ex.Message,AutoSize=true,Tone=RTLabelTone.Danger});}
         }
         search.TextChanged+=(_,_)=>RefreshList();category.SelectedIndexChanged+=(_,_)=>RefreshList();list.SelectedIndexChanged+=(_,_)=>ShowPreview();
         skin.SelectedIndexChanged+=(_,_)=>ApplyHostTheme();density.SelectedIndexChanged+=(_,_)=>ApplyHostTheme();rtl.CheckedChanged+=(_,_)=>ApplyHostTheme();
