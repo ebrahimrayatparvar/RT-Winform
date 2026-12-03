@@ -126,6 +126,9 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTThemePicker](docs/components/RTThemePicker.md) · [Persian](docs/fa/RTThemePicker.md)
 
 - [RTComboEdit](docs/components/RTComboEdit.md) · [Persian](docs/fa/RTComboEdit.md)
+- [RTImageComboBox](docs/components/RTImageComboBox.md) · [Persian](docs/fa/RTImageComboBox.md)
+- [RTGridLookupEdit](docs/components/RTGridLookupEdit.md) · [Persian](docs/fa/RTGridLookupEdit.md)
+- [RTTimeSpanEdit](docs/components/RTTimeSpanEdit.md) · [Persian](docs/fa/RTTimeSpanEdit.md)
 - [RTNumericEdit](docs/components/RTNumericEdit.md) · [Persian](docs/fa/RTNumericEdit.md)
 - [Design-time support](docs/design-time.md) · [Persian](docs/fa/design-time.md)
 
