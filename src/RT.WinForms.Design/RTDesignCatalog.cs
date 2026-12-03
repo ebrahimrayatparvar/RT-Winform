@@ -72,7 +72,8 @@ public static class RTDesignCatalog
         [typeof(RTNavigationPane)]=("Navigation","Collapsible application navigation pane",new Size(620,360)),
         [typeof(RTTileView)]=("Navigation","Responsive dashboard tile view",new Size(620,320)),
         [typeof(RTSchedulerControl)]=("Data","Calendar-aware month week and day scheduler",new Size(760,460)),
-        [typeof(RTSchedulerNavigator)]=("Navigation","Scheduler navigation toolbar",new Size(560,44))
+        [typeof(RTSchedulerNavigator)]=("Navigation","Scheduler navigation toolbar",new Size(560,44)),
+        [typeof(RTGanttControl)]=("Data","Hierarchical gantt timeline",new Size(760,420))
     };
 
     private static readonly Lazy<IReadOnlyList<RTDesignComponent>> components=new(Build);
@@ -180,6 +181,8 @@ public static class RTPreviewFactory
             case RTSchedulerControl scheduler:
                 scheduler.SetAppointments(new[]{new RTSchedulerAppointment("Planning",DateTime.Today.AddHours(9),DateTime.Today.AddHours(10),Color.RoyalBlue),new RTSchedulerAppointment("Review",DateTime.Today.AddDays(1).AddHours(13),DateTime.Today.AddDays(1).AddHours(14).AddMinutes(30),Color.MediumPurple)});
                 break;
+            case RTGanttControl gantt:
+                gantt.SetTasks(new[]{new RTGanttTask("release","Release",DateTime.Today,DateTime.Today.AddDays(14),40),new RTGanttTask("api","Backend",DateTime.Today,DateTime.Today.AddDays(7),70,"release"),new RTGanttTask("ui","UI",DateTime.Today.AddDays(4),DateTime.Today.AddDays(12),45,"release")},new[]{new RTGanttDependency("api","ui")});break;
             case RTStepProgress s:s.SetSteps(new[]{new RTStepItem("Account"),new RTStepItem("Address"),new RTStepItem("Review"),new RTStepItem("Done")});s.CurrentStep=2;break;
             case RTAvatar av:av.Initials="ER";av.Status=RTAvatarStatus.Online;break;
             case RTChip chip:chip.Text="Active";chip.Checkable=true;chip.Checked=true;chip.ShowCloseButton=true;break;
