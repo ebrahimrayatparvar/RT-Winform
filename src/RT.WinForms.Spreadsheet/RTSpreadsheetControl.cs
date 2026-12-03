@@ -308,11 +308,10 @@ public class RTSpreadsheetControl:UserControl
     public void PasteClipboard()
     {
         if(CurrentAddress is not RTCellAddress start||!Clipboard.ContainsText())return;
-        var lines=Clipboard.GetText().Replace("
-","
-").Replace('','
-').Split('
-');
+        var lines=Clipboard.GetText()
+            .Replace("\r\n","\n",StringComparison.Ordinal)
+            .Replace('\r','\n')
+            .Split('\n');
         for(int r=0;r<lines.Length;r++)
         {
             if(lines[r].Length==0&&r==lines.Length-1)continue;
@@ -517,8 +516,10 @@ public class RTSpreadsheetControl:UserControl
         }
         catch(RTCircularFormulaException){return "#CIRC!";}catch(DivideByZeroException){return "#DIV/0!";}catch(Exception){return "#ERR!";}
     }
-    private static string EscapeClipboard(string value)=>value.Replace("	"," ").Replace(""," ").Replace("
-"," ");
+    private static string EscapeClipboard(string value)=>value
+        .Replace("\t"," ",StringComparison.Ordinal)
+        .Replace("\r"," ",StringComparison.Ordinal)
+        .Replace("\n"," ",StringComparison.Ordinal);
 
     private void RowPostPaint(object? sender,DataGridViewRowPostPaintEventArgs e)
     {
