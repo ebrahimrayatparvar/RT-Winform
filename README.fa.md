@@ -164,3 +164,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## انتخاب Theme و جهت رابط
 - [RTThemePicker](docs/fa/RTThemePicker.md): انتخاب Skin، Density و Accent در زمان اجرا و Helper تغییر RTL/LTR.
+
+## Server Mode Grid
+- [RTServerGridControl](docs/fa/RTServerGridControl.md): اتصال مستقیم Grid به Provider صفحه‌ای Async با Cache محدود.
