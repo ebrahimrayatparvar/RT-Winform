@@ -27,7 +27,7 @@ public sealed class RTCommandBindingManager:IDisposable
         EventHandler click=(_,_)=>{if(command.Enabled)command.Execute();Refresh();};button.Click+=click;detach.Add(()=>button.Click-=click);
         void Update()
         {
-            if(button.IsDisposed)return;button.Enabled=command.Enabled;if(useCommandText)button.Text=command.CurrentCaption;
+            if(button.IsDisposed)return;button.Enabled=command.Enabled;button.Visible=command.Visible;if(useCommandText)button.Text=command.CurrentCaption;
             if(button is CheckBox check)check.Checked=command.Checked;
         }
         refreshers.Add(Update);Update();
@@ -41,7 +41,7 @@ public sealed class RTCommandBindingManager:IDisposable
         EventHandler click=(_,_)=>{if(command.Enabled)command.Execute();Refresh();};item.Click+=click;detach.Add(()=>item.Click-=click);
         void Update()
         {
-            if(item.IsDisposed)return;item.Enabled=command.Enabled;if(useCommandText)item.Text=command.CurrentCaption;
+            if(item.IsDisposed)return;item.Enabled=command.Enabled;item.Visible=command.Visible;if(useCommandText)item.Text=command.CurrentCaption;
             if(item is ToolStripMenuItem menu){menu.Checked=command.Checked;menu.ShortcutKeys=command.Shortcut;menu.ShowShortcutKeys=command.Shortcut!=Keys.None;}
             else if(item is ToolStripButton button)button.Checked=command.Checked;
         }
