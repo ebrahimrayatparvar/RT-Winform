@@ -1,0 +1,46 @@
+# RTSpreadsheetControl and RTWorkbookControl
+
+![Concept illustration](../images/RTSpreadsheetControl.svg)
+
+Lightweight spreadsheet module with no Office/Excel runtime dependency.
+
+## Spreadsheet
+
+`RTSpreadsheetControl` provides:
+
+- virtual editable cells with A/B/C column names and numbered rows
+- formula bar and cell address box
+- typed number, boolean and Gregorian `DateTime` values
+- Gregorian/Persian date display through `RTCalendar`
+- formulas with cell references and ranges
+- arithmetic, power and comparisons
+- `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `ROUND`, `ABS`, `IF`
+- circular-reference and divide-by-zero display errors
+- Ctrl+C / Ctrl+V TSV clipboard
+- Ctrl+D fill down and Ctrl+R fill right with relative-reference translation
+
+```csharp
+var sheet = new RTSpreadsheetControl();
+sheet.SetCell(0, 0, "Qty");
+sheet.SetCell(0, 1, "Price");
+sheet.SetCell(0, 2, "Total");
+sheet.SetCell(1, 0, 3m);
+sheet.SetCell(1, 1, 12.50m);
+sheet.SetCell(1, 2, "=A2*B2");
+sheet.SetCell(2, 2, "=IF(C2>30,\"High\",\"Normal\")");
+```
+
+Formula syntax uses invariant decimal `.` and comma argument separators.
+
+## Workbook
+
+`RTWorkbookControl` provides multiple closable/reorderable sheets, Add/Rename/Remove/Select APIs, typed JSON persistence and CSV import/export for the active sheet.
+
+```csharp
+var book = new RTWorkbookControl();
+book.AddSheet("Summary");
+book.SaveJson("report.rtwb.json");
+book.LoadJson("report.rtwb.json");
+```
+
+Formulas are currently sheet-local; cross-sheet references are intentionally not interpreted by the formula engine.
