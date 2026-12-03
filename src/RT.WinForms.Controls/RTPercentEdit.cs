@@ -10,7 +10,7 @@ public class RTPercentEdit:UserControl
     [DefaultValue(typeof(decimal),"100000")]public decimal Maximum{get=>numeric.Maximum;set=>numeric.Maximum=value;}
     [DefaultValue(2)]public int DecimalPlaces{get=>numeric.DecimalPlaces;set=>numeric.DecimalPlaces=value;}
     [DefaultValue(false)]public bool ValueIsFraction{get;set;}
-    [Browsable(false)]public decimal FractionValue{get=>ValueIsFraction?Value:Value/100m;set=>Value=ValueIsFraction?value:value*100m;}
+    [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]public decimal FractionValue{get=>ValueIsFraction?Value:Value/100m;set=>Value=ValueIsFraction?value:value*100m;}
     public event EventHandler? ValueChanged;
     public RTPercentEdit(){Height=36;Controls.Add(numeric);Controls.Add(suffix);numeric.ValueChanged+=(_,_)=>ValueChanged?.Invoke(this,EventArgs.Empty);}
 }
