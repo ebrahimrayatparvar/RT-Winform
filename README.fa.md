@@ -84,3 +84,6 @@ RTGridView با فیلتر ستون، مرتب‌سازی چندستونی، گ�
 
 ## Repository Editorهای گرید
 [RTRepositoryEditors](docs/fa/RTRepositoryEditors.md) برای Text، Numeric، CheckBox، Lookup، Date، Image و Button تکمیل شد و به RTEditableGridControl متصل است.
+
+## PDF مستقل
+[RTPdfExporter](docs/fa/RTPdfExporter.md) خروجی PDF تصویری چندصفحه‌ای با پشتیبانی از RTL، فارسی و تقویم فعال را بدون Microsoft Print to PDF تولید می‌کند.
