@@ -12,7 +12,7 @@ RT WinForms دو مسیر مستقل و بدون پکیج ثالث برای PDF 
 
 `RTSearchablePdfExporter` یک فونت TrueType که برنامه میزبان معرفی می‌کند Embed می‌کند و PDF متنی Type0/CIDFont می‌سازد. `ToUnicode` و `ActualText` نیز نوشته می‌شوند تا محتوای منطقی سلول‌ها قابل Search/Copy باشد.
 
-هیچ فایل فونتی داخل RT WinForms قرار داده نمی‌شود؛ برنامه باید فونتی را معرفی کند که مجوز Embed کردن آن را دارد.
+هیچ فایل فونتی داخل RT WinForms قرار داده نمی‌شود؛ برنامه باید فونتی را معرفی کند که مجوز Embed کردن آن را دارد. Exporter مقدار `OS/2.fsType` را می‌خواند و فونت‌های Restricted License Embedding یا Bitmap-only را برای PDF متنی رد می‌کند.
 
 ```csharp
 RTGridExportService.SaveSearchablePdf(
