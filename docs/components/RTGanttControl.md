@@ -17,6 +17,6 @@ gantt.Scale = RTGanttScale.Week;
 gantt.CollapseAll();
 ```
 
-Features include hierarchy validation, cycle detection, expand/collapse, task selection and activation, dependency connectors, progress overlays, Day/Week/Month time scales, scrolling and keyboard navigation.
+Features include hierarchy validation, hierarchy and dependency cycle detection, expand/collapse, task selection and activation, dependency connectors, progress overlays, Day/Week/Month time scales, scrolling and keyboard navigation. `TaskChanging` is cancellable; `UpdateTask`, `ShiftTask`, `ResizeTask` and `SetProgress` update tasks while preserving hierarchy state. Ctrl+Left/Right shifts the selected task by one day and numpad +/- changes progress by 5%.
 
 Date labels follow the global RT display calendar while task data remains Gregorian.
