@@ -61,3 +61,15 @@ Check(RTFormulaReferences.TryParse("$B$12",out var absoluteRef)&&absoluteRef.Abs
 Check(RTFormulaReferences.TranslateRelative("A1+$B$2+C$3+$D4",2,3)=="D3+$B$2+F$3+$D6","Relative formula translation");
 Check(RTFormulaReferences.TranslateRelative("Sheet1!A1+'Sales 1405'!B2",1,1)=="Sheet1!B2+'Sales 1405'!C3","Cross sheet relative translation");
 Check(RTFormulaReferences.RenameSheet("Sheet1!A1+'Sales 1405'!B2","Sales 1405","Archive 1405")=="Sheet1!A1+'Archive 1405'!B2","Quoted sheet rename");
+
+var formulaModel=new RTSpreadsheetModel();
+formulaModel.SetValue(new RTCellAddress(0,0),"hello");
+formulaModel.SetFormula(new RTCellAddress(0,1),"=UPPER(A1)");
+Check(Convert.ToString(formulaModel.GetValue(new RTCellAddress(0,1)))=="HELLO","Spreadsheet UPPER formula");
+formulaModel.SetFormula(new RTCellAddress(0,2),"=CONCAT(LEFT(A1,2),RIGHT(A1,2))");
+Check(Convert.ToString(formulaModel.GetValue(new RTCellAddress(0,2)))=="helo","Spreadsheet text functions");
+formulaModel.SetFormula(new RTCellAddress(0,3),"=IF(AND(2>1,NOT(FALSE)),DATE(2026,12,3),DATE(2000,1,1))");
+Check(formulaModel.GetValue(new RTCellAddress(0,3)) is DateTime fd&&fd==new DateTime(2026,12,3),"Spreadsheet logical date functions");
+formulaModel.SetFormula(new RTCellAddress(1,0),"=$A$1");
+formulaModel.InsertRows(0);
+Check(formulaModel.GetFormula(new RTCellAddress(2,0))=="$A$2","Spreadsheet structural reference shift");
