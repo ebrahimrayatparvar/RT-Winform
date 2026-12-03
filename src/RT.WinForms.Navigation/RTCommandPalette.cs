@@ -1,11 +1,12 @@
 using RT.WinForms.Controls;
 using RT.WinForms.Core;
 namespace RT.WinForms.Navigation;
-public sealed record RTCommand(string Id,string Caption,string Category,Action Execute,Keys Shortcut=Keys.None,Func<bool>? IsEnabled=null,string? Keywords=null,Func<bool>? IsChecked=null,Func<string>? DynamicCaption=null)
+public sealed record RTCommand(string Id,string Caption,string Category,Action Execute,Keys Shortcut=Keys.None,Func<bool>? IsEnabled=null,string? Keywords=null,Func<bool>? IsChecked=null,Func<string>? DynamicCaption=null,Func<bool>? IsVisible=null)
 {
     public string CurrentCaption=>DynamicCaption?.Invoke()??Caption;
     public bool Enabled=>IsEnabled?.Invoke()!=false;
     public bool Checked=>IsChecked?.Invoke()==true;
+    public bool Visible=>IsVisible?.Invoke()!=false;
 }
 public static class RTCommandPalette
 {
@@ -23,7 +24,7 @@ public static class RTCommandPalette
         void Refresh()
         {
             string q=search.Query.Trim();var terms=q.Split(' ',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
-            var matches=all.Where(c=>c.Enabled&&terms.All(term=>(c.CurrentCaption+" "+c.Category+" "+c.Keywords+" "+c.Id).Contains(term,StringComparison.CurrentCultureIgnoreCase)))
+            var matches=all.Where(c=>c.Visible&&c.Enabled&&terms.All(term=>(c.CurrentCaption+" "+c.Category+" "+c.Keywords+" "+c.Id).Contains(term,StringComparison.CurrentCultureIgnoreCase)))
                 .Select(c=>new Item(c,c.CurrentCaption+(c.Shortcut==Keys.None?"":"    "+c.Shortcut))).ToArray();
             list.BeginUpdate();try{list.Items.Clear();list.Items.AddRange(matches.Cast<object>().ToArray());if(list.Items.Count>0)list.SelectedIndex=0;}finally{list.EndUpdate();}
         }
