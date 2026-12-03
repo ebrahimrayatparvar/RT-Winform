@@ -51,6 +51,7 @@ public static class RTXlsxWorkbookSerializer
         var relationMap=rels.Root?.Elements(PackageRel+"Relationship").Where(x=>x.Attribute("Id") is not null).ToDictionary(x=>(string)x.Attribute("Id")!,x=>(string?)x.Attribute("Target")??"",StringComparer.Ordinal)??new();
         var shared=ReadSharedStrings(zip);
         var importedStyles=RTXlsxStyleReader.Read(zip);
+        var differentialStyles=RTXlsxStyleReader.ReadDifferentialStyles(zip);
 
         var sheetDefs=wb.Root?.Element(Main+"sheets")?.Elements(Main+"sheet").Select(x=>(
             Name:(string?)x.Attribute("name")??"Sheet",
@@ -64,7 +65,7 @@ public static class RTXlsxWorkbookSerializer
             string normalized=NormalizeWorksheetTarget(target);var entry=zip.GetEntry(normalized);if(entry is null)continue;
             var sheet=workbook.AddSheet(def.Name).Spreadsheet;
             var worksheetRels=ReadWorksheetRelationships(zip,normalized);
-            ReadSheet(entry,sheet,shared,importedStyles,worksheetRels.Hyperlinks);
+            ReadSheet(entry,sheet,shared,importedStyles,differentialStyles,worksheetRels.Hyperlinks);
             ReadWorksheetNotes(zip,normalized,worksheetRels.CommentsTarget,sheet);
             sheet.Model.AcceptChanges();
         }
@@ -172,6 +173,15 @@ public static class RTXlsxWorkbookSerializer
             foreach(var range in sheet.MergedRanges)merges.Add(new XElement(Main+"mergeCell",new XAttribute("ref",range.ToString())));
             root.Add(merges);
         }
+        if(sheet.ConditionalRules.Count>0)
+        {
+            int priority=1;
+            foreach(var rule in sheet.ConditionalRules)
+            {
+                if(!RTCellRange.TryParse(rule.Range,out _))continue;
+                root.Add(ConditionalFormattingXml(rule,styles.ConditionalStyleIndex(rule.Style),priority++));
+            }
+        }
         var validations=sheet.Model.StoredValidations().ToArray();
         if(validations.Length>0)
         {
@@ -228,7 +238,7 @@ public static class RTXlsxWorkbookSerializer
         }
     }
 
-    private static void ReadSheet(ZipArchiveEntry entry,RTSpreadsheetControl sheet,IReadOnlyList<string> shared,IReadOnlyDictionary<int,RTXlsxImportedStyle> styles,IReadOnlyDictionary<string,string> hyperlinkRelations)
+    private static void ReadSheet(ZipArchiveEntry entry,RTSpreadsheetControl sheet,IReadOnlyList<string> shared,IReadOnlyDictionary<int,RTXlsxImportedStyle> styles,IReadOnlyList<RTSpreadsheetCellStyle> differentialStyles,IReadOnlyDictionary<string,string> hyperlinkRelations)
     {
         var doc=Load(entry);var cells=doc.Descendants(Main+"c").ToArray();
         int maxRow=0,maxCol=0;
@@ -252,6 +262,22 @@ public static class RTXlsxWorkbookSerializer
                 _=>ReadNumeric(raw,importedStyle?.IsDate==true)};
             sheet.Model.SetValue(address,value);if(importedStyle?.Style is not null)sheet.Model.SetStyle(address,importedStyle.Style);
         }
+        var importedRules=new List<RTSpreadsheetConditionalRule>();
+        foreach(var group in doc.Descendants(Main+"conditionalFormatting"))
+        {
+            string ranges=(string?)group.Attribute("sqref")??"";
+            foreach(var cfRule in group.Elements(Main+"cfRule"))
+            {
+                if(!TryReadConditionalRule(cfRule,differentialStyles,out var parsed))continue;
+                foreach(var token in ranges.Split(' ',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries))
+                {
+                    string rangeText=token.Replace("$","",StringComparison.Ordinal);if(!RTCellRange.TryParse(rangeText,out _))continue;
+                    importedRules.Add(parsed with{Range=rangeText});
+                }
+            }
+        }
+        if(importedRules.Count>0)sheet.SetConditionalRules(importedRules);
+
         foreach(var element in doc.Descendants(Main+"dataValidation"))
         {
             if(!TryReadValidation(element,out var rule))continue;
@@ -274,6 +300,83 @@ public static class RTXlsxWorkbookSerializer
             sheet.Model.SetHyperlink(address,target);
         }
     }
+
+    private static XElement ConditionalFormattingXml(RTSpreadsheetConditionalRule rule,int dxfId,int priority)
+    {
+        var container=new XElement(Main+"conditionalFormatting",new XAttribute("sqref",rule.Range));
+        string type,op;string? formula1=null,formula2=null,text=null;var first=RTCellRange.TryParse(rule.Range,out var range)?range.Start:new RTCellAddress(0,0);string cell=first.ToString();
+        switch(rule.Operator)
+        {
+            case RTConditionalOperator.Equals:type="cellIs";op="equal";formula1=ConditionalValue(rule.Value);break;
+            case RTConditionalOperator.NotEquals:type="cellIs";op="notEqual";formula1=ConditionalValue(rule.Value);break;
+            case RTConditionalOperator.Greater:type="cellIs";op="greaterThan";formula1=ConditionalValue(rule.Value);break;
+            case RTConditionalOperator.GreaterOrEqual:type="cellIs";op="greaterThanOrEqual";formula1=ConditionalValue(rule.Value);break;
+            case RTConditionalOperator.Less:type="cellIs";op="lessThan";formula1=ConditionalValue(rule.Value);break;
+            case RTConditionalOperator.LessOrEqual:type="cellIs";op="lessThanOrEqual";formula1=ConditionalValue(rule.Value);break;
+            case RTConditionalOperator.Between:type="cellIs";op="between";formula1=ConditionalValue(rule.Value);formula2=ConditionalValue(rule.SecondValue);break;
+            case RTConditionalOperator.Contains:
+                type="containsText";op="containsText";text=rule.Value??"";formula1=$"NOT(ISERROR(SEARCH({ExcelQuoted(text)},{cell})))";break;
+            case RTConditionalOperator.StartsWith:
+                type="beginsWith";op="beginsWith";text=rule.Value??"";formula1=$"LEFT({cell},LEN({ExcelQuoted(text)}))={ExcelQuoted(text)}";break;
+            case RTConditionalOperator.EndsWith:
+                type="endsWith";op="endsWith";text=rule.Value??"";formula1=$"RIGHT({cell},LEN({ExcelQuoted(text)}))={ExcelQuoted(text)}";break;
+            case RTConditionalOperator.IsBlank:type="containsBlanks";op="";formula1=$"LEN(TRIM({cell}))=0";break;
+            case RTConditionalOperator.IsNotBlank:type="notContainsBlanks";op="";formula1=$"LEN(TRIM({cell}))>0";break;
+            default:throw new ArgumentOutOfRangeException(nameof(rule));
+        }
+        var element=new XElement(Main+"cfRule",new XAttribute("type",type),new XAttribute("dxfId",dxfId),new XAttribute("priority",priority));
+        if(op.Length>0)element.SetAttributeValue("operator",op);if(text is not null)element.SetAttributeValue("text",text);if(rule.StopIfTrue)element.SetAttributeValue("stopIfTrue",1);
+        if(formula1 is not null)element.Add(new XElement(Main+"formula",formula1));if(formula2 is not null)element.Add(new XElement(Main+"formula",formula2));
+        container.Add(element);return container;
+    }
+
+    private static bool TryReadConditionalRule(XElement element,IReadOnlyList<RTSpreadsheetCellStyle> styles,out RTSpreadsheetConditionalRule rule)
+    {
+        rule=new("A1",RTConditionalOperator.Equals,null,null,new());
+        int dxfId=(int?)element.Attribute("dxfId")??-1;var style=dxfId>=0&&dxfId<styles.Count?styles[dxfId]:new RTSpreadsheetCellStyle();
+        bool stop=(string?)element.Attribute("stopIfTrue") is "1" or "true" or "TRUE";
+        string type=(string?)element.Attribute("type")??"",op=(string?)element.Attribute("operator")??"",text=(string?)element.Attribute("text")??"";
+        var formulas=element.Elements(Main+"formula").Select(x=>x.Value).ToArray();string? value=formulas.Length>0?ConditionalValueFromExcel(formulas[0]):null,second=formulas.Length>1?ConditionalValueFromExcel(formulas[1]):null;
+        RTConditionalOperator? mapped=type switch{
+            "containsText"=>RTConditionalOperator.Contains,
+            "beginsWith"=>RTConditionalOperator.StartsWith,
+            "endsWith"=>RTConditionalOperator.EndsWith,
+            "containsBlanks"=>RTConditionalOperator.IsBlank,
+            "notContainsBlanks"=>RTConditionalOperator.IsNotBlank,
+            "cellIs"=>op switch{
+                "equal"=>RTConditionalOperator.Equals,"notEqual"=>RTConditionalOperator.NotEquals,
+                "greaterThan"=>RTConditionalOperator.Greater,"greaterThanOrEqual"=>RTConditionalOperator.GreaterOrEqual,
+                "lessThan"=>RTConditionalOperator.Less,"lessThanOrEqual"=>RTConditionalOperator.LessOrEqual,
+                "between"=>RTConditionalOperator.Between,_=>(RTConditionalOperator?)null},
+            _=>(RTConditionalOperator?)null};
+        if(mapped is null)return false;
+        if(mapped is RTConditionalOperator.Contains or RTConditionalOperator.StartsWith or RTConditionalOperator.EndsWith)value=text;
+        if(mapped is RTConditionalOperator.IsBlank or RTConditionalOperator.IsNotBlank){value=null;second=null;}
+        rule=new("A1",mapped.Value,value,second,style,stop);return true;
+    }
+
+    private static string ConditionalValue(string? value)
+    {
+        string text=(value??"").Trim();if(text.Length==0)return """";
+        if(decimal.TryParse(text,NumberStyles.Number,CultureInfo.CurrentCulture,out var number)||decimal.TryParse(text,NumberStyles.Number,CultureInfo.InvariantCulture,out number))
+            return number.ToString(CultureInfo.InvariantCulture);
+        if(RT.WinForms.Core.RTCalendar.TryParse(text,out var date))return $"DATE({date.Year},{date.Month},{date.Day})";
+        return ExcelQuoted(text);
+    }
+    private static string ConditionalValueFromExcel(string text)
+    {
+        text=(text??"").Trim();
+        if(text.StartsWith("DATE(",StringComparison.OrdinalIgnoreCase)&&text.EndsWith(')'))
+        {
+            var parts=text[5..^1].Split(',',StringSplitOptions.TrimEntries);
+            if(parts.Length==3&&int.TryParse(parts[0],out int y)&&int.TryParse(parts[1],out int m)&&int.TryParse(parts[2],out int d))
+                try{return RT.WinForms.Core.RTCalendar.Format(new DateTime(y,m,d));}catch(ArgumentOutOfRangeException){}
+        }
+        if(text.Length>=2&&text[0]=='"'&&text[^1]=='"')return text[1..^1].Replace("""",""",StringComparison.Ordinal);
+        if(decimal.TryParse(text,NumberStyles.Float,CultureInfo.InvariantCulture,out var number))return number.ToString(CultureInfo.CurrentCulture);
+        return text;
+    }
+    private static string ExcelQuoted(string value)=>"""+value.Replace(""","""",StringComparison.Ordinal)+""";
 
     private static XElement ValidationXml(RTCellAddress address,RTSpreadsheetValidation rule)
     {
