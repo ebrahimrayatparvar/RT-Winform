@@ -87,6 +87,17 @@ public class RTTabControl:TabControl
         TabPages.Remove(page);TabPages.Insert(Math.Min(target,TabPages.Count),page);SelectedTab=page;TabsReordered?.Invoke(this,EventArgs.Empty);
     }
 
+    protected override bool ProcessCmdKey(ref Message msg,Keys keyData)
+    {
+        if(ShowCloseButtons&&keyData==(Keys.Control|Keys.W)&&SelectedIndex>=0)
+        {
+            int index=SelectedIndex;var args=new RTTabClosingEventArgs(TabPages[index],index);TabClosing?.Invoke(this,args);
+            if(!args.Cancel){var page=TabPages[index];TabPages.Remove(page);page.Dispose();}
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg,keyData);
+    }
+
     private int HitTest(Point point){for(int i=0;i<TabPages.Count;i++)if(GetTabRect(i).Contains(point))return i;return -1;}
     protected override void Dispose(bool disposing){if(disposing)RTThemeManager.Changed-=ThemeChanged;base.Dispose(disposing);}
 }
