@@ -357,7 +357,7 @@ public static class RTXlsxWorkbookSerializer
 
     private static string ConditionalValue(string? value)
     {
-        string text=(value??"").Trim();if(text.Length==0)return """";
+        string text=(value??"").Trim();if(text.Length==0)return string.Concat("\"", "\"");
         if(decimal.TryParse(text,NumberStyles.Number,CultureInfo.CurrentCulture,out var number)||decimal.TryParse(text,NumberStyles.Number,CultureInfo.InvariantCulture,out number))
             return number.ToString(CultureInfo.InvariantCulture);
         if(RT.WinForms.Core.RTCalendar.TryParse(text,out var date))return $"DATE({date.Year},{date.Month},{date.Day})";
@@ -372,11 +372,11 @@ public static class RTXlsxWorkbookSerializer
             if(parts.Length==3&&int.TryParse(parts[0],out int y)&&int.TryParse(parts[1],out int m)&&int.TryParse(parts[2],out int d))
                 try{return RT.WinForms.Core.RTCalendar.Format(new DateTime(y,m,d));}catch(ArgumentOutOfRangeException){}
         }
-        if(text.Length>=2&&text[0]=='"'&&text[^1]=='"')return text[1..^1].Replace("""",""",StringComparison.Ordinal);
+        if(text.Length>=2&&text[0]=='"'&&text[^1]=='"')return text[1..^1].Replace("\"\"","\"",StringComparison.Ordinal);
         if(decimal.TryParse(text,NumberStyles.Float,CultureInfo.InvariantCulture,out var number))return number.ToString(CultureInfo.CurrentCulture);
         return text;
     }
-    private static string ExcelQuoted(string value)=>"""+value.Replace(""","""",StringComparison.Ordinal)+""";
+    private static string ExcelQuoted(string value)=>string.Concat("\"",value.Replace("\"","\"\"",StringComparison.Ordinal),"\"");
 
     private static XElement ValidationXml(RTCellAddress address,RTSpreadsheetValidation rule)
     {
