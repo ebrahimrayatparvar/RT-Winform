@@ -39,6 +39,7 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTGridExporter](docs/components/RTGridExporter.md) · [Persian](docs/fa/RTGridExporter.md)
 - [RTPdfExporter](docs/components/RTPdfExporter.md) · [Persian](docs/fa/RTPdfExporter.md)
 - [RTPdfGridExporter](docs/components/RTPdfGridExporter.md) · [Persian](docs/fa/RTPdfGridExporter.md)
+- [RTSearchablePdfExporter](docs/components/RTPdfExporter.md) · [Persian](docs/fa/RTPdfExporter.md)
 
 - [RTCalendarRange](docs/components/RTCalendarRange.md) · [Persian](docs/fa/RTCalendarRange.md)
 
