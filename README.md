@@ -154,6 +154,11 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [Structured grid export](docs/components/RTStructuredExporter.md) · [Persian](docs/fa/RTStructuredExporter.md)
 
+- [RTCurrencyEdit](docs/components/RTCurrencyEdit.md) · [Persian](docs/fa/RTCurrencyEdit.md)
+- [RTPercentEdit](docs/components/RTPercentEdit.md) · [Persian](docs/fa/RTPercentEdit.md)
+- [RTDateTimeEdit](docs/components/RTDateTimeEdit.md) · [Persian](docs/fa/RTDateTimeEdit.md)
+- [RTNullableDatePicker](docs/components/RTNullableDatePicker.md) · [Persian](docs/fa/RTNullableDatePicker.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

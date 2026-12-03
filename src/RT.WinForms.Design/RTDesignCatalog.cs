@@ -20,6 +20,10 @@ public static class RTDesignCatalog
         [typeof(RTRoundedTextEdit)]=("Editors","Rounded text editor",new Size(240,36)),
         [typeof(RTComboEdit)]=("Editors","Searchable combo editor",new Size(240,36)),
         [typeof(RTNumericEdit)]=("Editors","Rounded numeric editor",new Size(180,36)),
+        [typeof(RTCurrencyEdit)]=("Editors","Currency editor",new Size(220,36)),
+        [typeof(RTPercentEdit)]=("Editors","Percentage editor",new Size(190,36)),
+        [typeof(RTDateTimeEdit)]=("Editors","Calendar-aware date and time editor",new Size(470,38)),
+        [typeof(RTNullableDatePicker)]=("Editors","Nullable date picker",new Size(230,36)),
         [typeof(RTDatePicker)]=("Editors","Gregorian/Persian date picker",new Size(210,36)),
         [typeof(RTDateRangeEdit)]=("Editors","Date range editor",new Size(430,36)),
         [typeof(RTLookupEdit)]=("Editors","Search lookup",new Size(240,36)),
@@ -129,6 +133,10 @@ public static class RTPreviewFactory
             case RTRoundedTextEdit e:e.PlaceholderText="Type here…";e.Text="Sample text";break;
             case RTSearchBox s:s.Query="customer";break;
             case RTNumericEdit n:n.Minimum=0;n.Maximum=10000;n.DecimalPlaces=2;n.Value=1250.50m;break;
+            case RTCurrencyEdit money:money.CurrencySymbol="$";money.Value=1250.50m;break;
+            case RTPercentEdit percent:percent.Value=18.5m;break;
+            case RTDateTimeEdit dateTime:dateTime.Value=DateTime.Today.AddHours(14).AddMinutes(35);break;
+            case RTNullableDatePicker nullableDate:nullableDate.Value=DateTime.Today;break;
             case RTDatePicker d:d.Value=DateTime.Today;break;
             case RTDateRangeEdit r:r.StartDate=DateTime.Today;r.EndDate=DateTime.Today.AddDays(7);break;
             case RTRangeTrackBar r:r.Minimum=0;r.Maximum=100;r.SetRange(25,75);break;

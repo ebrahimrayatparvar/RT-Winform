@@ -88,3 +88,9 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## خروجی JSON و HTML
 - [خروجی ساخت‌یافته Grid](docs/fa/RTStructuredExporter.md)
+
+## ویرایشگرهای تخصصی عدد و تاریخ
+- [RTCurrencyEdit](docs/fa/RTCurrencyEdit.md): ویرایشگر مبلغ با مقدار decimal، نماد ارز قابل تنظیم، تعداد اعشار و محل نمایش نماد.
+- [RTPercentEdit](docs/fa/RTPercentEdit.md): ویرایشگر درصد با مقدار decimal و تبدیل مستقیم به/از مقدار کسری.
+- [RTDateTimeEdit](docs/fa/RTDateTimeEdit.md): ترکیب انتخاب تاریخ شمسی/میلادی و زمان؛ مقدار داخلی همیشه DateTime میلادی باقی می‌ماند.
+- [RTNullableDatePicker](docs/fa/RTNullableDatePicker.md): انتخابگر تاریخ Nullable با دکمه پاک کردن مقدار.
