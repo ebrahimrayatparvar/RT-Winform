@@ -63,6 +63,6 @@ internal static class RTXlsxStyleReader
     private static bool IsDateFormat(int id,string? code)
     {
         if(id is >=14 and <=22 or >=45 and <=47)return true;if(string.IsNullOrEmpty(code))return false;
-        string cleaned=code.Replace("\\","").Replace(""","").ToLowerInvariant();return cleaned.Contains('y')||cleaned.Contains('d')||cleaned.Contains("hh")||cleaned.Contains("ss");
+        string cleaned=code.Replace("\\","").Replace("\"","").ToLowerInvariant();return cleaned.Contains('y')||cleaned.Contains('d')||cleaned.Contains("hh")||cleaned.Contains("ss");
     }
 }
