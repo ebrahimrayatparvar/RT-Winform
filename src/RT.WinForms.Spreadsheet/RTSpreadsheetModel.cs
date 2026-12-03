@@ -170,10 +170,20 @@ public sealed class RTSpreadsheetModel
         var newFormulas=new Dictionary<RTCellAddress,string>();foreach(var pair in formulas)if(keep(pair.Key))newFormulas[map(pair.Key)]=formulaMap(pair.Value);
         var newStyles=new Dictionary<RTCellAddress,RTSpreadsheetCellStyle>();foreach(var pair in styles)if(keep(pair.Key))newStyles[map(pair.Key)]=pair.Value;
         var newValidations=new Dictionary<RTCellAddress,RTSpreadsheetValidation>();foreach(var pair in validations)if(keep(pair.Key))newValidations[map(pair.Key)]=pair.Value;
+        var newNames=new Dictionary<string,RTCellRange>(StringComparer.OrdinalIgnoreCase);
+        foreach(var pair in namedRanges)
+        {
+            bool keepStart=keep(pair.Value.Start),keepEnd=keep(pair.Value.End);
+            if(!keepStart&&!keepEnd)continue;
+            RTCellAddress start=keepStart?map(pair.Value.Start):map(pair.Value.End);
+            RTCellAddress end=keepEnd?map(pair.Value.End):start;
+            newNames[pair.Key]=new RTCellRange(start,end);
+        }
         values.Clear();foreach(var pair in newValues)values[pair.Key]=pair.Value;
         formulas.Clear();foreach(var pair in newFormulas)formulas[pair.Key]=pair.Value;
         styles.Clear();foreach(var pair in newStyles)styles[pair.Key]=pair.Value;
         validations.Clear();foreach(var pair in newValidations)validations[pair.Key]=pair.Value;
+        namedRanges.Clear();foreach(var pair in newNames)namedRanges[pair.Key]=pair.Value;
         AcceptChanges();Invalidate(false);
     }
 
