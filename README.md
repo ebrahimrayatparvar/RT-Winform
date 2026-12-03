@@ -198,6 +198,8 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [Computed columns and persistent selection](docs/components/RTComputedGridSource.md) · [Persian](docs/fa/RTComputedGridSource.md)
 
+- [Automatic object grid binding](docs/components/RTObjectGridSource.md) · [Persian](docs/fa/RTObjectGridSource.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

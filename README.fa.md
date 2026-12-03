@@ -152,3 +152,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## Computed Column و Selection پایدار Grid
 - [راهنما](docs/fa/RTComputedGridSource.md)
+
+## Binding خودکار Model به Grid
+- [RTObjectGridSource](docs/fa/RTObjectGridSource.md)
