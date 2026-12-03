@@ -27,6 +27,7 @@ public static class RTDesignCatalog
         [typeof(RTDatePicker)]=("Editors","Gregorian/Persian date picker",new Size(210,36)),
         [typeof(RTDateRangeEdit)]=("Editors","Date range editor",new Size(430,36)),
         [typeof(RTLookupEdit)]=("Editors","Search lookup",new Size(240,36)),
+        [typeof(RTAsyncLookupEdit)]=("Editors","Remote async lookup",new Size(260,36)),
         [typeof(RTCheckedComboBox)]=("Editors","Multi-select lookup",new Size(250,36)),
         [typeof(RTTokenEdit)]=("Editors","Token editor",new Size(320,110)),
         [typeof(RTSearchBox)]=("Editors","Debounced search box",new Size(280,36)),

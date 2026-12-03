@@ -183,6 +183,8 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTPropertyGrid](docs/components/RTPropertyGrid.md) · [Persian](docs/fa/RTPropertyGrid.md)
 - [RTDataForm](docs/components/RTDataForm.md) · [Persian](docs/fa/RTDataForm.md)
 
+- [RTAsyncLookupEdit](docs/components/RTAsyncLookupEdit.md) · [Persian](docs/fa/RTAsyncLookupEdit.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

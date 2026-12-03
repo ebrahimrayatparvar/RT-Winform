@@ -128,3 +128,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 - [RTListView](docs/fa/RTListView.md): ListView با رسم اختصاصی Theme، Header، ردیف یکی‌درمیان، انتخاب، تصویر کوچک و GridLine.
 - [RTPropertyGrid](docs/fa/RTPropertyGrid.md): PropertyGrid هماهنگ با Theme و RTL برای پنل تنظیمات و Inspector.
 - [RTDataForm](docs/fa/RTDataForm.md): فرم خودکار از Propertyهای Model که Editor مناسب می‌سازد و مقدار نوع‌دار را دوباره روی Model اعمال می‌کند.
+
+## Lookup Async بزرگ
+- [RTAsyncLookupEdit](docs/fa/RTAsyncLookupEdit.md)
