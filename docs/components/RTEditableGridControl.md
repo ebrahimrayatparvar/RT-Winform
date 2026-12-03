@@ -1,7 +1,17 @@
 # RTEditableGridControl
-Virtual-mode editing through IRTEditableGridSource. BindEditable accepts typed columns and an editable source. RTEditableGridSource<T> uses explicit getters and setters; each setter returns the replacement row. Missing setters make columns read-only. Parsing respects the active display calendar for date text. Setter failures produce row error text. This is native text-cell editing; specialized repository editors, transactional validation and remote update concurrency are pending.
+
+![Concept preview](../images/RTEditableGridControl.svg)
+
+Virtual-mode editing through `IRTEditableGridSource`. `RTEditableGridSource<T>` uses explicit typed getters/setters and missing setters make columns read-only. Parsing respects the active Gregorian/Persian display calendar.
+
+Repository editors are integrated through the optional repository dictionary or `SetRepository`. Built-in factories include Text, Numeric, Check, Lookup, Date, Image, Button, Link and Progress cells.
 
 ```csharp
-var source = new RTEditableGridSource<Order>(orders, getters, setters);
-grid.BindEditable(source, columns);
+grid.BindEditable(source, columns, new Dictionary<string, Func<DataGridViewColumn>> {
+    ["Active"] = () => RTRepositoryEditors.Check("Active", "Active"),
+    ["Status"] = () => RTRepositoryEditors.Lookup("Status", "Status", typeof(int), statuses),
+    ["Date"] = () => RTRepositoryEditors.Date("Date", "Date")
+});
 ```
+
+The source remains responsible for persistence and concurrency policy, so applications can implement optimistic concurrency, transactions, remote saves or offline updates without coupling those policies to the grid UI.

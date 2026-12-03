@@ -1,6 +1,22 @@
 # RTVectorIcon and RTSvgPictureBox
-Restricted monochrome SVG renderer for locally supplied icons. Supports rect, circle, ellipse, line, polygon, polyline, and M/L/H/V/C/Q/Z absolute and relative path commands. XML DTDs and external resources are prohibited. No CSS, gradients, transforms, groups, arcs, or full SVG styling; unsupported elements throw. Draw or Render with an explicit fill or stroke; caller owns returned bitmap and parsed icon. RTSvgPictureBox owns its parsed icon and uses current theme foreground.
+
+![Concept preview](../images/RTVectorIcon.svg)
+
+Safe monochrome SVG renderer for locally supplied icons. XML DTDs, scripts, CSS and external resources are never loaded.
+
+Supported elements: `g`, nested `svg`, `rect` (including rounded corners), `circle`, `ellipse`, `line`, `polygon`, `polyline`, and `path`.
+
+Supported path commands: M/L/H/V/C/S/Q/T/A/Z, absolute and relative. Supported transforms: translate, scale, rotate, matrix, skewX and skewY, including nested groups.
+
 ```csharp
-var icon = new RTSvgPictureBox { Svg = "<svg viewBox='0 0 24 24'><path d='M4 12 L9 17 L20 6'/></svg>" };
+using var icon = RTVectorIcon.Parse("""
+<svg viewBox="0 0 24 24">
+  <g transform="rotate(-10 12 12)">
+    <path d="M4 12 L9 17 A9 9 0 0 0 20 6"/>
+  </g>
+</svg>
+""");
+using var bitmap = icon.Render(64, Color.RoyalBlue, 1.5f);
 ```
-For button images, create a bitmap with Render and dispose it after the button no longer uses it.
+
+This renderer intentionally remains monochrome: per-element CSS, gradients, filters, masks, clipping and external images are outside the icon contract. Use a full SVG library when those document features are required.
