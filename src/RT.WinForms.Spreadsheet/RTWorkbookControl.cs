@@ -57,7 +57,7 @@ public class RTWorkbookControl:UserControl
     public void SaveJson(string path)
     {
         var dto=new WorkbookDto(sheets.Select(s=>new SheetDto(s.Name,s.Spreadsheet.SheetRows,s.Spreadsheet.SheetColumns,
-            s.Spreadsheet.Model.StoredCells().Select(c=>CellDto.From(c.Address,c.RawValue,c.Formula)).ToArray())).ToArray());
+            s.Spreadsheet.Model.StoredCells().Select(c=>CellDto.From(c.Address,c.RawValue,c.Formula,s.Spreadsheet.Model.GetStyle(c.Address))).ToArray())).ToArray());
         var full=Path.GetFullPath(path);Directory.CreateDirectory(Path.GetDirectoryName(full)!);File.WriteAllText(full,JsonSerializer.Serialize(dto,new JsonSerializerOptions{WriteIndented=true}));
     }
 
@@ -74,7 +74,9 @@ public class RTWorkbookControl:UserControl
                 if(!RTCellAddress.TryParse(cell.Address,out var address))continue;
                 if(!string.IsNullOrWhiteSpace(cell.Formula))sheet.Spreadsheet.Model.SetFormula(address,cell.Formula);
                 else sheet.Spreadsheet.Model.SetValue(address,cell.ToValue());
+                if(cell.Style is not null)sheet.Spreadsheet.Model.SetStyle(address,cell.Style);
             }
+            sheet.Spreadsheet.Model.AcceptChanges();
         }
         if(sheets.Count>0)tabs.SelectedIndex=0;WorkbookChanged?.Invoke(this,EventArgs.Empty);
     }
@@ -142,18 +144,18 @@ public class RTWorkbookControl:UserControl
 
     private sealed record WorkbookDto(SheetDto[] Sheets);
     private sealed record SheetDto(string Name,int Rows,int Columns,CellDto[] Cells);
-    private sealed record CellDto(string Address,string? Formula,string? Type,string? Value)
+    private sealed record CellDto(string Address,string? Formula,string? Type,string? Value,RTSpreadsheetCellStyle? Style)
     {
-        public static CellDto From(RTCellAddress address,object? value,string? formula)
+        public static CellDto From(RTCellAddress address,object? value,string? formula,RTSpreadsheetCellStyle? style)
         {
-            if(formula is not null)return new(address.ToString(),formula,null,null);
+            if(formula is not null)return new(address.ToString(),formula,null,null,style);
             return value switch{
-                null=>new(address.ToString(),null,null,null),
-                DateTime d=>new(address.ToString(),null,"DateTime",d.ToString("O",CultureInfo.InvariantCulture)),
-                DateOnly d=>new(address.ToString(),null,"DateOnly",d.ToString("O",CultureInfo.InvariantCulture)),
-                bool b=>new(address.ToString(),null,"Boolean",b.ToString(CultureInfo.InvariantCulture)),
-                byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal=>new(address.ToString(),null,"Number",Convert.ToString(value,CultureInfo.InvariantCulture)),
-                _=>new(address.ToString(),null,"String",Convert.ToString(value,CultureInfo.CurrentCulture))
+                null=>new(address.ToString(),null,null,null,style),
+                DateTime d=>new(address.ToString(),null,"DateTime",d.ToString("O",CultureInfo.InvariantCulture),style),
+                DateOnly d=>new(address.ToString(),null,"DateOnly",d.ToString("O",CultureInfo.InvariantCulture),style),
+                bool b=>new(address.ToString(),null,"Boolean",b.ToString(CultureInfo.InvariantCulture),style),
+                byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal=>new(address.ToString(),null,"Number",Convert.ToString(value,CultureInfo.InvariantCulture),style),
+                _=>new(address.ToString(),null,"String",Convert.ToString(value,CultureInfo.CurrentCulture),style)
             };
         }
         public object? ToValue()=>Type switch{
