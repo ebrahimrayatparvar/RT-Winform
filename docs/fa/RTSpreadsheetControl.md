@@ -62,3 +62,12 @@ Referenceها می‌توانند نسبی یا مطلق/ترکیبی باشند
 `RTXlsxWorkbookSerializer` فایل `.xlsx` را بدون نیاز به Excel، Office Interop یا کتابخانه ثالث می‌خواند و می‌نویسد.
 
 چند Sheet، مقدارهای عددی/متنی/Boolean، DateTime میلادی و Formula منتقل می‌شوند. فرمت JSON بومی RT همچنان فرمت کامل‌تر برای نگهداری Ruleهای اختصاصی مثل Validation و Conditional Formatting است.
+
+
+## Merge و Protection
+
+سلول‌های انتخاب‌شده با `MergeSelection()` قابل ادغام هستند و Merge Rangeها همراه JSON Workbook ذخیره و در Insert/Delete جابه‌جا می‌شوند.
+
+Style هر سلول دارای `Locked` است. با Protect کردن Sheet، ویرایش سلول‌های Locked در UI متوقف می‌شود و می‌توان اجازه Formatting یا تغییر ساختار را جداگانه فعال کرد.
+
+رمز Protection با Salt و PBKDF2 hash می‌شود، اما **Protection رمزنگاری فایل نیست** و نباید برای نگهداری اطلاعات محرمانه به‌عنوان امنیت فایل در نظر گرفته شود.
