@@ -27,6 +27,9 @@ public static class RTDesignCatalog
         [typeof(RTRichTextEdit)]=("Editors","Rich text editor",new Size(440,240)),
         [typeof(RTCheckedListBox)]=("Editors","Checked list",new Size(260,220)),
         [typeof(RTComboEdit)]=("Editors","Searchable combo editor",new Size(240,36)),
+        [typeof(RTImageComboBox)]=("Editors","Image and accent combo box",new Size(260,36)),
+        [typeof(RTGridLookupEdit)]=("Editors","Searchable multi-column lookup editor",new Size(300,36)),
+        [typeof(RTTimeSpanEdit)]=("Editors","Typed day/hour/minute/second duration editor",new Size(420,36)),
         [typeof(RTNumericEdit)]=("Editors","Rounded numeric editor",new Size(180,36)),
         [typeof(RTCurrencyEdit)]=("Editors","Currency editor",new Size(220,36)),
         [typeof(RTPercentEdit)]=("Editors","Percentage editor",new Size(190,36)),
@@ -183,6 +186,9 @@ public static class RTPreviewFactory
             case RTFolderPathEdit folder:folder.Text=@"C:\Reports";break;
             case RTSearchBox s:s.Query="customer";break;
             case RTNumericEdit n:n.Minimum=0;n.Maximum=10000;n.DecimalPlaces=2;n.Value=1250.50m;break;
+            case RTImageComboBox imageCombo:imageCombo.SetItems(new[]{new RTImageComboItem(1,"Critical",Accent:Color.IndianRed),new RTImageComboItem(2,"Normal",Accent:Color.SeaGreen),new RTImageComboItem(3,"Information",Accent:Color.RoyalBlue)});imageCombo.Value=2;break;
+            case RTGridLookupEdit gridLookup:gridLookup.SetItems(new[]{new RTGridLookupItem(1,new Dictionary<string,object?>{{"Code","C-001"},{"Name","Alpha"},{"City","Berlin"}}),new RTGridLookupItem(2,new Dictionary<string,object?>{{"Code","C-002"},{"Name","Beta"},{"City","Munich"}})},new[]{new RTGridLookupColumn("Code","Code",90),new RTGridLookupColumn("Name","Name",140),new RTGridLookupColumn("City","City",120)});gridLookup.DisplayColumn="Name";gridLookup.Value=1;break;
+            case RTTimeSpanEdit duration:duration.Value=TimeSpan.FromDays(2)+TimeSpan.FromHours(5)+TimeSpan.FromMinutes(30);break;
             case RTCurrencyEdit money:money.CurrencySymbol="$";money.Value=1250.50m;break;
             case RTPercentEdit percent:percent.Value=18.5m;break;
             case RTDateTimeEdit dateTime:dateTime.Value=DateTime.Today.AddHours(14).AddMinutes(35);break;
