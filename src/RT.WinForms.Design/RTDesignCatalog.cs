@@ -5,6 +5,7 @@ using RT.WinForms.Grid;
 using RT.WinForms.Navigation;
 using RT.WinForms.Pivot;
 using RT.WinForms.Scheduler;
+using RT.WinForms.Spreadsheet;
 using RT.WinForms.TreeList;
 namespace RT.WinForms.Design;
 
@@ -77,6 +78,8 @@ public static class RTDesignCatalog
         [typeof(RTSchedulerNavigator)]=("Navigation","Scheduler navigation toolbar",new Size(560,44)),
         [typeof(RTRecurrenceEdit)]=("Editors","Scheduler recurrence rule editor",new Size(520,260)),
         [typeof(RTSchedulerAppointmentEdit)]=("Editors","Scheduler appointment editor",new Size(640,560)),
+        [typeof(RTSpreadsheetControl)]=("Data","Editable formula spreadsheet",new Size(720,420)),
+        [typeof(RTWorkbookControl)]=("Data","Multi sheet spreadsheet workbook",new Size(760,460)),
         [typeof(RTGanttControl)]=("Data","Hierarchical gantt timeline",new Size(760,420)),
         [typeof(RTSchedulerAgendaView)]=("Data","Upcoming scheduler occurrence agenda",new Size(720,340))
     };
@@ -88,7 +91,7 @@ public static class RTDesignCatalog
     {
         var assemblies=new[]{
             typeof(RTButton).Assembly,typeof(RTGridControl).Assembly,typeof(RTTreeList).Assembly,
-            typeof(RTPivotGrid).Assembly,typeof(RTChartControl).Assembly,typeof(RTRibbonControl).Assembly,typeof(RTSchedulerControl).Assembly
+            typeof(RTPivotGrid).Assembly,typeof(RTChartControl).Assembly,typeof(RTRibbonControl).Assembly,typeof(RTSchedulerControl).Assembly,typeof(RTSpreadsheetControl).Assembly
         }.Distinct().ToArray();
         var result=new List<RTDesignComponent>();
         foreach(var type in assemblies.SelectMany(SafeTypes).Where(IsCatalogControl).Distinct())
@@ -194,6 +197,14 @@ public static class RTPreviewFactory
             case RTSchedulerAppointmentEdit appointment:
                 appointment.SetResources(new[]{new RTSchedulerResource("room-a","Room A",Color.RoyalBlue),new RTSchedulerResource("room-b","Room B",Color.MediumPurple)});
                 appointment.Value=new RTSchedulerAppointment("Planning",DateTime.Today.AddHours(9),DateTime.Today.AddHours(10),Color.RoyalBlue,"Room A",resourceKey:"room-a");
+                break;
+            case RTSpreadsheetControl sheet:
+                sheet.SetCell(0,0,"Item");sheet.SetCell(0,1,"Qty");sheet.SetCell(0,2,"Price");sheet.SetCell(0,3,"Total");
+                sheet.SetCell(1,0,"Widget");sheet.SetCell(1,1,3m);sheet.SetCell(1,2,12.5m);sheet.SetCell(1,3,"=B2*C2");
+                sheet.SetCell(2,0,"Total");sheet.SetCell(2,3,"=SUM(D2:D2)");
+                break;
+            case RTWorkbookControl book:
+                var active=book.ActiveSheet?.Spreadsheet;if(active is not null){active.SetCell(0,0,"Revenue");active.SetCell(0,1,1200m);active.SetCell(1,0,"Costs");active.SetCell(1,1,700m);active.SetCell(2,0,"Profit");active.SetCell(2,1,"=B1-B2");}
                 break;
             case RTGanttControl gantt:
                 gantt.SetTasks(new[]{new RTGanttTask("release","Release",DateTime.Today,DateTime.Today.AddDays(14),40),new RTGanttTask("api","Backend",DateTime.Today,DateTime.Today.AddDays(7),70,"release"),new RTGanttTask("ui","UI",DateTime.Today.AddDays(4),DateTime.Today.AddDays(12),45,"release")},new[]{new RTGanttDependency("api","ui")});break;
