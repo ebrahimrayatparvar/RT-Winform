@@ -128,7 +128,7 @@ public class RTGridSearchPanel : UserControl
         previous.Click += (_, _) => Move(-1);
         clear.Click += (_, _) => ClearSearch();
 
-        RTLocalization.Changed += LocalizationChanged;
+        RTSettings.Changed += LocalizationChanged;
         ApplyLocalization();
         UpdateStatus();
     }
@@ -355,7 +355,7 @@ public class RTGridSearchPanel : UserControl
     {
         if (disposing)
         {
-            RTLocalization.Changed -= LocalizationChanged;
+            RTSettings.Changed -= LocalizationChanged;
             search.TextChanged -= SearchTextChanged;
             search.KeyDown -= SearchKeyDown;
         }
