@@ -12,9 +12,9 @@ public class RTSchedulerAgendaView:UserControl
     private DateTime from=DateTime.Today;
     private int days=30;
 
-    [Browsable(false)]public DateTime From{get=>from;set{from=value.Date;RefreshAgenda();}}
+    [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]public DateTime From{get=>from;set{from=value.Date;RefreshAgenda();}}
     [DefaultValue(30)]public int Days{get=>days;set{days=Math.Clamp(value,1,3660);RefreshAgenda();}}
-    [Browsable(false)]public RTSchedulerOccurrence? SelectedOccurrence=>list.SelectedItems.Count==0?null:list.SelectedItems[0].Tag as RTSchedulerOccurrence;
+    [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]public RTSchedulerOccurrence? SelectedOccurrence=>list.SelectedItems.Count==0?null:list.SelectedItems[0].Tag as RTSchedulerOccurrence;
 
     public event EventHandler<RTSchedulerAppointmentEventArgs>? AppointmentActivated;
 
