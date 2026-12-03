@@ -59,6 +59,13 @@ public class RTSpreadsheetControl:UserControl
     public object? GetCell(int row,int column)=>model.GetValue(new(row,column));
     public string? GetFormula(int row,int column)=>model.GetFormula(new(row,column));
     public void ClearCell(int row,int column)=>model.Clear(new(row,column));
+    public void SelectCell(RTCellAddress address)
+    {
+        if(address.Row<0||address.Row>=rows||address.Column<0||address.Column>=columns)throw new ArgumentOutOfRangeException(nameof(address));
+        grid.CurrentCell=grid[address.Column,address.Row];grid.ClearSelection();grid.CurrentCell.Selected=true;
+        if(address.Row>=0)grid.FirstDisplayedScrollingRowIndex=Math.Max(0,Math.Min(address.Row,rows-1));
+        if(address.Column>=0)grid.FirstDisplayedScrollingColumnIndex=Math.Max(0,Math.Min(address.Column,columns-1));
+    }
 
     public void CopySelection()
     {
@@ -95,14 +102,14 @@ public class RTSpreadsheetControl:UserControl
     {
         var cells=grid.SelectedCells.Cast<DataGridViewCell>().ToArray();if(cells.Length<2)return;
         int c1=cells.Min(x=>x.ColumnIndex),c2=cells.Max(x=>x.ColumnIndex),r1=cells.Min(x=>x.RowIndex),r2=cells.Max(x=>x.RowIndex);
-        for(int c=c1;c<=c2;c++){var source=new RTCellAddress(r1,c);string? formula=model.GetFormula(source);object? raw=model.GetRawValue(source);for(int r=r1+1;r<=r2;r++){var target=new RTCellAddress(r,c);if(formula is not null)model.SetFormula(target,TranslateFormula(formula,r-r1,0));else model.SetValue(target,raw);}}
+        using(model.BeginBatch())for(int c=c1;c<=c2;c++){var source=new RTCellAddress(r1,c);string? formula=model.GetFormula(source);object? raw=model.GetRawValue(source);for(int r=r1+1;r<=r2;r++){var target=new RTCellAddress(r,c);if(formula is not null)model.SetFormula(target,TranslateFormula(formula,r-r1,0));else model.SetValue(target,raw);}}
     }
 
     public void FillRight()
     {
         var cells=grid.SelectedCells.Cast<DataGridViewCell>().ToArray();if(cells.Length<2)return;
         int c1=cells.Min(x=>x.ColumnIndex),c2=cells.Max(x=>x.ColumnIndex),r1=cells.Min(x=>x.RowIndex),r2=cells.Max(x=>x.RowIndex);
-        for(int r=r1;r<=r2;r++){var source=new RTCellAddress(r,c1);string? formula=model.GetFormula(source);object? raw=model.GetRawValue(source);for(int c=c1+1;c<=c2;c++){var target=new RTCellAddress(r,c);if(formula is not null)model.SetFormula(target,TranslateFormula(formula,0,c-c1));else model.SetValue(target,raw);}}
+        using(model.BeginBatch())for(int r=r1;r<=r2;r++){var source=new RTCellAddress(r,c1);string? formula=model.GetFormula(source);object? raw=model.GetRawValue(source);for(int c=c1+1;c<=c2;c++){var target=new RTCellAddress(r,c);if(formula is not null)model.SetFormula(target,TranslateFormula(formula,0,c-c1));else model.SetValue(target,raw);}}
     }
 
     private static string TranslateFormula(string formula,int rowDelta,int columnDelta)
@@ -163,7 +170,9 @@ public class RTSpreadsheetControl:UserControl
         else if(e.Control&&e.KeyCode==Keys.V){PasteClipboard();e.SuppressKeyPress=true;}
         else if(e.Control&&e.KeyCode==Keys.D){FillDown();e.SuppressKeyPress=true;}
         else if(e.Control&&e.KeyCode==Keys.R){FillRight();e.SuppressKeyPress=true;}
-        else if(e.KeyCode==Keys.Delete){foreach(DataGridViewCell cell in grid.SelectedCells)model.Clear(new(cell.RowIndex,cell.ColumnIndex));e.SuppressKeyPress=true;}
+        else if(e.Control&&e.KeyCode==Keys.Z){model.Undo();e.SuppressKeyPress=true;}
+        else if(e.Control&&e.KeyCode==Keys.Y){model.Redo();e.SuppressKeyPress=true;}
+        else if(e.KeyCode==Keys.Delete){using(model.BeginBatch())foreach(DataGridViewCell cell in grid.SelectedCells)model.Clear(new(cell.RowIndex,cell.ColumnIndex));e.SuppressKeyPress=true;}
     }
 
     private static object? ParseInput(string text)
