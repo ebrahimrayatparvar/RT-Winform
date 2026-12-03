@@ -146,3 +146,12 @@ bool accepted = sheet.Unprotect("demo-password");
 ```
 
 Protection passwords are salted and PBKDF2-hashed in native JSON. **Sheet protection is an editing guard, not file encryption.** Do not use it to protect secrets in a workbook file.
+
+
+## Sort, filter and view state
+
+`SortRange` / `SortSelection` sort rows by a selected key column while carrying values, formulas, styles and validation rules. Relative formula references move with their rows; absolute reference components remain absolute. Sorting a range that overlaps merged cells is rejected until the range is unmerged.
+
+`ApplyFilters` accepts multiple `RTSpreadsheetFilter` conditions without mutating source values. `RTSpreadsheetFilterDialog` provides a ready-made filter editor.
+
+`CaptureViewState` / `RestoreViewState` preserve frozen panes, column widths/visibility, manually hidden rows and active filter definitions. Native RT workbook JSON stores this view state.
