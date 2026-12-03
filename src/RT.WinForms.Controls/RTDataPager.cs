@@ -46,8 +46,9 @@ public class RTDataPager:UserControl
 
     private void SetPage(int index,int sizeValue,bool notify)
     {
-        pageSize=Math.Max(1,sizeValue);int pages=totalCount==0?0:(totalCount+pageSize-1)/pageSize;
-        int nextIndex=pages==0?0:Math.Clamp(index,0,pages-1);bool changed=nextIndex!=pageIndex||sizeValue!=this.pageSize;
+        int normalizedSize=Math.Max(1,sizeValue);bool sizeChanged=normalizedSize!=pageSize;pageSize=normalizedSize;
+        int pages=totalCount==0?0:(totalCount+pageSize-1)/pageSize;
+        int nextIndex=pages==0?0:Math.Clamp(index,0,pages-1);bool changed=nextIndex!=pageIndex||sizeChanged;
         pageIndex=nextIndex;UpdateUi();
         if(notify&&(changed||pages>0))PageChanged?.Invoke(this,new(pageIndex,pageSize));
     }
