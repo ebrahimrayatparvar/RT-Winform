@@ -41,6 +41,7 @@ public class RTChartToolBar:ToolStrip
         Items.Add("Reset zoom",null,(_,_)=>ResetZoom());
         Items.Add("Copy",null,(_,_)=>{if(chart is not null)RTChartExport.CopyToClipboard(chart);});
         Items.Add("Save PNG",null,(_,_)=>SavePng());
+        Items.Add("Save JPEG",null,(_,_)=>SaveJpeg());
     }
     public void Attach(Control value)
     {
@@ -48,6 +49,11 @@ public class RTChartToolBar:ToolStrip
         chart=value;
     }
     private void ResetZoom(){if(chart is RTChartControl c)c.ResetZoom();else if(chart is RTXYChartControl xy)xy.ResetZoom();}
+    private void SaveJpeg()
+    {
+        if(chart is null)return;using var dialog=new SaveFileDialog{Filter="JPEG image (*.jpg)|*.jpg",DefaultExt="jpg",AddExtension=true,OverwritePrompt=true};
+        if(dialog.ShowDialog(FindForm())!=DialogResult.OK)return;using var stream=File.Create(dialog.FileName);RTChartExport.WriteJpeg(stream,chart,90,2f);
+    }
     private void SavePng()
     {
         if(chart is null)return;using var dialog=new SaveFileDialog{Filter="PNG image (*.png)|*.png",DefaultExt="png",AddExtension=true,OverwritePrompt=true};
