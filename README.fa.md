@@ -123,3 +123,8 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 ## Tooltip و Flyout
 - [RTSuperToolTip](docs/fa/RTSuperToolTip.md): Tooltip غنی هماهنگ با Theme شامل عنوان، متن، آیکن اختیاری و Shortcut؛ همراه Popup Container عمومی.
 - [RTFlyoutPanel](docs/fa/RTFlyoutPanel.md): پنل Flyout انیمیشنی از چهار سمت برای فیلتر، ویرایش یا ناوبری موقت.
+
+## ListView و DataForm و PropertyGrid
+- [RTListView](docs/fa/RTListView.md): ListView با رسم اختصاصی Theme، Header، ردیف یکی‌درمیان، انتخاب، تصویر کوچک و GridLine.
+- [RTPropertyGrid](docs/fa/RTPropertyGrid.md): PropertyGrid هماهنگ با Theme و RTL برای پنل تنظیمات و Inspector.
+- [RTDataForm](docs/fa/RTDataForm.md): فرم خودکار از Propertyهای Model که Editor مناسب می‌سازد و مقدار نوع‌دار را دوباره روی Model اعمال می‌کند.

@@ -179,6 +179,10 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTSuperToolTip](docs/components/RTSuperToolTip.md) · [Persian](docs/fa/RTSuperToolTip.md)
 - [RTFlyoutPanel](docs/components/RTFlyoutPanel.md) · [Persian](docs/fa/RTFlyoutPanel.md)
 
+- [RTListView](docs/components/RTListView.md) · [Persian](docs/fa/RTListView.md)
+- [RTPropertyGrid](docs/components/RTPropertyGrid.md) · [Persian](docs/fa/RTPropertyGrid.md)
+- [RTDataForm](docs/components/RTDataForm.md) · [Persian](docs/fa/RTDataForm.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
