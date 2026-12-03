@@ -13,3 +13,17 @@ designer.SetCalculatedValues(new[] {
 string layout = designer.CaptureLayout();
 designer.RestoreLayout(layout);
 ```
+
+
+## Typed filters
+
+The designer accepts `RTFilter` conditions against any declared pivot field. Filter values remain typed and are evaluated before the matrix is built. Active filters and values are persisted in the designer JSON layout.
+
+```csharp
+designer.SetFilters(new[] {
+    new RTFilter("region", RTFilterOperator.Equals, "North"),
+    new RTFilter("total", RTFilterOperator.GreaterOrEqual, 500m)
+});
+```
+
+The filter button opens `RTPivotFilterDialog`; `FilteredRowCount` reports the number of source records used by the current matrix.
