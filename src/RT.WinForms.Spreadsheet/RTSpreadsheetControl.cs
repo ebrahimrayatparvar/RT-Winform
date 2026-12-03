@@ -112,20 +112,59 @@ public class RTSpreadsheetControl:UserControl
     }
     public void InsertRows(int index,int count=1)
     {
-        if(index<0||index>rows||count<1||rows+count>1_048_576)throw new ArgumentOutOfRangeException();model.InsertRows(index,count);rows+=count;ApplyDimensions();grid.Invalidate();
+        if(index<0||index>rows||count<1||rows+count>1_048_576)throw new ArgumentOutOfRangeException();model.InsertRows(index,count);RemapVisualRangesRows(index,count,false);rows+=count;ApplyDimensions();grid.Invalidate();
     }
     public void DeleteRows(int index,int count=1)
     {
-        if(index<0||count<1||index+count>rows||rows-count<1)throw new ArgumentOutOfRangeException();model.DeleteRows(index,count);rows-=count;ApplyDimensions();grid.Invalidate();
+        if(index<0||count<1||index+count>rows||rows-count<1)throw new ArgumentOutOfRangeException();model.DeleteRows(index,count);RemapVisualRangesRows(index,count,true);rows-=count;ApplyDimensions();grid.Invalidate();
     }
     public void InsertColumns(int index,int count=1)
     {
-        if(index<0||index>columns||count<1||columns+count>16_384)throw new ArgumentOutOfRangeException();model.InsertColumns(index,count);columns+=count;ApplyDimensions();RefreshColumnHeaders();grid.Invalidate();
+        if(index<0||index>columns||count<1||columns+count>16_384)throw new ArgumentOutOfRangeException();model.InsertColumns(index,count);RemapVisualRangesColumns(index,count,false);columns+=count;ApplyDimensions();RefreshColumnHeaders();grid.Invalidate();
     }
     public void DeleteColumns(int index,int count=1)
     {
-        if(index<0||count<1||index+count>columns||columns-count<1)throw new ArgumentOutOfRangeException();model.DeleteColumns(index,count);columns-=count;ApplyDimensions();RefreshColumnHeaders();grid.Invalidate();
+        if(index<0||count<1||index+count>columns||columns-count<1)throw new ArgumentOutOfRangeException();model.DeleteColumns(index,count);RemapVisualRangesColumns(index,count,true);columns-=count;ApplyDimensions();RefreshColumnHeaders();grid.Invalidate();
     }
+    private void RemapVisualRangesRows(int index,int count,bool deleting)
+    {
+        for(int i=mergedRanges.Count-1;i>=0;i--){if(!TryShiftRange(mergedRanges[i],index,count,deleting,true,out var next))mergedRanges.RemoveAt(i);else mergedRanges[i]=next;}
+        for(int i=conditionalRules.Count-1;i>=0;i--)
+        {
+            if(!RTCellRange.TryParse(conditionalRules[i].Range,out var range)||!TryShiftRange(range,index,count,deleting,true,out var next)){if(deleting&&RTCellRange.TryParse(conditionalRules[i].Range,out _))conditionalRules.RemoveAt(i);continue;}
+            conditionalRules[i]=conditionalRules[i] with{Range=next.ToString()};
+        }
+    }
+    private void RemapVisualRangesColumns(int index,int count,bool deleting)
+    {
+        for(int i=mergedRanges.Count-1;i>=0;i--){if(!TryShiftRange(mergedRanges[i],index,count,deleting,false,out var next))mergedRanges.RemoveAt(i);else mergedRanges[i]=next;}
+        for(int i=conditionalRules.Count-1;i>=0;i--)
+        {
+            if(!RTCellRange.TryParse(conditionalRules[i].Range,out var range)||!TryShiftRange(range,index,count,deleting,false,out var next)){if(deleting&&RTCellRange.TryParse(conditionalRules[i].Range,out _))conditionalRules.RemoveAt(i);continue;}
+            conditionalRules[i]=conditionalRules[i] with{Range=next.ToString()};
+        }
+    }
+    private static bool TryShiftRange(RTCellRange range,int index,int count,bool deleting,bool rows,out RTCellRange result)
+    {
+        int first=rows?range.FirstRow:range.FirstColumn,last=rows?range.LastRow:range.LastColumn,end=index+count;
+        if(!deleting)
+        {
+            if(first>=index){first+=count;last+=count;}else if(last>=index)last+=count;
+        }
+        else
+        {
+            if(last<index){}
+            else if(first>=end){first-=count;last-=count;}
+            else
+            {
+                int removed=Math.Min(last,end-1)-Math.Max(first,index)+1;
+                int remaining=(last-first+1)-Math.Max(0,removed);if(remaining<=0){result=default;return false;}
+                if(first>=index)first=index;last=first+remaining-1;
+            }
+        }
+        result=rows?new RTCellRange(new(first,range.FirstColumn),new(last,range.LastColumn)):new RTCellRange(new(range.FirstRow,first),new(range.LastRow,last));return true;
+    }
+
     public void FreezePanes(int rowsToFreeze,int columnsToFreeze)
     {
         if(rowsToFreeze<0||rowsToFreeze>rows||columnsToFreeze<0||columnsToFreeze>columns)throw new ArgumentOutOfRangeException();
