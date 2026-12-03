@@ -29,7 +29,11 @@ public static class RTXlsxWorkbookSerializer
         WriteXml(zip,"xl/workbook.xml",WorkbookXml(sheets));
         WriteXml(zip,"xl/_rels/workbook.xml.rels",WorkbookRelationships(sheets.Length));
         WriteXml(zip,"xl/styles.xml",styles.BuildXml());
-        for(int i=0;i<sheets.Length;i++)WriteXml(zip,$"xl/worksheets/sheet{i+1}.xml",SheetXml(sheets[i].Spreadsheet,styles));
+        for(int i=0;i<sheets.Length;i++)
+        {
+            WriteXml(zip,$"xl/worksheets/sheet{i+1}.xml",SheetXml(sheets[i].Spreadsheet,styles));
+            WriteSheetHyperlinkRelationships(zip,i+1,sheets[i].Spreadsheet);
+        }
     }
 
     public static void Read(string path,RTWorkbookControl workbook)
@@ -58,7 +62,7 @@ public static class RTXlsxWorkbookSerializer
         {
             if(!relationMap.TryGetValue(def.RelId,out var target))continue;
             string normalized=NormalizeWorksheetTarget(target);var entry=zip.GetEntry(normalized);if(entry is null)continue;
-            var sheet=workbook.AddSheet(def.Name).Spreadsheet;ReadSheet(entry,sheet,shared,importedStyles);
+            var sheet=workbook.AddSheet(def.Name).Spreadsheet;var hyperlinkRels=ReadWorksheetHyperlinkRelationships(zip,normalized);ReadSheet(entry,sheet,shared,importedStyles,hyperlinkRels);
             sheet.Model.AcceptChanges();
         }
         var defined=wb.Root?.Element(Main+"definedNames")?.Elements(Main+"definedName")??Enumerable.Empty<XElement>();
@@ -149,12 +153,18 @@ public static class RTXlsxWorkbookSerializer
             }
             data.Add(row);
         }
-        var root=new XElement(Main+"worksheet",data);
+        var root=new XElement(Main+"worksheet",new XAttribute(XNamespace.Xmlns+"r",Rel),data);
         if(sheet.MergedRanges.Count>0)
         {
             var merges=new XElement(Main+"mergeCells",new XAttribute("count",sheet.MergedRanges.Count));
             foreach(var range in sheet.MergedRanges)merges.Add(new XElement(Main+"mergeCell",new XAttribute("ref",range.ToString())));
             root.Add(merges);
+        }
+        var links=sheet.Model.StoredMetadata().Where(x=>!string.IsNullOrWhiteSpace(x.Hyperlink)).ToArray();
+        if(links.Length>0)
+        {
+            var hyperlinks=new XElement(Main+"hyperlinks");for(int i=0;i<links.Length;i++)hyperlinks.Add(new XElement(Main+"hyperlink",new XAttribute("ref",links[i].Address.ToString()),new XAttribute(Rel+"id",$"rId{i+1}")));
+            root.Add(hyperlinks);
         }
         return new XDocument(new XDeclaration("1.0","UTF-8","yes"),root);
     }
@@ -193,7 +203,7 @@ public static class RTXlsxWorkbookSerializer
         }
     }
 
-    private static void ReadSheet(ZipArchiveEntry entry,RTSpreadsheetControl sheet,IReadOnlyList<string> shared,IReadOnlyDictionary<int,RTXlsxImportedStyle> styles)
+    private static void ReadSheet(ZipArchiveEntry entry,RTSpreadsheetControl sheet,IReadOnlyList<string> shared,IReadOnlyDictionary<int,RTXlsxImportedStyle> styles,IReadOnlyDictionary<string,string> hyperlinkRelations)
     {
         var doc=Load(entry);var cells=doc.Descendants(Main+"c").ToArray();
         int maxRow=0,maxCol=0;
@@ -219,6 +229,11 @@ public static class RTXlsxWorkbookSerializer
         }
         var merged=doc.Descendants(Main+"mergeCell").Select(x=>(string?)x.Attribute("ref")).Where(x=>!string.IsNullOrWhiteSpace(x)).Select(x=>RTCellRange.TryParse(x!,out var range)?range:(RTCellRange?)null).Where(x=>x is not null).Select(x=>x!.Value).ToArray();
         if(merged.Length>0)sheet.SetMergedRanges(merged);
+        foreach(var hyperlink in doc.Descendants(Main+"hyperlink"))
+        {
+            string? reference=(string?)hyperlink.Attribute("ref"),id=(string?)hyperlink.Attribute(Rel+"id");if(reference is null||id is null||!hyperlinkRelations.TryGetValue(id,out var target)||!RTCellAddress.TryParse(reference,out var address))continue;
+            sheet.Model.SetHyperlink(address,target);
+        }
     }
 
     private static object? ReadNumeric(string? raw,bool isDate)
@@ -248,6 +263,21 @@ public static class RTXlsxWorkbookSerializer
     {
         if(id is >=14 and <=22 or >=45 and <=47)return true;if(string.IsNullOrEmpty(code))return false;
         string cleaned=code.Replace("\\","").Replace("\"","").ToLowerInvariant();return cleaned.Contains('y')||cleaned.Contains('d')||cleaned.Contains("hh")||cleaned.Contains("ss");
+    }
+
+    private static void WriteSheetHyperlinkRelationships(ZipArchive zip,int sheetIndex,RTSpreadsheetControl sheet)
+    {
+        var links=sheet.Model.StoredMetadata().Where(x=>!string.IsNullOrWhiteSpace(x.Hyperlink)).ToArray();if(links.Length==0)return;
+        var root=new XElement(PackageRel+"Relationships");
+        for(int i=0;i<links.Length;i++)root.Add(new XElement(PackageRel+"Relationship",new XAttribute("Id",$"rId{i+1}"),new XAttribute("Type","http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"),new XAttribute("Target",links[i].Hyperlink!),new XAttribute("TargetMode","External")));
+        WriteXml(zip,$"xl/worksheets/_rels/sheet{sheetIndex}.xml.rels",new XDocument(new XDeclaration("1.0","UTF-8","yes"),root));
+    }
+
+    private static IReadOnlyDictionary<string,string> ReadWorksheetHyperlinkRelationships(ZipArchive zip,string worksheetPath)
+    {
+        int slash=worksheetPath.LastIndexOf('/');string folder=slash>=0?worksheetPath[..slash]:"xl/worksheets";string file=slash>=0?worksheetPath[(slash+1)..]:worksheetPath;
+        var entry=zip.GetEntry(folder+"/_rels/"+file+".rels");if(entry is null)return new Dictionary<string,string>();
+        var doc=Load(entry);return doc.Root?.Elements(PackageRel+"Relationship").Where(x=>(string?)x.Attribute("Type")=="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink").ToDictionary(x=>(string?)x.Attribute("Id")??"",x=>(string?)x.Attribute("Target")??"",StringComparer.Ordinal)??new Dictionary<string,string>();
     }
 
     private static string ExcelRangeReference(string sheetName,RTCellRange range)
