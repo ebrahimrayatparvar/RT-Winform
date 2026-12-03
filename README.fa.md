@@ -51,3 +51,14 @@ RTGridView با فیلتر ستون، مرتب‌سازی چندستونی، گ�
 
 ## ویرایشگرهای تکمیلی
 ورودی متن با کادر گرد، Lookup جستجوپذیر و انتخاب بازه تاریخ شمسی و میلادی اضافه شدند.
+
+## کنترل‌های جدید با مستندات تصویری دوزبانه
+- [RTBadge](docs/fa/RTBadge.md): نشان وضعیت با پس‌زمینه قابل تنظیم.
+- [RTSeparator](docs/fa/RTSeparator.md): جداکننده افقی یا عمودی هماهنگ با تم.
+- [RTLoadingIndicator](docs/fa/RTLoadingIndicator.md): نشانگر بارگذاری متحرک با ویژگی Running.
+- [RTButtonGroup](docs/fa/RTButtonGroup.md): گروه دکمه انتخابی با رویداد تغییر انتخاب.
+- [RTCheckedComboBox](docs/fa/RTCheckedComboBox.md): انتخاب چندگانه با کلیدهای نوع‌دار و کنترل‌های هم‌خانواده.
+- [RTTokenEdit](docs/fa/RTTokenEdit.md): ورود برچسب متنی با Enter و حذف با کلیک.
+- [RTHyperLinkEdit](docs/fa/RTHyperLinkEdit.md): رویداد فعال‌سازی لینک؛ مسیریابی با برنامه میزبان.
+- [RTImageEdit](docs/fa/RTImageEdit.md): انتخاب و پیش‌نمایش تصویر؛ مالکیت کپی خروجی با فراخواننده.
+- [RTCalculatorEdit](docs/fa/RTCalculatorEdit.md): ویرایشگر اعشاری با ماشین‌حساب چهار عمل اصلی.

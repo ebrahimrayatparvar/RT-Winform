@@ -78,6 +78,16 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTLookupEdit](docs/components/RTLookupEdit.md)
 - [RTDateRangeEdit](docs/components/RTDateRangeEdit.md)
 
+- [RTBadge](docs/components/RTBadge.md) · [Persian](docs/fa/RTBadge.md)
+- [RTSeparator](docs/components/RTSeparator.md) · [Persian](docs/fa/RTSeparator.md)
+- [RTLoadingIndicator](docs/components/RTLoadingIndicator.md) · [Persian](docs/fa/RTLoadingIndicator.md)
+- [RTButtonGroup](docs/components/RTButtonGroup.md) · [Persian](docs/fa/RTButtonGroup.md)
+- [RTCheckedComboBox](docs/components/RTCheckedComboBox.md) · [Persian](docs/fa/RTCheckedComboBox.md)
+- [RTTokenEdit](docs/components/RTTokenEdit.md) · [Persian](docs/fa/RTTokenEdit.md)
+- [RTHyperLinkEdit](docs/components/RTHyperLinkEdit.md) · [Persian](docs/fa/RTHyperLinkEdit.md)
+- [RTImageEdit](docs/components/RTImageEdit.md) · [Persian](docs/fa/RTImageEdit.md)
+- [RTCalculatorEdit](docs/components/RTCalculatorEdit.md) · [Persian](docs/fa/RTCalculatorEdit.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
