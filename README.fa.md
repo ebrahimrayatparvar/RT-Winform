@@ -179,3 +179,7 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## Timeline
 - [RTTimelineControl](docs/fa/RTTimelineControl.md): تاریخچه و Audit Log افقی/عمودی با تاریخ میلادی داخلی و نمایش شمسی/میلادی.
+
+
+## Spreadsheet و Workbook
+- [RTSpreadsheetControl و RTWorkbookControl](docs/fa/RTSpreadsheetControl.md): سلول نوع‌دار، Formula، Clipboard، Fill، چند Sheet، JSON و CSV بدون وابستگی Office.
