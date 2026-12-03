@@ -194,6 +194,8 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [RTGridReportDocument](docs/components/RTGridReportDocument.md) · [Persian](docs/fa/RTGridReportDocument.md)
 
+- [RTMessageDialog](docs/components/RTMessageDialog.md) · [Persian](docs/fa/RTMessageDialog.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

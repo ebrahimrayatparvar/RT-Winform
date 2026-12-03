@@ -146,3 +146,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## گزارش چاپی حرفه‌ای
 - [RTGridReportDocument](docs/fa/RTGridReportDocument.md)
+
+## MessageDialog اختصاصی
+- [RTMessageDialog](docs/fa/RTMessageDialog.md)
