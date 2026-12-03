@@ -12,6 +12,7 @@ public class RTNavigationPane:UserControl
     private readonly RTPanel host=new(){Dock=DockStyle.Fill};
     private readonly List<RTNavigationPage> pages=new();
     private readonly Dictionary<string,RTButton> buttons=new(StringComparer.Ordinal);
+    private readonly Dictionary<string,Bitmap> iconBitmaps=new(StringComparer.Ordinal);
     private string? selectedKey;
 
     [DefaultValue(210)]public int MenuWidth{get=>menu.Width;set=>menu.Width=Math.Max(120,value);}
@@ -32,7 +33,8 @@ public class RTNavigationPane:UserControl
         if(pages.Any(p=>p.Key.Equals(key,StringComparison.Ordinal)))throw new ArgumentException("Duplicate page key.",nameof(key));
         content.Dock=DockStyle.Fill;content.Visible=false;host.Controls.Add(content);
         var page=new RTNavigationPage(key,caption,content,icon);pages.Add(page);
-        var button=new RTButton{Text=caption,Width=Math.Max(80,menu.ClientSize.Width-24),Height=42,VisualStyle=RTButtonStyle.Flat,TextAlign=ContentAlignment.MiddleLeft,Tag=key};
+        var button=new RTButton{Text=caption,Width=Math.Max(80,menu.ClientSize.Width-24),Height=42,VisualStyle=RTButtonStyle.Flat,TextAlign=ContentAlignment.MiddleLeft,Tag=key,TextImageRelation=TextImageRelation.ImageBeforeText};
+        if(icon is not null){var bitmap=icon.Render(20,RTThemeManager.Current.Text);iconBitmaps[key]=bitmap;button.Image=bitmap;}
         button.Click+=(_,_)=>SelectPage(key);buttons.Add(key,button);menu.Controls.Add(button);
         if(selectedKey is null)SelectPage(key);
     }
@@ -49,6 +51,7 @@ public class RTNavigationPane:UserControl
     {
         int index=pages.FindIndex(p=>p.Key.Equals(key,StringComparison.Ordinal));if(index<0)return;var page=pages[index];pages.RemoveAt(index);
         if(buttons.Remove(key,out var button))button.Dispose();
+        if(iconBitmaps.Remove(key,out var bitmap))bitmap.Dispose();
         host.Controls.Remove(page.Content);if(disposeContent)page.Content.Dispose();
         if(selectedKey==key){selectedKey=null;if(pages.Count>0)SelectPage(pages[Math.Min(index,pages.Count-1)].Key);}
     }
@@ -70,7 +73,16 @@ public class RTNavigationPane:UserControl
         return string.Concat(words.Take(2).Select(w=>char.ToUpper(w[0],System.Globalization.CultureInfo.CurrentCulture)));
     }
 
-    private void ThemeChanged(object? s,EventArgs e)=>ApplyTheme();
+    private void ThemeChanged(object? s,EventArgs e){RefreshIcons();ApplyTheme();}
+    private void RefreshIcons()
+    {
+        foreach(var page in pages)
+        {
+            if(page.Icon is null||!buttons.TryGetValue(page.Key,out var button))continue;
+            var next=page.Icon.Render(20,RTThemeManager.Current.Text);
+            if(iconBitmaps.Remove(page.Key,out var old))old.Dispose();iconBitmaps[page.Key]=next;button.Image=next;
+        }
+    }
     private void ApplyTheme(){var t=RTThemeManager.Current;BackColor=host.BackColor=menu.BackColor=t.Surface;ForeColor=t.Text;Invalidate(true);}
-    protected override void Dispose(bool disposing){if(disposing)RTThemeManager.Changed-=ThemeChanged;base.Dispose(disposing);}
+    protected override void Dispose(bool disposing){if(disposing){RTThemeManager.Changed-=ThemeChanged;foreach(var image in iconBitmaps.Values)image.Dispose();iconBitmaps.Clear();}base.Dispose(disposing);}
 }
