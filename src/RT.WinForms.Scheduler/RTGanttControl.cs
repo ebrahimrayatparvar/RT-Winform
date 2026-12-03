@@ -7,6 +7,13 @@ public enum RTGanttScale{Day,Week,Month}
 public sealed record RTGanttTask(string Key,string Title,DateTime Start,DateTime End,int Progress=0,string? ParentKey=null,Color? Accent=null,object? Tag=null);
 public sealed record RTGanttDependency(string PredecessorKey,string SuccessorKey);
 
+public sealed class RTGanttTaskChangingEventArgs:CancelEventArgs
+{
+    public RTGanttTask Original{get;}
+    public RTGanttTask Proposed{get;set;}
+    public RTGanttTaskChangingEventArgs(RTGanttTask original,RTGanttTask proposed){Original=original;Proposed=proposed;}
+}
+
 public sealed class RTGanttTaskEventArgs:EventArgs
 {
     public RTGanttTask Task{get;}
@@ -32,12 +39,16 @@ public class RTGanttControl:ScrollableControl
     [DefaultValue(280)]public int TreeWidth{get=>treeWidth;set{treeWidth=Math.Max(140,value);UpdateScroll();Invalidate();}}
     [DefaultValue(34)]public int DayWidth{get=>dayWidth;set{dayWidth=Math.Clamp(value,12,120);UpdateScroll();Invalidate();}}
     [Browsable(false)]public RTGanttTask? SelectedTask=>selected>=0&&selected<visible.Count?visible[selected].Task:null;
+    [Browsable(false)]public IReadOnlyList<RTGanttTask> Tasks=>tasks;
+    [Browsable(false)]public IReadOnlyList<RTGanttDependency> Dependencies=>dependencies;
     [Browsable(false)]public DateTime RangeStart=>tasks.Length==0?DateTime.Today:tasks.Min(x=>x.Start).Date;
     [Browsable(false)]public DateTime RangeEnd=>tasks.Length==0?DateTime.Today.AddDays(1):tasks.Max(x=>x.End).Date.AddDays(1);
 
     public event EventHandler? SelectedTaskChanged;
     public event EventHandler<RTGanttTaskEventArgs>? TaskActivated;
     public event EventHandler? StructureChanged;
+    public event EventHandler<RTGanttTaskChangingEventArgs>? TaskChanging;
+    public event EventHandler<RTGanttTaskEventArgs>? TaskChanged;
 
     public RTGanttControl()
     {
@@ -52,9 +63,23 @@ public class RTGanttControl:ScrollableControl
         var index=tasks.ToDictionary(x=>x.Key,StringComparer.Ordinal);
         if(tasks.Any(t=>t.ParentKey is not null&&!index.ContainsKey(t.ParentKey)))throw new ArgumentException("Unknown parent task.");
         if(dependencies.Any(d=>!index.ContainsKey(d.PredecessorKey)||!index.ContainsKey(d.SuccessorKey)||d.PredecessorKey==d.SuccessorKey))throw new ArgumentException("Invalid dependency.");
-        ValidateHierarchy(index);
+        ValidateHierarchy(index);ValidateDependencies(index);
         children.Clear();foreach(var group in tasks.Where(x=>x.ParentKey is not null).GroupBy(x=>x.ParentKey!,StringComparer.Ordinal))children[group.Key]=group.OrderBy(x=>x.Start).ThenBy(x=>x.Title,StringComparer.CurrentCulture).ToList();
         collapsed.Clear();selected=-1;Rebuild();StructureChanged?.Invoke(this,EventArgs.Empty);
+    }
+
+    private void ValidateDependencies(Dictionary<string,RTGanttTask> index)
+    {
+        var outgoing=dependencies.GroupBy(x=>x.PredecessorKey,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.Select(x=>x.SuccessorKey).ToArray(),StringComparer.Ordinal);
+        var state=new Dictionary<string,int>(StringComparer.Ordinal);
+        bool Visit(string key)
+        {
+            if(state.TryGetValue(key,out int s))return s==2;
+            state[key]=1;
+            if(outgoing.TryGetValue(key,out var next))foreach(var child in next){if(state.TryGetValue(child,out int cs)&&cs==1)throw new ArgumentException("Task dependencies contain a cycle.");if(!Visit(child))return false;}
+            state[key]=2;return true;
+        }
+        foreach(var key in index.Keys)Visit(key);
     }
 
     private void ValidateHierarchy(Dictionary<string,RTGanttTask> index)
@@ -68,6 +93,38 @@ public class RTGanttControl:ScrollableControl
                 current=index[parent];
             }
         }
+    }
+
+    public bool UpdateTask(RTGanttTask replacement)
+    {
+        ArgumentNullException.ThrowIfNull(replacement);if(replacement.End<=replacement.Start||replacement.Progress is <0 or >100)throw new ArgumentException("Task range or progress is invalid.",nameof(replacement));
+        int index=Array.FindIndex(tasks,x=>x.Key.Equals(replacement.Key,StringComparison.Ordinal));if(index<0)return false;var original=tasks[index];
+        if(!string.Equals(original.ParentKey,replacement.ParentKey,StringComparison.Ordinal)&&replacement.ParentKey is not null&&!tasks.Any(x=>x.Key.Equals(replacement.ParentKey,StringComparison.Ordinal)))throw new ArgumentException("Unknown parent task.",nameof(replacement));
+        var args=new RTGanttTaskChangingEventArgs(original,replacement);TaskChanging?.Invoke(this,args);if(args.Cancel)return false;replacement=args.Proposed;
+        if(!replacement.Key.Equals(original.Key,StringComparison.Ordinal))throw new InvalidOperationException("Task key cannot change.");if(replacement.End<=replacement.Start||replacement.Progress is <0 or >100)throw new InvalidOperationException("Proposed task is invalid.");
+        var copy=tasks.ToArray();copy[index]=replacement;SetTasksPreservingState(copy,dependencies);TaskChanged?.Invoke(this,new(replacement));return true;
+    }
+
+    public bool ShiftTask(string key,TimeSpan delta)
+    {
+        var task=tasks.FirstOrDefault(x=>x.Key.Equals(key,StringComparison.Ordinal));return task is not null&&UpdateTask(task with{Start=task.Start+delta,End=task.End+delta});
+    }
+
+    public bool ResizeTask(string key,DateTime start,DateTime end)
+    {
+        var task=tasks.FirstOrDefault(x=>x.Key.Equals(key,StringComparison.Ordinal));return task is not null&&UpdateTask(task with{Start=start,End=end});
+    }
+
+    public bool SetProgress(string key,int progress)
+    {
+        var task=tasks.FirstOrDefault(x=>x.Key.Equals(key,StringComparison.Ordinal));return task is not null&&UpdateTask(task with{Progress=Math.Clamp(progress,0,100)});
+    }
+
+    private void SetTasksPreservingState(IEnumerable<RTGanttTask> value,IEnumerable<RTGanttDependency> links)
+    {
+        string? selectedKey=SelectedTask?.Key;var collapsedKeys=collapsed.ToArray();
+        SetTasks(value,links);collapsed.UnionWith(collapsedKeys.Where(children.ContainsKey));Rebuild();
+        if(selectedKey is not null)selected=visible.FindIndex(x=>x.Task.Key.Equals(selectedKey,StringComparison.Ordinal));
     }
 
     public void Toggle(string key){if(!children.ContainsKey(key))return;if(!collapsed.Add(key))collapsed.Remove(key);Rebuild();StructureChanged?.Invoke(this,EventArgs.Empty);}
@@ -168,6 +225,10 @@ public class RTGanttControl:ScrollableControl
         if(keyData==Keys.Down){selected=Math.Min(visible.Count-1,selected+1);Invalidate();SelectedTaskChanged?.Invoke(this,EventArgs.Empty);return true;}
         if(keyData==Keys.Left&&SelectedTask is RTGanttTask left&&children.ContainsKey(left.Key)){collapsed.Add(left.Key);Rebuild();return true;}
         if(keyData==Keys.Right&&SelectedTask is RTGanttTask right&&children.ContainsKey(right.Key)){collapsed.Remove(right.Key);Rebuild();return true;}
+        if(keyData==Keys.Add&&SelectedTask is RTGanttTask plus){SetProgress(plus.Key,plus.Progress+5);return true;}
+        if(keyData==Keys.Subtract&&SelectedTask is RTGanttTask minus){SetProgress(minus.Key,minus.Progress-5);return true;}
+        if(keyData==(Keys.Control|Keys.Left)&&SelectedTask is RTGanttTask shiftLeft){ShiftTask(shiftLeft.Key,TimeSpan.FromDays(-1));return true;}
+        if(keyData==(Keys.Control|Keys.Right)&&SelectedTask is RTGanttTask shiftRight){ShiftTask(shiftRight.Key,TimeSpan.FromDays(1));return true;}
         if(keyData==Keys.Enter&&SelectedTask is RTGanttTask current){TaskActivated?.Invoke(this,new(current));return true;}
         return base.ProcessCmdKey(ref msg,keyData);
     }
