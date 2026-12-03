@@ -40,13 +40,15 @@ public class RTWorkbookControl:UserControl
     {
         int index=sheets.FindIndex(x=>x.Name.Equals(current,StringComparison.OrdinalIgnoreCase));if(index<0||string.IsNullOrWhiteSpace(next))return false;
         string name=next.Trim();if(sheets.Where((_,i)=>i!=index).Any(x=>x.Name.Equals(name,StringComparison.OrdinalIgnoreCase)))return false;
-        var old=sheets[index];sheets[index]=old with{Name=name};tabs.TabPages[index].Text=name;ConfigureResolvers();RecalculateAll();WorkbookChanged?.Invoke(this,EventArgs.Empty);return true;
+        var old=sheets[index];foreach(var item in sheets)item.Spreadsheet.Model.RenameExternalSheetReferences(old.Name,name);
+        sheets[index]=old with{Name=name};tabs.TabPages[index].Text=name;ConfigureResolvers();RecalculateAll();WorkbookChanged?.Invoke(this,EventArgs.Empty);return true;
     }
 
     public bool RemoveSheet(string name)
     {
         int index=sheets.FindIndex(x=>x.Name.Equals(name,StringComparison.OrdinalIgnoreCase));if(index<0)return false;if(sheets.Count==1&&!AllowCloseLastSheet)return false;
-        var page=tabs.TabPages[index];tabs.TabPages.RemoveAt(index);var item=sheets[index];sheets.RemoveAt(index);item.Spreadsheet.CellChanged-=SheetCellChanged;item.Spreadsheet.Dispose();page.Dispose();ConfigureResolvers();RecalculateAll();WorkbookChanged?.Invoke(this,EventArgs.Empty);
+        var page=tabs.TabPages[index];var item=sheets[index];foreach(var other in sheets)if(!ReferenceEquals(other,item))other.Spreadsheet.Model.RemoveExternalSheetReferences(item.Name);
+        tabs.TabPages.RemoveAt(index);sheets.RemoveAt(index);item.Spreadsheet.CellChanged-=SheetCellChanged;item.Spreadsheet.Dispose();page.Dispose();ConfigureResolvers();RecalculateAll();WorkbookChanged?.Invoke(this,EventArgs.Empty);
         if(sheets.Count==0&& !AllowCloseLastSheet)AddSheet("Sheet1");return true;
     }
 
@@ -132,7 +134,7 @@ public class RTWorkbookControl:UserControl
     {
         if(sheets.Count==1&&!AllowCloseLastSheet){e.Cancel=true;return;}
         var sheet=sheets.FirstOrDefault(x=>ReferenceEquals(x.Spreadsheet,e.Page.Controls.Cast<Control>().FirstOrDefault()));
-        if(sheet is not null){sheet.Spreadsheet.CellChanged-=SheetCellChanged;sheets.Remove(sheet);ConfigureResolvers();RecalculateAll();}WorkbookChanged?.Invoke(this,EventArgs.Empty);
+        if(sheet is not null){foreach(var other in sheets)if(!ReferenceEquals(other,sheet))other.Spreadsheet.Model.RemoveExternalSheetReferences(sheet.Name);sheet.Spreadsheet.CellChanged-=SheetCellChanged;sheets.Remove(sheet);ConfigureResolvers();RecalculateAll();}WorkbookChanged?.Invoke(this,EventArgs.Empty);
     }
 
     private void SyncOrderFromTabs()
