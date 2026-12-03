@@ -25,9 +25,9 @@ public class RTCircularGauge:Control
     }
     protected override void OnPaint(PaintEventArgs e)
     {
-        base.OnPaint(e);var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;e.Graphics.Clear(BackColor==Color.Transparent?Parent?.BackColor??t.Surface:BackColor);e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
+        base.OnPaint(e);var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;e.Graphics.Clear(BackColor==Color.Transparent?Parent?.BackColor??t.Surface:BackColor);e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
         int pad=Math.Max(8,LogicalToDeviceUnits(Thickness));var r=Rectangle.Inflate(ClientRectangle,-pad,-pad);int d=Math.Min(r.Width,r.Height);r=new Rectangle(r.X+(r.Width-d)/2,r.Y+(r.Height-d)/2,d,d);if(d<=8)return;
-        int width=Math.Max(2,LogicalToDeviceUnits(Thickness));using(var track=new Pen(p.Border,width){StartCap=LineCap.Round,EndCap=LineCap.Round})e.Graphics.DrawArc(track,r,StartAngle,SweepAngle);
+        int width=Math.Max(2,LogicalToDeviceUnits(Thickness));using(var track=new Pen(t.Border,width){StartCap=LineCap.Round,EndCap=LineCap.Round})e.Graphics.DrawArc(track,r,StartAngle,SweepAngle);
         foreach(var range in ranges)
         {
             double from=Math.Clamp((range.Start-minimum)/(maximum-minimum),0,1),to=Math.Clamp((range.End-minimum)/(maximum-minimum),0,1);if(to<=from)continue;
