@@ -49,6 +49,7 @@ public class RTSpreadsheetControl:UserControl
 
     public event EventHandler? SelectionChanged;
     public event EventHandler? CellChanged;
+    public event EventHandler<RTSpreadsheetHyperlinkEventArgs>? HyperlinkActivated;
 
     public RTSpreadsheetControl()
     {
@@ -56,7 +57,7 @@ public class RTSpreadsheetControl:UserControl
         grid.RowHeadersVisible=true;grid.RowHeadersWidth=56;grid.ColumnHeadersHeight=34;grid.SelectionMode=DataGridViewSelectionMode.CellSelect;
         grid.MultiSelect=true;grid.AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.None;grid.ClipboardCopyMode=DataGridViewClipboardCopyMode.Disable;
         grid.CellValueNeeded+=ValueNeeded;grid.CellValuePushed+=ValuePushed;grid.CellFormatting+=Formatting;grid.CellBeginEdit+=BeginEdit;grid.CellValidating+=CellValidating;grid.EditingControlShowing+=EditingControlShowing;
-        grid.SelectionChanged+=GridSelectionChanged;grid.KeyDown+=GridKeyDown;grid.RowPostPaint+=RowPostPaint;grid.CellMouseDown+=CellMouseDown;grid.Paint+=GridPaint;grid.Scroll+=(_,_)=>grid.Invalidate();grid.ColumnWidthChanged+=(_,_)=>grid.Invalidate();grid.RowHeightChanged+=(_,_)=>grid.Invalidate();grid.DataError+=(_,e)=>e.ThrowException=false;
+        grid.SelectionChanged+=GridSelectionChanged;grid.KeyDown+=GridKeyDown;grid.RowPostPaint+=RowPostPaint;grid.CellMouseDown+=CellMouseDown;grid.CellDoubleClick+=CellDoubleClick;grid.CellToolTipTextNeeded+=CellToolTipTextNeeded;grid.CellPainting+=CellPainting;grid.Paint+=GridPaint;grid.Scroll+=(_,_)=>grid.Invalidate();grid.ColumnWidthChanged+=(_,_)=>grid.Invalidate();grid.RowHeightChanged+=(_,_)=>grid.Invalidate();grid.DataError+=(_,e)=>e.ThrowException=false;
         formulaBar.KeyDown+=FormulaKeyDown;formulaBar.TextChanged+=(_,_)=>{if(!syncingFormula&&CurrentAddress is RTCellAddress)formulaBar.Invalid=false;};
         bar.Controls.Add(formulaBar);bar.Controls.Add(nameBox);nameBox.Dock=DockStyle.Left;
         Controls.Add(grid);Controls.Add(bar);
@@ -84,6 +85,10 @@ public class RTSpreadsheetControl:UserControl
     public object? GetCell(int row,int column)=>model.GetValue(new(row,column));
     public string? GetFormula(int row,int column)=>model.GetFormula(new(row,column));
     public void ClearCell(int row,int column)=>model.Clear(new(row,column));
+    public void SetCellNote(int row,int column,string? note)=>model.SetNote(new(row,column),note);
+    public string? GetCellNote(int row,int column)=>model.GetNote(new(row,column));
+    public void SetCellHyperlink(int row,int column,string? hyperlink)=>model.SetHyperlink(new(row,column),hyperlink);
+    public string? GetCellHyperlink(int row,int column)=>model.GetHyperlink(new(row,column));
     public void SetCellStyle(int row,int column,RTSpreadsheetCellStyle? style){EnsureFormatAllowed();model.SetStyle(new(row,column),style);}
     public void SetCellValidation(int row,int column,RTSpreadsheetValidation? validation){EnsureFormatAllowed();model.SetValidation(new(row,column),validation);}
     public RTSpreadsheetValidation? GetCellValidation(int row,int column)=>model.GetValidation(new(row,column));
@@ -368,6 +373,11 @@ public class RTSpreadsheetControl:UserControl
         {
             if(!rule.Matches(address,e.Value))continue;ApplyCellStyle(e.CellStyle,rule.Style,e.Value);if(rule.StopIfTrue)break;
         }
+        if(model.GetHyperlink(address) is not null)
+        {
+            e.CellStyle.ForeColor=RTThemeManager.Current.Accent;
+            var baseStyle=e.CellStyle.Font?.Style??FontStyle.Regular;e.CellStyle.Font=StyleFont(baseStyle|FontStyle.Underline);
+        }
     }
 
     private void ApplyCellStyle(DataGridViewCellStyle target,RTSpreadsheetCellStyle style,object? value)
@@ -385,6 +395,28 @@ public class RTSpreadsheetControl:UserControl
     {
         if(styleFonts.TryGetValue(style,out var cached)&&Math.Abs(cached.Size-Font.Size)<.01f&&cached.FontFamily.Name==Font.FontFamily.Name)return cached;
         if(styleFonts.Remove(style,out var old))old.Dispose();var created=new Font(Font,style);styleFonts[style]=created;return created;
+    }
+
+    private void CellToolTipTextNeeded(object? sender,DataGridViewCellToolTipTextNeededEventArgs e)
+    {
+        if(e.RowIndex<0||e.ColumnIndex<0)return;var address=new RTCellAddress(e.RowIndex,e.ColumnIndex);var note=model.GetNote(address);var link=model.GetHyperlink(address);
+        e.ToolTipText=note is null?link??"":link is null?note:note+Environment.NewLine+link;
+    }
+
+    private void CellDoubleClick(object? sender,DataGridViewCellEventArgs e)
+    {
+        if(e.RowIndex<0||e.ColumnIndex<0)return;var address=new RTCellAddress(e.RowIndex,e.ColumnIndex);if(model.GetHyperlink(address) is not string link)return;
+        HyperlinkActivated?.Invoke(this,new RTSpreadsheetHyperlinkEventArgs(address,link));
+    }
+
+    private void CellPainting(object? sender,DataGridViewCellPaintingEventArgs e)
+    {
+        if(e.RowIndex<0||e.ColumnIndex<0)return;var address=new RTCellAddress(e.RowIndex,e.ColumnIndex);if(model.GetNote(address) is null)return;
+        e.Paint(e.ClipBounds,e.PaintParts);int size=Math.Min(9,Math.Max(5,e.CellBounds.Height/3));
+        Point[] points=RightToLeft==RightToLeft.Yes
+            ?new[]{new Point(e.CellBounds.Left,e.CellBounds.Top),new Point(e.CellBounds.Left+size,e.CellBounds.Top),new Point(e.CellBounds.Left,e.CellBounds.Top+size)}
+            :new[]{new Point(e.CellBounds.Right-1,e.CellBounds.Top),new Point(e.CellBounds.Right-size-1,e.CellBounds.Top),new Point(e.CellBounds.Right-1,e.CellBounds.Top+size)};
+        using var brush=new SolidBrush(RTThemeManager.Profile.Palette.Danger);e.Graphics.FillPolygon(brush,points);e.Handled=true;
     }
 
     private void CellMouseDown(object? sender,DataGridViewCellMouseEventArgs e)
