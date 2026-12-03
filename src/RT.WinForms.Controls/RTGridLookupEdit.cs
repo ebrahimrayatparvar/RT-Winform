@@ -74,7 +74,10 @@ public class RTGridLookupEdit:UserControl
         using var form=new Form{Text=RTLocalization.Text("Lookup.Select","Select item"),StartPosition=FormStartPosition.CenterParent,Width=Math.Max(360,PopupWidth),Height=Math.Max(280,PopupHeight),KeyPreview=true};
         RTSettings.ApplyTo(form);
         var search=new RTSearchBox{Dock=DockStyle.Top,PlaceholderText=RTLocalization.Text("Common.Search","Search")+"…"};
-        var grid=new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,AllowUserToOrderColumns=true,AutoGenerateColumns=false,RowHeadersVisible=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false,BackgroundColor=RTThemeManager.Current.Surface,BorderStyle=BorderStyle.None};
+        var theme=RTThemeManager.Current;
+        var grid=new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,AllowUserToOrderColumns=true,AutoGenerateColumns=false,RowHeadersVisible=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false,BackgroundColor=theme.Surface,BorderStyle=BorderStyle.None,GridColor=theme.Border,EnableHeadersVisualStyles=false};
+        grid.DefaultCellStyle.BackColor=theme.Surface;grid.DefaultCellStyle.ForeColor=theme.Text;grid.DefaultCellStyle.SelectionBackColor=RTRenderer.Blend(theme.Surface,theme.Accent,.28);grid.DefaultCellStyle.SelectionForeColor=theme.Text;
+        grid.ColumnHeadersDefaultCellStyle.BackColor=RTRenderer.Blend(theme.Surface,theme.Border,.25);grid.ColumnHeadersDefaultCellStyle.ForeColor=theme.Text;
         foreach(var col in columns)grid.Columns.Add(new DataGridViewTextBoxColumn{Name=col.Key,HeaderText=col.Caption,Width=col.Width,SortMode=DataGridViewColumnSortMode.Automatic});
         var buttons=new RTFlowLayoutPanel{Dock=DockStyle.Bottom,Height=48,FlowDirection=FlowDirection.RightToLeft};
         var select=new RTButton{Text=RTLocalization.Text("Dialog.Select","Select"),DialogResult=DialogResult.OK};
