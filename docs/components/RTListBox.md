@@ -1,4 +1,6 @@
 # RTListBox
+
+![Concept preview](../images/RTListBox.svg)
 Theme-aware native ListBox. Inherits its public properties and events; theme changes update surface and foreground colors. Custom chrome and complete designer/accessibility verification remain pending.
 
 ```csharp
