@@ -18,7 +18,7 @@ tree.SetLazyNodesAsync(
     async (node, ct) => await repository.LoadChildren(node.Key, ct));
 
 tree.NodeEdited += (_, e) => SaveNode(e.Node);
-tree.NodeLoadFailed += (_, ex) => Log(ex);
+tree.NodeLoadFailed += (_, e) => Log(e.Exception);
 ```
 
 `ExpandAsync` and `ExpandAllAsync` honor cancellation. `ExpandAllAsync` also has a node safety limit. Lazy-loaded keys must be new and unique.
