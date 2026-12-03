@@ -77,6 +77,7 @@ public class RTGridControl : DataGridView
     public void RefreshRows(){if(source is not null&&Columns.Count>0){RowCount=source.RowCount;Invalidate();}}
     public void SetColumnVisible(string key,bool visible){var c=Columns[key]??throw new ArgumentException("Unknown column.",nameof(key));c.Visible=visible;}
     public void SetColumnFrozen(string key,bool frozen){var c=Columns[key]??throw new ArgumentException("Unknown column.",nameof(key));c.Frozen=frozen;}
+    public bool ShowColumnManager(IWin32Window? owner=null)=>RTGridColumnManager.Show(owner,this);
     public void ShowColumnChooser(IWin32Window? owner=null)
     {
         using var form=new Form{Text="Columns",StartPosition=FormStartPosition.CenterParent,Width=300,Height=400,MinimizeBox=false,MaximizeBox=false};
