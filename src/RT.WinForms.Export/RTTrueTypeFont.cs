@@ -22,6 +22,9 @@ internal sealed class RTTrueTypeFont
     public short YMin{get;}
     public short XMax{get;}
     public short YMax{get;}
+    public ushort EmbeddingFlags{get;}
+    public bool EmbeddingRestricted=>(EmbeddingFlags&0x0002)!=0;
+    public bool BitmapEmbeddingOnly=>(EmbeddingFlags&0x0200)!=0;
 
     public RTTrueTypeFont(byte[] bytes)
     {
@@ -38,6 +41,7 @@ internal sealed class RTTrueTypeFont
         var head=Table("head",54);UnitsPerEm=U16(head.Offset+18);if(UnitsPerEm==0)throw new FormatException("Invalid TrueType unitsPerEm.");
         XMin=S16(head.Offset+36);YMin=S16(head.Offset+38);XMax=S16(head.Offset+40);YMax=S16(head.Offset+42);
         var hhea=Table("hhea",36);Ascent=S16(hhea.Offset+4);Descent=S16(hhea.Offset+6);numberOfHMetrics=U16(hhea.Offset+34);
+        if(tables.TryGetValue("OS/2",out var os2)&&os2.Length>=10)EmbeddingFlags=U16(os2.Offset+8);
         var maxp=Table("maxp",6);numGlyphs=U16(maxp.Offset+4);if(numGlyphs<1||numberOfHMetrics<1||numberOfHMetrics>numGlyphs)throw new FormatException("Invalid TrueType metrics.");
         var hmtx=Table("hmtx",numberOfHMetrics*4);hmtxOffset=hmtx.Offset;
         var cmap=Table("cmap",4);cmapOffset=cmap.Offset;(cmapFormat,cmapSubtable)=SelectCmap(cmap.Offset,cmap.Length);
