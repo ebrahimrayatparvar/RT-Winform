@@ -2,6 +2,4 @@
 
 ![نمای مفهومی](../images/RTRoundedTextEdit.svg)
 
-ورودی متن با Chrome اختصاصی گرد.
-
-تصویر بالا نمای مفهومی مستندات است و اسکرین‌شات اجرای واقعی برنامه نیست.
+TextEdit گرد اکنون Prefix/Suffix متنی یا تصویری، رویداد Click برای هر دو طرف، MaxLength، CharacterCasing و APIهای SelectAll/Clear/AppendText دارد. TextBox داخلی رفتار استاندارد IME، Clipboard و Selection را حفظ می‌کند و در RTL جای Prefix/Suffix خودکار عوض می‌شود.
