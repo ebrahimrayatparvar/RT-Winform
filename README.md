@@ -171,6 +171,8 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [Optional Visual Studio OOP designer companion](docs/components/RTVisualStudioDesigner.md) · [Persian](docs/fa/RTVisualStudioDesigner.md)
 
+- [Async editable grid commit coordinator](docs/components/RTAsyncGridCommitCoordinator.md) · [Persian](docs/fa/RTAsyncGridCommitCoordinator.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

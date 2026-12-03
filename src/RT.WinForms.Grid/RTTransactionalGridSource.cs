@@ -54,6 +54,13 @@ public sealed class RTTransactionalGridSource:IRTEditableGridSource
         finally{replaying=false;}
     }
     public void AcceptChanges(){pending.Clear();undo.Clear();redo.Clear();HistoryChanged?.Invoke(this,EventArgs.Empty);}
+    public bool AcceptCell(int row,string column,object? committedValue)
+    {
+        if(!Equals(inner.GetValue(row,column),committedValue))return false;
+        int removed=pending.RemoveAll(x=>x.Row==row&&x.Column==column);
+        if(removed>0)HistoryChanged?.Invoke(this,EventArgs.Empty);
+        return removed>0;
+    }
     public bool RejectChanges(out string? error)
     {
         error=null;replaying=true;
