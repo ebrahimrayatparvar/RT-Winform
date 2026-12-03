@@ -66,6 +66,7 @@ public class RTSchedulerControl:Control
     [DefaultValue(20)]public int EndHour{get=>endHour;set{if(value<1||value>24||value<=startHour)throw new ArgumentOutOfRangeException(nameof(value));endHour=value;Invalidate();}}
     [DefaultValue(60)]public int TimeScaleMinutes{get=>timeScaleMinutes;set{if(value is <15 or >240||1440%value!=0)throw new ArgumentOutOfRangeException(nameof(value));timeScaleMinutes=value;Invalidate();}}
     [Browsable(false)]public RTSchedulerAppointment? SelectedAppointment=>selected;
+    [Browsable(false)]public IReadOnlyList<RTSchedulerAppointment> Appointments=>appointments;
     [Browsable(false)]public IReadOnlyList<RTSchedulerResource> Resources=>resources;
 
     public event EventHandler? ViewChanged;
