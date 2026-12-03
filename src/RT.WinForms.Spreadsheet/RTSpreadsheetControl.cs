@@ -15,6 +15,7 @@ public class RTSpreadsheetControl:UserControl
     private int rows=500,columns=26;
     private bool syncingFormula;
     private readonly Dictionary<FontStyle,Font> styleFonts=new();
+    private int frozenRowCount,frozenColumnCount;
 
     [DefaultValue(500)]public int SheetRows{get=>rows;set{if(value<1||value>1_048_576)throw new ArgumentOutOfRangeException(nameof(value));rows=value;ApplyDimensions();}}
     [DefaultValue(26)]public int SheetColumns{get=>columns;set{if(value<1||value>16_384)throw new ArgumentOutOfRangeException(nameof(value));columns=value;ApplyDimensions();}}
@@ -94,14 +95,23 @@ public class RTSpreadsheetControl:UserControl
     public void FreezePanes(int rowsToFreeze,int columnsToFreeze)
     {
         if(rowsToFreeze<0||rowsToFreeze>rows||columnsToFreeze<0||columnsToFreeze>columns)throw new ArgumentOutOfRangeException();
-        foreach(DataGridViewRow row in grid.Rows)row.Frozen=false;foreach(DataGridViewColumn column in grid.Columns)column.Frozen=false;
+        for(int r=0;r<Math.Min(frozenRowCount,grid.RowCount);r++)grid.Rows[r].Frozen=false;
+        for(int col=0;col<Math.Min(frozenColumnCount,grid.Columns.Count);col++)grid.Columns[col].Frozen=false;
         for(int r=0;r<rowsToFreeze;r++)grid.Rows[r].Frozen=true;for(int col=0;col<columnsToFreeze;col++)grid.Columns[col].Frozen=true;
+        frozenRowCount=rowsToFreeze;frozenColumnCount=columnsToFreeze;
     }
     public void UnfreezePanes()=>FreezePanes(0,0);
     public void SetColumnVisible(int column,bool visible){if(column<0||column>=columns)throw new ArgumentOutOfRangeException(nameof(column));if(!visible&&grid.Columns.Cast<DataGridViewColumn>().Count(x=>x.Visible)<=1)throw new InvalidOperationException("At least one column must remain visible.");grid.Columns[column].Visible=visible;}
     public void SetRowVisible(int row,bool visible)
     {
-        if(row<0||row>=rows)throw new ArgumentOutOfRangeException(nameof(row));if(!visible&&grid.CurrentCell?.RowIndex==row){int next=Enumerable.Range(0,rows).FirstOrDefault(i=>i!=row&&grid.Rows[i].Visible);if(next!=row)grid.CurrentCell=grid[grid.CurrentCell.ColumnIndex,next];}grid.Rows[row].Visible=visible;
+        if(row<0||row>=rows)throw new ArgumentOutOfRangeException(nameof(row));
+        if(!visible&&grid.CurrentCell?.RowIndex==row)
+        {
+            int next=-1;for(int i=0;i<rows;i++){if(i!=row&&grid.Rows[i].Visible){next=i;break;}}
+            if(next<0)throw new InvalidOperationException("At least one visible row is required.");
+            grid.CurrentCell=grid[grid.CurrentCell.ColumnIndex,next];
+        }
+        grid.Rows[row].Visible=visible;
     }
     private void RefreshColumnHeaders(){for(int i=0;i<grid.Columns.Count;i++){grid.Columns[i].Name=RTCellAddress.ColumnName(i);grid.Columns[i].HeaderText=RTCellAddress.ColumnName(i);}}
 
