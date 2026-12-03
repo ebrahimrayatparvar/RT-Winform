@@ -6,7 +6,7 @@ using RT.WinForms.Grid;
 
 namespace RT.WinForms.Export;
 
-public sealed record RTPdfExportOptions(
+public sealed record RTRasterPdfExportOptions(
     string? Title=null,
     bool Landscape=false,
     int Dpi=120,
@@ -26,7 +26,7 @@ public static class RTPdfGridExporter
 {
     private sealed record Page(byte[] Jpeg,int PixelWidth,int PixelHeight);
 
-    public static void WritePdf(Stream output,IRTGridSource source,IReadOnlyList<RTGridColumn> columns,RTPdfExportOptions? options=null)
+    public static void WritePdf(Stream output,IRTGridSource source,IReadOnlyList<RTGridColumn> columns,RTRasterPdfExportOptions? options=null)
     {
         ArgumentNullException.ThrowIfNull(output);ArgumentNullException.ThrowIfNull(source);ArgumentNullException.ThrowIfNull(columns);
         if(!output.CanWrite)throw new ArgumentException("Output stream must be writable.",nameof(output));
@@ -38,12 +38,12 @@ public static class RTPdfGridExporter
         WriteDocument(output,pages,options);
     }
 
-    public static void WritePdf(string path,IRTGridSource source,IReadOnlyList<RTGridColumn> columns,RTPdfExportOptions? options=null)
+    public static void WritePdf(string path,IRTGridSource source,IReadOnlyList<RTGridColumn> columns,RTRasterPdfExportOptions? options=null)
     {
         using var stream=File.Create(path);WritePdf(stream,source,columns,options);
     }
 
-    private static List<Page> RenderPages(IRTGridSource source,IReadOnlyList<RTGridColumn> columns,RTPdfExportOptions o)
+    private static List<Page> RenderPages(IRTGridSource source,IReadOnlyList<RTGridColumn> columns,RTRasterPdfExportOptions o)
     {
         float pageWidthPt=o.Landscape?842:595,pageHeightPt=o.Landscape?595:842;
         int width=(int)Math.Ceiling(pageWidthPt/72*o.Dpi),height=(int)Math.Ceiling(pageHeightPt/72*o.Dpi);
@@ -120,7 +120,7 @@ public static class RTPdfGridExporter
         g.DrawString(text,font,brush,rect,format);
     }
 
-    private static void WriteDocument(Stream output,List<Page> pages,RTPdfExportOptions o)
+    private static void WriteDocument(Stream output,List<Page> pages,RTRasterPdfExportOptions o)
     {
         using var writer=new BinaryWriter(output,Encoding.ASCII,true);
         void A(string s)=>writer.Write(Encoding.ASCII.GetBytes(s));
