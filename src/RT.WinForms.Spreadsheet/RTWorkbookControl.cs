@@ -12,6 +12,7 @@ public class RTWorkbookControl:UserControl
 {
     private readonly RTTabControl tabs=new(){Dock=DockStyle.Fill,ShowCloseButtons=true,AllowTabReorder=true};
     private readonly List<RTWorkbookSheet> sheets=new();
+    private readonly HashSet<(string Sheet,RTCellAddress Address)> externalEvaluation=new();
 
     [Browsable(false)]public IReadOnlyList<RTWorkbookSheet> Sheets=>sheets;
     [Browsable(false)]public RTWorkbookSheet? ActiveSheet=>tabs.SelectedIndex>=0&&tabs.SelectedIndex<sheets.Count?sheets.FirstOrDefault(x=>ReferenceEquals(x.Spreadsheet,tabs.SelectedTab?.Controls.Cast<Control>().FirstOrDefault())):null;
@@ -30,22 +31,22 @@ public class RTWorkbookControl:UserControl
     public RTWorkbookSheet AddSheet(string? name=null)
     {
         string final=UniqueName(string.IsNullOrWhiteSpace(name)?"Sheet"+(sheets.Count+1):name.Trim());
-        var sheet=new RTSpreadsheetControl{Dock=DockStyle.Fill};sheet.CellChanged+=(_,_)=>WorkbookChanged?.Invoke(this,EventArgs.Empty);
+        var sheet=new RTSpreadsheetControl{Dock=DockStyle.Fill};sheet.CellChanged+=SheetCellChanged;
         var page=new TabPage(final);page.Controls.Add(sheet);tabs.TabPages.Add(page);
-        var item=new RTWorkbookSheet(final,sheet);sheets.Add(item);tabs.SelectedTab=page;WorkbookChanged?.Invoke(this,EventArgs.Empty);return item;
+        var item=new RTWorkbookSheet(final,sheet);sheets.Add(item);ConfigureResolvers();tabs.SelectedTab=page;WorkbookChanged?.Invoke(this,EventArgs.Empty);return item;
     }
 
     public bool RenameSheet(string current,string next)
     {
         int index=sheets.FindIndex(x=>x.Name.Equals(current,StringComparison.OrdinalIgnoreCase));if(index<0||string.IsNullOrWhiteSpace(next))return false;
         string name=next.Trim();if(sheets.Where((_,i)=>i!=index).Any(x=>x.Name.Equals(name,StringComparison.OrdinalIgnoreCase)))return false;
-        var old=sheets[index];sheets[index]=old with{Name=name};tabs.TabPages[index].Text=name;WorkbookChanged?.Invoke(this,EventArgs.Empty);return true;
+        var old=sheets[index];sheets[index]=old with{Name=name};tabs.TabPages[index].Text=name;ConfigureResolvers();RecalculateAll();WorkbookChanged?.Invoke(this,EventArgs.Empty);return true;
     }
 
     public bool RemoveSheet(string name)
     {
         int index=sheets.FindIndex(x=>x.Name.Equals(name,StringComparison.OrdinalIgnoreCase));if(index<0)return false;if(sheets.Count==1&&!AllowCloseLastSheet)return false;
-        var page=tabs.TabPages[index];tabs.TabPages.RemoveAt(index);var item=sheets[index];sheets.RemoveAt(index);item.Spreadsheet.Dispose();page.Dispose();WorkbookChanged?.Invoke(this,EventArgs.Empty);
+        var page=tabs.TabPages[index];tabs.TabPages.RemoveAt(index);var item=sheets[index];sheets.RemoveAt(index);item.Spreadsheet.CellChanged-=SheetCellChanged;item.Spreadsheet.Dispose();page.Dispose();ConfigureResolvers();RecalculateAll();WorkbookChanged?.Invoke(this,EventArgs.Empty);
         if(sheets.Count==0&& !AllowCloseLastSheet)AddSheet("Sheet1");return true;
     }
 
@@ -106,11 +107,32 @@ public class RTWorkbookControl:UserControl
         WorkbookChanged?.Invoke(this,EventArgs.Empty);
     }
 
+    private void SheetCellChanged(object? sender,EventArgs e){RecalculateAll(sender as RTSpreadsheetControl);WorkbookChanged?.Invoke(this,EventArgs.Empty);}
+    private void ConfigureResolvers()
+    {
+        foreach(var sheet in sheets)
+        {
+            sheet.Spreadsheet.Model.ExternalCellResolver=(name,address)=>ResolveExternalCell(name,address);
+            sheet.Spreadsheet.Model.ExternalRangeResolver=(name,range)=>ResolveExternalRange(name,range);
+        }
+    }
+    private object? ResolveExternalCell(string sheetName,RTCellAddress address)
+    {
+        var sheet=sheets.FirstOrDefault(x=>x.Name.Equals(sheetName,StringComparison.OrdinalIgnoreCase))??throw new FormatException("Unknown sheet: "+sheetName);
+        var key=(sheet.Name,address);if(!externalEvaluation.Add(key))throw new RTCircularFormulaException("Cross-sheet circular reference detected at "+sheet.Name+"!"+address+".");
+        try{return sheet.Spreadsheet.Model.GetValue(address);}finally{externalEvaluation.Remove(key);}
+    }
+    private IEnumerable<object?> ResolveExternalRange(string sheetName,RTCellRange range)
+    {
+        for(int row=range.FirstRow;row<=range.LastRow;row++)for(int col=range.FirstColumn;col<=range.LastColumn;col++)yield return ResolveExternalCell(sheetName,new(row,col));
+    }
+    private void RecalculateAll(RTSpreadsheetControl? except=null){foreach(var sheet in sheets)if(!ReferenceEquals(sheet.Spreadsheet,except))sheet.Spreadsheet.Model.Recalculate();}
+
     private void Closing(object? sender,RTTabClosingEventArgs e)
     {
         if(sheets.Count==1&&!AllowCloseLastSheet){e.Cancel=true;return;}
         var sheet=sheets.FirstOrDefault(x=>ReferenceEquals(x.Spreadsheet,e.Page.Controls.Cast<Control>().FirstOrDefault()));
-        if(sheet is not null)sheets.Remove(sheet);WorkbookChanged?.Invoke(this,EventArgs.Empty);
+        if(sheet is not null){sheet.Spreadsheet.CellChanged-=SheetCellChanged;sheets.Remove(sheet);ConfigureResolvers();RecalculateAll();}WorkbookChanged?.Invoke(this,EventArgs.Empty);
     }
 
     private void SyncOrderFromTabs()
@@ -128,7 +150,7 @@ public class RTWorkbookControl:UserControl
 
     private void ClearAll()
     {
-        foreach(var sheet in sheets)sheet.Spreadsheet.Dispose();sheets.Clear();
+        foreach(var sheet in sheets){sheet.Spreadsheet.CellChanged-=SheetCellChanged;sheet.Spreadsheet.Dispose();}sheets.Clear();externalEvaluation.Clear();
         while(tabs.TabPages.Count>0){var page=tabs.TabPages[0];tabs.TabPages.RemoveAt(0);page.Dispose();}
     }
 
