@@ -6,7 +6,7 @@ Standalone PDF export without relying on Microsoft Print to PDF. Each page is re
 
 ```csharp
 RTPdfGridExporter.WritePdf("report.pdf", source, columns,
-    new RTPdfExportOptions(Title: "Sales report", RightToLeft: true));
+    new RTRasterPdfExportOptions(Title: "Sales report", RightToLeft: true));
 ```
 
 This design favors predictable Windows rendering and zero external PDF dependencies. Output is rasterized, so text is not selectable and large reports can be larger than vector PDFs.
