@@ -65,6 +65,12 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 
 [Local preview packaging](docs/packaging.md)
 
+- [RTEditableGridControl](docs/components/RTEditableGridControl.md)
+- [RTTimeEdit](docs/components/RTTimeEdit.md)
+- [RTPasswordEdit](docs/components/RTPasswordEdit.md)
+
+[Benchmark harness](docs/benchmarks.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

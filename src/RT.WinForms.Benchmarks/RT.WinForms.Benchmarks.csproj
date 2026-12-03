@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><IsPackable>false</IsPackable></PropertyGroup><ItemGroup><ProjectReference Include="../RT.WinForms.Grid/RT.WinForms.Grid.csproj"/><ProjectReference Include="../RT.WinForms.Export/RT.WinForms.Export.csproj"/></ItemGroup></Project>

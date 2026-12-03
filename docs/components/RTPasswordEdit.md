@@ -1,0 +1,2 @@
+# RTPasswordEdit
+Masked text field with show/hide toggle; Text returns the entered value. Masking is visual only, not encryption. The password is not serialized by the designer. Do not log or persist the plaintext value.
