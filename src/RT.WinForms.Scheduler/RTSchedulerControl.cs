@@ -151,7 +151,7 @@ public class RTSchedulerControl:Control
 
     private void PaintMonthAppointments(Graphics g,DateTime day,Rectangle cell)
     {
-        var t=RTThemeManager.Current;var list=appointments.Where(a=>a.Start.Date<=day&&a.End.Date>=day).OrderBy(a=>a.Start).Take(3).ToArray();int y=cell.Top+24;
+        var t=RTThemeManager.Current;var list=appointments.Where(a=>a.Start.Date<=day&&a.End>day.Date).OrderBy(a=>a.Start).Take(3).ToArray();int y=cell.Top+24;
         foreach(var item in list)
         {
             var r=new Rectangle(cell.Left+4,y,Math.Max(4,cell.Width-8),18);Color accent=item.Accent??t.Accent;using var b=new SolidBrush(RTRenderer.Blend(accent,t.Surface,.15));g.FillRectangle(b,r);
