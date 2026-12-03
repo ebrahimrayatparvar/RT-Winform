@@ -2,7 +2,26 @@
 
 ![نمای مفهومی](../images/RTPivotGrid.svg)
 
-PivotGrid از چند Measure، Totals و Grand Total پشتیبانی می‌کند و اکنون Drill-down نیز دارد. با DoubleClick روی سلول، رویداد DrillDownRequested رکوردهای اصلی مربوط به همان Row/Column را برمی‌گرداند. متد DrillDown نیز مستقیم قابل استفاده است.
+PivotGrid اکنون Pivot چندبعدی، چند Measure، Calculated Value، Grand Total، Filter نوع‌دار، Layout JSON و Drill-down واقعی روی رکوردهای اصلی دارد.
 
+با DoubleClick روی سلول مقدار، رویداد `DrillDownRequested` RowKey/ColumnKey و رکوردهای اصلی همان سلول را برمی‌گرداند. Totalها نیز مجموعه رکورد متناظر را برمی‌گردانند.
 
-در `BindMulti` هر Measure می‌تواند Aggregate مستقل داشته باشد؛ برای نمونه Revenue با Sum، تعداد سفارش با Count و میانگین مبلغ با Average همزمان در یک Pivot قابل نمایش هستند.
+```csharp
+pivotDesigner.SetFilters(new[] {
+    new RTFilter("region", RTFilterOperator.Equals, "North")
+});
+
+var json = pivotDesigner.CaptureLayout();
+pivotDesigner.RestoreLayout(json);
+```
+
+دکمه Filters داخل Pivot Designer ویرایشگر شرط‌های نوع‌دار را باز می‌کند. تعداد رکوردهای بعد از فیلتر از `FilteredRowCount` قابل دریافت است.
+
+چون `RTPivotGrid` از `RTGridControl` ارث می‌برد، خروجی مستقیم با facade مشترک انجام می‌شود:
+
+```csharp
+RTGridExportService.SaveXlsx("pivot.xlsx", pivot);
+RTGridExportService.SaveCsv("pivot.csv", pivot);
+```
+
+ماژول Pivot به Export وابستگی مستقیم ندارد.
