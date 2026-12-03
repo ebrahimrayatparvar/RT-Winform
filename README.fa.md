@@ -102,3 +102,7 @@ RTGridView با فیلتر ستون، مرتب‌سازی چندستونی، گ�
 
 ## گالری به‌روز شد
 Demo اکنون کنترل‌های جدید، Pivot چند Measure، Chart چندسری، PDF مستقل، Grid چندگروهی و Component Catalog را نیز نمایش می‌دهد.
+
+## Validation و Stable Row Key
+- [RTValidationProvider](docs/fa/RTValidationProvider.md): اعتبارسنجی مدل و کنترل.
+- [RTMemoryGridSource](docs/fa/RTMemoryGridSource.md): هویت پایدار ردیف در فیلتر و Sort.

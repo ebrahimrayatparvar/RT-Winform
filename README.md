@@ -109,6 +109,9 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 - [RTNumericEdit](docs/components/RTNumericEdit.md) · [Persian](docs/fa/RTNumericEdit.md)
 - [Design-time support](docs/design-time.md) · [Persian](docs/fa/design-time.md)
 
+- [RTValidationProvider](docs/components/RTValidationProvider.md) · [Persian](docs/fa/RTValidationProvider.md)
+- [RTMemoryGridSource](docs/components/RTMemoryGridSource.md) · [Persian](docs/fa/RTMemoryGridSource.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
