@@ -25,13 +25,13 @@ public class RTSparklineControl:Control
     }
     protected override void OnPaint(PaintEventArgs e)
     {
-        base.OnPaint(e);var t=RTThemeManager.Current,p=RTThemeManager.Profile.Palette;e.Graphics.Clear(BackColor==Color.Transparent?Parent?.BackColor??t.Surface:BackColor);if(values.Length==0)return;
+        base.OnPaint(e);var t=RTThemeManager.Current;var p=RTThemeManager.Profile.Palette;e.Graphics.Clear(BackColor==Color.Transparent?Parent?.BackColor??t.Surface:BackColor);if(values.Length==0)return;
         e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;var r=RectangleF.Inflate(ClientRectangle,-3,-3);if(r.Width<=2||r.Height<=2)return;
         double min=Math.Min(0,values.Min()),max=Math.Max(0,values.Max());if(Math.Abs(max-min)<double.Epsilon){max=min+1;}
         float X(int i)=>values.Length==1?r.Left+r.Width/2:r.Left+r.Width*i/(values.Length-1);
         float Y(double v)=>(float)(r.Bottom-(v-min)/(max-min)*r.Height);
         float zero=Y(0);
-        if(ShowZeroLine&&min<0&&max>0){using var z=new Pen(p.Border);e.Graphics.DrawLine(z,r.Left,zero,r.Right,zero);}
+        if(ShowZeroLine&&min<0&&max>0){using var z=new Pen(t.Border);e.Graphics.DrawLine(z,r.Left,zero,r.Right,zero);}
         using var accent=new Pen(t.Accent,Math.Max(1,LogicalToDeviceUnits(2))){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round};
         using var fill=new SolidBrush(Color.FromArgb(48,t.Accent));
         if(kind is RTSparklineKind.Line or RTSparklineKind.Area)
