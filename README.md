@@ -114,6 +114,9 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 
 - [RTRowDragDropBehavior](docs/components/RTRowDragDropBehavior.md) · [Persian](docs/fa/RTRowDragDropBehavior.md)
 
+- [Out-of-process design host](docs/design-host.md) · [Persian](docs/fa/design-host.md)
+- [RTAccessibility](docs/components/RTAccessibility.md) · [Persian](docs/fa/RTAccessibility.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

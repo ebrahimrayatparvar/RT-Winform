@@ -112,3 +112,7 @@ Demo اکنون کنترل‌های جدید، Pivot چند Measure، Chart چن
 
 ## Drag & Drop و Pin ستون
 [RTRowDragDropBehavior](docs/fa/RTRowDragDropBehavior.md) جابه‌جایی واقعی ردیف‌های یک لیست قابل تغییر را اضافه می‌کند و منوی RTGridView نیز Pin/Unpin ستون دارد.
+
+## Design Host و Accessibility
+- [Design Host](docs/fa/design-host.md): پیش‌نمایش مستقل کامپوننت‌ها خارج از Process برنامه میزبان.
+- [RTAccessibility](docs/fa/RTAccessibility.md): نام‌گذاری دسترس‌پذیر، Role، RTL و بررسی کنترل‌های بدون AccessibleName.

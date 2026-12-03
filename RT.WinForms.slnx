@@ -1,0 +1,16 @@
+<Solution>
+  <Project Path="src/RT.WinForms.Core/RT.WinForms.Core.csproj" />
+  <Project Path="src/RT.WinForms.Controls/RT.WinForms.Controls.csproj" />
+  <Project Path="src/RT.WinForms.Grid/RT.WinForms.Grid.csproj" />
+  <Project Path="src/RT.WinForms.TreeList/RT.WinForms.TreeList.csproj" />
+  <Project Path="src/RT.WinForms.Pivot/RT.WinForms.Pivot.csproj" />
+  <Project Path="src/RT.WinForms.Export/RT.WinForms.Export.csproj" />
+  <Project Path="src/RT.WinForms.Charts/RT.WinForms.Charts.csproj" />
+  <Project Path="src/RT.WinForms.Navigation/RT.WinForms.Navigation.csproj" />
+  <Project Path="src/RT.WinForms.Printing/RT.WinForms.Printing.csproj" />
+  <Project Path="src/RT.WinForms.Design/RT.WinForms.Design.csproj" />
+  <Project Path="src/RT.WinForms.Demo/RT.WinForms.Demo.csproj" />
+  <Project Path="src/RT.WinForms.DesignHost/RT.WinForms.DesignHost.csproj" />
+  <Project Path="src/RT.WinForms.Benchmarks/RT.WinForms.Benchmarks.csproj" />
+  <Project Path="tests/RT.WinForms.SmokeTests/RT.WinForms.SmokeTests.csproj" />
+</Solution>
