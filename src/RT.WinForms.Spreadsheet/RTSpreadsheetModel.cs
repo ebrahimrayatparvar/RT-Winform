@@ -62,6 +62,7 @@ public sealed class RTSpreadsheetModel
     private readonly Dictionary<RTCellAddress,object?> cache=new();
     private readonly Dictionary<RTCellAddress,RTSpreadsheetCellStyle> styles=new();
     private readonly Dictionary<RTCellAddress,RTSpreadsheetValidation> validations=new();
+    private readonly Dictionary<string,RTCellRange> namedRanges=new(StringComparer.OrdinalIgnoreCase);
     private readonly Stack<CellChange[]> undo=new();
     private readonly Stack<CellChange[]> redo=new();
     private List<CellChange>? batch;
@@ -73,6 +74,7 @@ public sealed class RTSpreadsheetModel
     public event EventHandler? HistoryChanged;
     public bool CanUndo=>undo.Count>0;
     public bool CanRedo=>redo.Count>0;
+    public IReadOnlyDictionary<string,RTCellRange> NamedRanges=>new Dictionary<string,RTCellRange>(namedRanges,StringComparer.OrdinalIgnoreCase);
     public int UsedRowCount=>values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Concat(validations.Keys).Select(x=>x.Row+1).DefaultIfEmpty(0).Max();
     public int UsedColumnCount=>values.Keys.Concat(formulas.Keys).Concat(styles.Keys).Select(x=>x.Column+1).DefaultIfEmpty(0).Max();
 
@@ -88,6 +90,13 @@ public sealed class RTSpreadsheetModel
     }
 
     public string? GetFormula(RTCellAddress address)=>formulas.TryGetValue(address,out var f)?f:null;
+    public void DefineName(string name,RTCellRange range)
+    {
+        name=(name??"").Trim();if(!System.Text.RegularExpressions.Regex.IsMatch(name,@"^[A-Za-z_][A-Za-z0-9_]*$")||RTFormulaReferences.TryParse(name,out _))throw new ArgumentException("Invalid or cell-like range name.",nameof(name));
+        Validate(range.Start);Validate(range.End);namedRanges[name]=range;cache.Clear();Changed?.Invoke(this,EventArgs.Empty);
+    }
+    public bool RemoveName(string name){bool removed=namedRanges.Remove(name);if(removed){cache.Clear();Changed?.Invoke(this,EventArgs.Empty);}return removed;}
+    public bool TryGetName(string name,out RTCellRange range)=>namedRanges.TryGetValue(name,out range);
     public RTSpreadsheetCellStyle? GetStyle(RTCellAddress address)=>styles.TryGetValue(address,out var style)?style:null;
     public RTSpreadsheetValidation? GetValidation(RTCellAddress address)=>validations.TryGetValue(address,out var validation)?validation:null;
     public void SetValidation(RTCellAddress address,RTSpreadsheetValidation? validation){Validate(address);if(validation is null||validation.Kind==RTSpreadsheetValidationKind.Any)validations.Remove(address);else validations[address]=validation;Changed?.Invoke(this,EventArgs.Empty);}
@@ -203,8 +212,13 @@ public sealed class RTSpreadsheetModel
         if(cache.TryGetValue(address,out var cached))return cached;
         if(!formulas.TryGetValue(address,out var formula))return values.TryGetValue(address,out var value)?value:null;
         if(!stack.Add(address))throw new RTCircularFormulaException("Circular reference detected at "+address+".");
-        try{var parser=new FormulaParser(formula,a=>Evaluate(a,stack),Range);var result=parser.Parse();cache[address]=result;return result;}
+        try{var parser=new FormulaParser(formula,a=>Evaluate(a,stack),Range,ResolveName);var result=parser.Parse();cache[address]=result;return result;}
         finally{stack.Remove(address);}
+    }
+
+    private IEnumerable<RTCellAddress>? ResolveName(string name)
+    {
+        if(!namedRanges.TryGetValue(name,out var r))return null;return Range(r.Start,r.End);
     }
 
     private IEnumerable<RTCellAddress> Range(RTCellAddress a,RTCellAddress b)
@@ -296,8 +310,8 @@ public sealed class RTSpreadsheetModel
 
     private sealed class FormulaParser
     {
-        private readonly string text;private readonly Func<RTCellAddress,object?> get;private readonly Func<RTCellAddress,RTCellAddress,IEnumerable<RTCellAddress>> range;private int pos;
-        public FormulaParser(string text,Func<RTCellAddress,object?> get,Func<RTCellAddress,RTCellAddress,IEnumerable<RTCellAddress>> range){this.text=text;this.get=get;this.range=range;}
+        private readonly string text;private readonly Func<RTCellAddress,object?> get;private readonly Func<RTCellAddress,RTCellAddress,IEnumerable<RTCellAddress>> range;private readonly Func<string,IEnumerable<RTCellAddress>?> resolveName;private int pos;
+        public FormulaParser(string text,Func<RTCellAddress,object?> get,Func<RTCellAddress,RTCellAddress,IEnumerable<RTCellAddress>> range,Func<string,IEnumerable<RTCellAddress>?> resolveName){this.text=text;this.get=get;this.range=range;this.resolveName=resolveName;}
         public object? Parse(){var value=Comparison();Skip();if(pos!=text.Length)throw new FormatException("Unexpected token at "+pos+".");return value;}
         private object? Comparison()
         {
@@ -329,6 +343,7 @@ public sealed class RTSpreadsheetModel
             Skip();
             if(Take('('))return Function(token);
             if(RTFormulaReferences.TryParse(token,out var reference))return get(reference.Address);
+            if(resolveName(token) is IEnumerable<RTCellAddress> named){var addresses=named.Take(2).ToArray();if(addresses.Length==1)return get(addresses[0]);throw new FormatException("Named range '"+token+"' requires a range-aware function.");}
             if(token.Equals("TRUE",StringComparison.OrdinalIgnoreCase))return true;if(token.Equals("FALSE",StringComparison.OrdinalIgnoreCase))return false;
             throw new FormatException("Unknown identifier: "+token);
         }
@@ -351,6 +366,7 @@ public sealed class RTSpreadsheetModel
                 {
                     Skip();int save=pos;string first=Identifier();Skip();
                     if(RTFormulaReferences.TryParse(first,out var a)&&Take(':')){string second=Identifier();if(!RTFormulaReferences.TryParse(second,out var b))throw new FormatException("Invalid range.");values.AddRange(range(a.Address,b.Address).Select(get));}
+                    else if(first.Length>0&&resolveName(first) is IEnumerable<RTCellAddress> named)values.AddRange(named.Select(get));
                     else{pos=save;values.Add(Comparison());}
                     Skip();if(Take(','))continue;break;
                 }
