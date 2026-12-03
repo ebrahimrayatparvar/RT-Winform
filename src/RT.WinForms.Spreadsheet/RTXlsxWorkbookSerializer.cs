@@ -24,7 +24,7 @@ public static class RTXlsxWorkbookSerializer
         ArgumentNullException.ThrowIfNull(output);ArgumentNullException.ThrowIfNull(workbook);
         using var zip=new ZipArchive(output,ZipArchiveMode.Create,true,Encoding.UTF8);
         var sheets=workbook.Sheets.ToArray();var styles=new RTXlsxStyleCatalog(workbook);
-        WriteXml(zip,"[Content_Types].xml",ContentTypes(sheets.Length));
+        WriteXml(zip,"[Content_Types].xml",ContentTypes(sheets));
         WriteXml(zip,"_rels/.rels",RootRelationships());
         WriteXml(zip,"xl/workbook.xml",WorkbookXml(sheets));
         WriteXml(zip,"xl/_rels/workbook.xml.rels",WorkbookRelationships(sheets.Length));
@@ -32,7 +32,7 @@ public static class RTXlsxWorkbookSerializer
         for(int i=0;i<sheets.Length;i++)
         {
             WriteXml(zip,$"xl/worksheets/sheet{i+1}.xml",SheetXml(sheets[i].Spreadsheet,styles));
-            WriteSheetHyperlinkRelationships(zip,i+1,sheets[i].Spreadsheet);
+            WriteWorksheetRelationshipsAndNotes(zip,i+1,sheets[i].Spreadsheet);
         }
     }
 
@@ -62,7 +62,10 @@ public static class RTXlsxWorkbookSerializer
         {
             if(!relationMap.TryGetValue(def.RelId,out var target))continue;
             string normalized=NormalizeWorksheetTarget(target);var entry=zip.GetEntry(normalized);if(entry is null)continue;
-            var sheet=workbook.AddSheet(def.Name).Spreadsheet;var hyperlinkRels=ReadWorksheetHyperlinkRelationships(zip,normalized);ReadSheet(entry,sheet,shared,importedStyles,hyperlinkRels);
+            var sheet=workbook.AddSheet(def.Name).Spreadsheet;
+            var worksheetRels=ReadWorksheetRelationships(zip,normalized);
+            ReadSheet(entry,sheet,shared,importedStyles,worksheetRels.Hyperlinks);
+            ReadWorksheetNotes(zip,normalized,worksheetRels.CommentsTarget,sheet);
             sheet.Model.AcceptChanges();
         }
         var defined=wb.Root?.Element(Main+"definedNames")?.Elements(Main+"definedName")??Enumerable.Empty<XElement>();
@@ -76,14 +79,23 @@ public static class RTXlsxWorkbookSerializer
         if(workbook.Sheets.Count>0)workbook.SelectSheet(workbook.Sheets[0].Name);
     }
 
-    private static XDocument ContentTypes(int count)
+    private static XDocument ContentTypes(IReadOnlyList<RTWorkbookSheet> sheets)
     {
+        bool hasVml=false;
         var root=new XElement(Ct+"Types",
             new XElement(Ct+"Default",new XAttribute("Extension","rels"),new XAttribute("ContentType","application/vnd.openxmlformats-package.relationships+xml")),
             new XElement(Ct+"Default",new XAttribute("Extension","xml"),new XAttribute("ContentType","application/xml")),
             new XElement(Ct+"Override",new XAttribute("PartName","/xl/workbook.xml"),new XAttribute("ContentType","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml")),
             new XElement(Ct+"Override",new XAttribute("PartName","/xl/styles.xml"),new XAttribute("ContentType","application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml")));
-        for(int i=1;i<=count;i++)root.Add(new XElement(Ct+"Override",new XAttribute("PartName",$"/xl/worksheets/sheet{i}.xml"),new XAttribute("ContentType","application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml")));
+        for(int i=0;i<sheets.Count;i++)
+        {
+            int n=i+1;root.Add(new XElement(Ct+"Override",new XAttribute("PartName",$"/xl/worksheets/sheet{n}.xml"),new XAttribute("ContentType","application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml")));
+            if(sheets[i].Spreadsheet.Model.StoredMetadata().Any(x=>!string.IsNullOrWhiteSpace(x.Note)))
+            {
+                root.Add(new XElement(Ct+"Override",new XAttribute("PartName",$"/xl/comments{n}.xml"),new XAttribute("ContentType","application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml")));hasVml=true;
+            }
+        }
+        if(hasVml)root.Add(new XElement(Ct+"Default",new XAttribute("Extension","vml"),new XAttribute("ContentType","application/vnd.openxmlformats-officedocument.vmlDrawing")));
         return new XDocument(new XDeclaration("1.0","UTF-8","yes"),root);
     }
 
@@ -165,6 +177,12 @@ public static class RTXlsxWorkbookSerializer
         {
             var hyperlinks=new XElement(Main+"hyperlinks");for(int i=0;i<links.Length;i++)hyperlinks.Add(new XElement(Main+"hyperlink",new XAttribute("ref",links[i].Address.ToString()),new XAttribute(Rel+"id",$"rId{i+1}")));
             root.Add(hyperlinks);
+        }
+        var notes=sheet.Model.StoredMetadata().Where(x=>!string.IsNullOrWhiteSpace(x.Note)).ToArray();
+        if(notes.Length>0)
+        {
+            int vmlRelationId=links.Length+2;
+            root.Add(new XElement(Main+"legacyDrawing",new XAttribute(Rel+"id",$"rId{vmlRelationId}")));
         }
         return new XDocument(new XDeclaration("1.0","UTF-8","yes"),root);
     }
@@ -265,19 +283,103 @@ public static class RTXlsxWorkbookSerializer
         string cleaned=code.Replace("\\","").Replace("\"","").ToLowerInvariant();return cleaned.Contains('y')||cleaned.Contains('d')||cleaned.Contains("hh")||cleaned.Contains("ss");
     }
 
-    private static void WriteSheetHyperlinkRelationships(ZipArchive zip,int sheetIndex,RTSpreadsheetControl sheet)
+    private static void WriteWorksheetRelationshipsAndNotes(ZipArchive zip,int sheetIndex,RTSpreadsheetControl sheet)
     {
-        var links=sheet.Model.StoredMetadata().Where(x=>!string.IsNullOrWhiteSpace(x.Hyperlink)).ToArray();if(links.Length==0)return;
+        var metadata=sheet.Model.StoredMetadata().ToArray();
+        var links=metadata.Where(x=>!string.IsNullOrWhiteSpace(x.Hyperlink)).ToArray();
+        var notes=metadata.Where(x=>!string.IsNullOrWhiteSpace(x.Note)).ToArray();
+        if(links.Length==0&&notes.Length==0)return;
+
         var root=new XElement(PackageRel+"Relationships");
-        for(int i=0;i<links.Length;i++)root.Add(new XElement(PackageRel+"Relationship",new XAttribute("Id",$"rId{i+1}"),new XAttribute("Type","http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"),new XAttribute("Target",links[i].Hyperlink!),new XAttribute("TargetMode","External")));
+        int relation=1;
+        foreach(var link in links)
+            root.Add(new XElement(PackageRel+"Relationship",new XAttribute("Id",$"rId{relation++}"),new XAttribute("Type","http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"),new XAttribute("Target",link.Hyperlink!),new XAttribute("TargetMode","External")));
+        if(notes.Length>0)
+        {
+            root.Add(new XElement(PackageRel+"Relationship",new XAttribute("Id",$"rId{relation++}"),new XAttribute("Type","http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments"),new XAttribute("Target",$"../comments{sheetIndex}.xml")));
+            root.Add(new XElement(PackageRel+"Relationship",new XAttribute("Id",$"rId{relation}"),new XAttribute("Type","http://schemas.openxmlformats.org/officeDocument/2006/relationships/vmlDrawing"),new XAttribute("Target",$"../drawings/vmlDrawing{sheetIndex}.vml")));
+            WriteXml(zip,$"xl/comments{sheetIndex}.xml",CommentsXml(notes));
+            WriteVml(zip,$"xl/drawings/vmlDrawing{sheetIndex}.vml",NotesVml(notes));
+        }
         WriteXml(zip,$"xl/worksheets/_rels/sheet{sheetIndex}.xml.rels",new XDocument(new XDeclaration("1.0","UTF-8","yes"),root));
     }
 
-    private static IReadOnlyDictionary<string,string> ReadWorksheetHyperlinkRelationships(ZipArchive zip,string worksheetPath)
+    private static XDocument CommentsXml(IReadOnlyList<(RTCellAddress Address,string? Note,string? Hyperlink)> notes)
+    {
+        var list=new XElement(Main+"commentList");
+        foreach(var item in notes)
+            list.Add(new XElement(Main+"comment",new XAttribute("ref",item.Address.ToString()),new XAttribute("authorId",0),
+                new XElement(Main+"text",new XElement(Main+"t",new XAttribute(XNamespace.Xml+"space","preserve"),item.Note!))));
+        return new XDocument(new XDeclaration("1.0","UTF-8","yes"),
+            new XElement(Main+"comments",new XElement(Main+"authors",new XElement(Main+"author","RT WinForms")),list));
+    }
+
+    private static XDocument NotesVml(IReadOnlyList<(RTCellAddress Address,string? Note,string? Hyperlink)> notes)
+    {
+        XNamespace v="urn:schemas-microsoft-com:vml",o="urn:schemas-microsoft-com:office:office",x="urn:schemas-microsoft-com:office:excel";
+        var root=new XElement("xml",new XAttribute(XNamespace.Xmlns+"v",v),new XAttribute(XNamespace.Xmlns+"o",o),new XAttribute(XNamespace.Xmlns+"x",x));
+        root.Add(new XElement(o+"shapelayout",new XAttribute(v+"ext","edit"),new XElement(o+"idmap",new XAttribute(v+"ext","edit"),new XAttribute("data","1"))));
+        root.Add(new XElement(v+"shapetype",new XAttribute("id","_x0000_t202"),new XAttribute("coordsize","21600,21600"),new XAttribute(o+"spt","202"),new XAttribute("path","m,l,21600r21600,l21600,xe"),
+            new XElement(v+"stroke",new XAttribute("joinstyle","miter")),new XElement(v+"path",new XAttribute("gradientshapeok","t"),new XAttribute(o+"connecttype","rect"))));
+        for(int i=0;i<notes.Count;i++)
+        {
+            var a=notes[i].Address;int col=a.Column,row=a.Row;
+            string anchor=$"{col+1}, 15, {row}, 2, {col+4}, 15, {row+4}, 4";
+            root.Add(new XElement(v+"shape",new XAttribute("id",$"_x0000_s{1025+i}"),new XAttribute("type","#_x0000_t202"),
+                new XAttribute("style","position:absolute;margin-left:80pt;margin-top:5pt;width:108pt;height:59pt;z-index:1;visibility:hidden"),
+                new XAttribute("fillcolor","#ffffe1"),new XAttribute(o+"insetmode","auto"),
+                new XElement(v+"fill",new XAttribute("color2","#ffffe1")),
+                new XElement(v+"shadow",new XAttribute("on","t"),new XAttribute("color","black"),new XAttribute("obscured","t")),
+                new XElement(v+"path",new XAttribute(o+"connecttype","none")),
+                new XElement(v+"textbox",new XAttribute("style","mso-direction-alt:auto"),new XElement("div",new XAttribute("style","text-align:left"))),
+                new XElement(x+"ClientData",new XAttribute("ObjectType","Note"),new XElement(x+"MoveWithCells"),new XElement(x+"SizeWithCells"),
+                    new XElement(x+"Anchor",anchor),new XElement(x+"AutoFill","False"),new XElement(x+"Row",row),new XElement(x+"Column",col))));
+        }
+        return new XDocument(new XDeclaration("1.0","UTF-8","yes"),root);
+    }
+
+    private static void WriteVml(ZipArchive zip,string path,XDocument doc)
+    {
+        var entry=zip.CreateEntry(path,CompressionLevel.Optimal);using var stream=entry.Open();
+        using var writer=XmlWriter.Create(stream,new XmlWriterSettings{Encoding=new UTF8Encoding(false),Indent=false,CloseOutput=false,OmitXmlDeclaration=false});doc.Save(writer);
+    }
+
+    private sealed record WorksheetRelationships(IReadOnlyDictionary<string,string> Hyperlinks,string? CommentsTarget);
+
+    private static WorksheetRelationships ReadWorksheetRelationships(ZipArchive zip,string worksheetPath)
     {
         int slash=worksheetPath.LastIndexOf('/');string folder=slash>=0?worksheetPath[..slash]:"xl/worksheets";string file=slash>=0?worksheetPath[(slash+1)..]:worksheetPath;
-        var entry=zip.GetEntry(folder+"/_rels/"+file+".rels");if(entry is null)return new Dictionary<string,string>();
-        var doc=Load(entry);return doc.Root?.Elements(PackageRel+"Relationship").Where(x=>(string?)x.Attribute("Type")=="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink").ToDictionary(x=>(string?)x.Attribute("Id")??"",x=>(string?)x.Attribute("Target")??"",StringComparer.Ordinal)??new Dictionary<string,string>();
+        var entry=zip.GetEntry(folder+"/_rels/"+file+".rels");if(entry is null)return new(new Dictionary<string,string>(),null);
+        var doc=Load(entry);var hyperlinks=new Dictionary<string,string>(StringComparer.Ordinal);string? comments=null;
+        foreach(var relation in doc.Root?.Elements(PackageRel+"Relationship")??Enumerable.Empty<XElement>())
+        {
+            string id=(string?)relation.Attribute("Id")??"",type=(string?)relation.Attribute("Type")??"",target=(string?)relation.Attribute("Target")??"";
+            if(type.EndsWith("/hyperlink",StringComparison.Ordinal)&&id.Length>0)hyperlinks[id]=target;
+            else if(type.EndsWith("/comments",StringComparison.Ordinal))comments=target;
+        }
+        return new(hyperlinks,comments);
+    }
+
+    private static void ReadWorksheetNotes(ZipArchive zip,string worksheetPath,string? commentsTarget,RTSpreadsheetControl sheet)
+    {
+        if(string.IsNullOrWhiteSpace(commentsTarget))return;
+        string path=ResolvePartPath(worksheetPath,commentsTarget);var entry=zip.GetEntry(path);if(entry is null)return;
+        var doc=Load(entry);
+        foreach(var comment in doc.Descendants(Main+"comment"))
+        {
+            string? reference=(string?)comment.Attribute("ref");if(reference is null||!RTCellAddress.TryParse(reference,out var address))continue;
+            string text=string.Concat(comment.Descendants(Main+"t").Select(x=>x.Value));sheet.Model.SetNote(address,text);
+        }
+    }
+
+    private static string ResolvePartPath(string basePart,string target)
+    {
+        var parts=basePart.Replace('\\','/').Split('/').ToList();if(parts.Count>0)parts.RemoveAt(parts.Count-1);
+        foreach(var segment in target.Replace('\\','/').Split('/',StringSplitOptions.RemoveEmptyEntries))
+        {
+            if(segment==".")continue;if(segment==".."){if(parts.Count>0)parts.RemoveAt(parts.Count-1);}else parts.Add(segment);
+        }
+        return string.Join("/",parts);
     }
 
     private static string ExcelRangeReference(string sheetName,RTCellRange range)
