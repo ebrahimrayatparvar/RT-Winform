@@ -106,3 +106,6 @@ Demo اکنون کنترل‌های جدید، Pivot چند Measure، Chart چن
 ## Validation و Stable Row Key
 - [RTValidationProvider](docs/fa/RTValidationProvider.md): اعتبارسنجی مدل و کنترل.
 - [RTMemoryGridSource](docs/fa/RTMemoryGridSource.md): هویت پایدار ردیف در فیلتر و Sort.
+
+## قرارداد تاریخ در Export
+[RTGridExporter](docs/fa/RTGridExporter.md) تاریخ را در XLSX به‌صورت Typed Excel Date نگه می‌دارد و خروجی متن تقویم نمایشی فقط با Option صریح فعال می‌شود.

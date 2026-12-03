@@ -1,8 +1,12 @@
 # RTGridExporter
-Stream CSV or a minimal XLSX workbook from a typed IRTGridSource and explicit columns. XLSX uses inline strings rather than formulas; numeric and boolean values are typed. Dates are Gregorian ISO text, not Excel date serials yet. CSV protects spreadsheet formula-like text with an apostrophe (including negative numeric strings); use XLSX for typed numeric data. Output streams remain open. No external runtime dependencies.
+
+CSV and dependency-free XLSX export for an `IRTGridSource`. XLSX now writes `DateTime` and `DateOnly` as native Excel serial dates with a date number format when `RTExportDateMode.TypedGregorian` is selected (the default). `DisplayCalendarText` explicitly exports formatted Persian/Gregorian display text instead, while `IsoText` writes ISO strings.
 
 ```csharp
-using var stream = File.Create("orders.xlsx");
-RTGridExporter.WriteXlsx(stream, source, columns);
+RTGridExporter.WriteXlsx(stream, source, columns,
+    new RTExportOptions(RTExportDateMode.TypedGregorian));
+RTGridExporter.WriteCsv(stream, source, columns,
+    new RTExportOptions(RTExportDateMode.DisplayCalendarText));
 ```
-PDF, print preview, formatting, multi-sheet export, Excel date formatting, and cross-application compatibility tests are pending.
+
+CSV formula-like strings are prefixed to reduce spreadsheet formula injection risk.

@@ -34,7 +34,7 @@ An independent Windows Forms component library targeting .NET 8 and .NET 10. Ear
 
 - [RTTreeList](docs/components/RTTreeList.md) · [Persian](docs/fa/RTTreeList.md)
 - [RTPivotGrid](docs/components/RTPivotGrid.md) · [Persian](docs/fa/RTPivotGrid.md)
-- [RTGridExporter](docs/components/RTGridExporter.md)
+- [RTGridExporter](docs/components/RTGridExporter.md) · [Persian](docs/fa/RTGridExporter.md)
 - [RTPdfExporter](docs/components/RTPdfExporter.md) · [Persian](docs/fa/RTPdfExporter.md)
 
 - [RTCalendarRange](docs/components/RTCalendarRange.md)
