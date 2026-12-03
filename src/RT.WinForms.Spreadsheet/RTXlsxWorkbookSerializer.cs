@@ -138,7 +138,8 @@ public static class RTXlsxWorkbookSerializer
                 {
                     element.Add(new XElement(Main+"f",NormalizeFormulaForExcel(cell.Formula)));
                     object? cached=null;try{cached=sheet.Model.GetValue(cell.Address);}catch{}
-                    AddValue(element,cached);
+                    AddFormulaCachedValue(element,cached);
+                    if(cached is DateTime or DateOnly)element.SetAttributeValue("s","1");
                 }
                 else AddValue(element,cell.RawValue);
                 if(cell.RawValue is DateTime or DateOnly)element.SetAttributeValue("s","1");
@@ -154,6 +155,20 @@ public static class RTXlsxWorkbookSerializer
             root.Add(merges);
         }
         return new XDocument(new XDeclaration("1.0","UTF-8","yes"),root);
+    }
+
+    private static void AddFormulaCachedValue(XElement cell,object? value)
+    {
+        switch(value)
+        {
+            case null: break;
+            case string s:cell.SetAttributeValue("t","str");cell.Add(new XElement(Main+"v",s));break;
+            case bool b:cell.SetAttributeValue("t","b");cell.Add(new XElement(Main+"v",b?"1":"0"));break;
+            case DateOnly d:cell.Add(new XElement(Main+"v",ExcelSerial(d.ToDateTime(TimeOnly.MinValue)).ToString("R",CultureInfo.InvariantCulture)));break;
+            case DateTime d:cell.Add(new XElement(Main+"v",ExcelSerial(d).ToString("R",CultureInfo.InvariantCulture)));break;
+            case byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal:cell.Add(new XElement(Main+"v",Convert.ToString(value,CultureInfo.InvariantCulture)));break;
+            default:cell.SetAttributeValue("t","str");cell.Add(new XElement(Main+"v",Convert.ToString(value,CultureInfo.CurrentCulture)??""));break;
+        }
     }
 
     private static void AddValue(XElement cell,object? value)
@@ -229,7 +244,7 @@ public static class RTXlsxWorkbookSerializer
     private static bool IsDateFormat(int id,string? code)
     {
         if(id is >=14 and <=22 or >=45 and <=47)return true;if(string.IsNullOrEmpty(code))return false;
-        string cleaned=code.Replace("\\","").Replace(""","").ToLowerInvariant();return cleaned.Contains('y')||cleaned.Contains('d')||cleaned.Contains("hh")||cleaned.Contains("ss");
+        string cleaned=code.Replace("\\","").Replace("\"","").ToLowerInvariant();return cleaned.Contains('y')||cleaned.Contains('d')||cleaned.Contains("hh")||cleaned.Contains("ss");
     }
 
     private static string ExcelRangeReference(string sheetName,RTCellRange range)
