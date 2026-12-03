@@ -18,6 +18,10 @@ public static class RTDesignCatalog
         [typeof(RTSplitButton)]=("Buttons","Split action button",new Size(170,40)),
         [typeof(RTButtonGroup)]=("Buttons","Selectable button group",new Size(320,46)),
         [typeof(RTRoundedTextEdit)]=("Editors","Rounded text editor",new Size(240,36)),
+        [typeof(RTButtonEdit)]=("Editors","Text editor with action button",new Size(260,36)),
+        [typeof(RTMemoPopupEdit)]=("Editors","Popup memo editor",new Size(280,36)),
+        [typeof(RTFilePathEdit)]=("Editors","File path picker editor",new Size(340,36)),
+        [typeof(RTFolderPathEdit)]=("Editors","Folder path picker editor",new Size(340,36)),
         [typeof(RTRichTextEdit)]=("Editors","Rich text editor",new Size(440,240)),
         [typeof(RTCheckedListBox)]=("Editors","Checked list",new Size(260,220)),
         [typeof(RTComboEdit)]=("Editors","Searchable combo editor",new Size(240,36)),
@@ -144,6 +148,9 @@ public static class RTPreviewFactory
             case RTButton b:b.Text="RT Button";b.BadgeText="3";break;
             case RTDropDownButton d:d.Text="Options";break;
             case RTRoundedTextEdit e:e.PlaceholderText="Type here…";e.Text="Sample text";break;
+            case RTButtonEdit be:be.Text="Editable value";break;
+            case RTFilePathEdit fp:fp.Text=@"C:\Reports\sales.xlsx";break;
+            case RTFolderPathEdit folder:folder.Text=@"C:\Reports";break;
             case RTSearchBox s:s.Query="customer";break;
             case RTNumericEdit n:n.Minimum=0;n.Maximum=10000;n.DecimalPlaces=2;n.Value=1250.50m;break;
             case RTCurrencyEdit money:money.CurrencySymbol="$";money.Value=1250.50m;break;
