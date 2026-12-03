@@ -111,7 +111,8 @@ public static class RTDesignCatalog
     private static string DocumentationFor(Type type)=>type.Name switch
     {
         nameof(RTMemoPopupEdit) or nameof(RTFilePathEdit) or nameof(RTFolderPathEdit)=>"docs/components/RTButtonEdit.md",
-        nameof(RTMultiSelectEdit) or nameof(RTSearchLookupEdit)=>"docs/components/RTCheckedComboBox.md",
+        nameof(RTMultiSelectEdit)=>"docs/components/RTCheckedComboBox.md",
+        nameof(RTSearchLookupEdit)=>"docs/components/RTLookupEdit.md",
         nameof(RTSchedulerNavigator)=>"docs/components/RTSchedulerControl.md",
         _=>"docs/components/"+type.Name+".md"
     };
