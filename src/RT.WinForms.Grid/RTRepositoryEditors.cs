@@ -17,6 +17,8 @@ public static class RTRepositoryEditors
         return new DataGridViewComboBoxColumn{Name=key,HeaderText=caption,ValueType=type,DataSource=data,ValueMember=nameof(RTLookupOption.Key),DisplayMember=nameof(RTLookupOption.Caption),DisplayStyle=DataGridViewComboBoxDisplayStyle.DropDownButton,SortMode=DataGridViewColumnSortMode.Programmatic};
     }
     public static DataGridViewColumn Date(string key,string caption)=>new RTDateGridColumn{Name=key,HeaderText=caption,ValueType=typeof(DateTime),SortMode=DataGridViewColumnSortMode.Programmatic};
+    public static DataGridViewColumn Time(string key,string caption)=>new RTTimeGridColumn{Name=key,HeaderText=caption,ValueType=typeof(TimeOnly),SortMode=DataGridViewColumnSortMode.Programmatic};
+    public static DataGridViewColumn Color(string key,string caption)=>new RTColorGridColumn{Name=key,HeaderText=caption,ValueType=typeof(Color),SortMode=DataGridViewColumnSortMode.NotSortable};
     public static DataGridViewColumn Image(string key,string caption,DataGridViewImageCellLayout layout=DataGridViewImageCellLayout.Zoom)=>new DataGridViewImageColumn{Name=key,HeaderText=caption,ValueType=typeof(Image),ImageLayout=layout,SortMode=DataGridViewColumnSortMode.NotSortable};
     public static DataGridViewColumn Button(string key,string caption,string buttonText)=>new DataGridViewButtonColumn{Name=key,HeaderText=caption,Text=buttonText,UseColumnTextForButtonValue=true,SortMode=DataGridViewColumnSortMode.NotSortable};
     public static DataGridViewColumn Link(string key,string caption)=>new DataGridViewLinkColumn{Name=key,HeaderText=caption,TrackVisitedState=false,UseColumnTextForLinkValue=false,SortMode=DataGridViewColumnSortMode.Programmatic};
@@ -81,5 +83,41 @@ public sealed class RTProgressGridCell:DataGridViewTextBoxCell
         var fill=new Rectangle(inner.X,inner.Y,(int)Math.Round(inner.Width*fraction),inner.Height);
         if(fill.Width>0){using var accent=new SolidBrush(RTThemeManager.Current.Accent);graphics.FillRectangle(accent,fill);}
         TextRenderer.DrawText(graphics,$"{number:0.#}%",cellStyle.Font??DataGridView?.Font??Control.DefaultFont,inner,cellStyle.ForeColor,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+    }
+}
+public sealed class RTTimeGridColumn:DataGridViewColumn
+{
+    public RTTimeGridColumn():base(new RTTimeGridCell()){}
+    public override object Clone()=>base.Clone();
+}
+public sealed class RTTimeGridCell:DataGridViewTextBoxCell
+{
+    public override Type ValueType=>typeof(TimeOnly);
+    public override object DefaultNewRowValue=>new TimeOnly(0,0);
+    protected override object? GetFormattedValue(object? value,int rowIndex,ref DataGridViewCellStyle cellStyle,System.ComponentModel.TypeConverter? valueTypeConverter,System.ComponentModel.TypeConverter? formattedValueTypeConverter,DataGridViewDataErrorContexts context)
+        => value is TimeOnly t?t.ToString("HH:mm:ss",CultureInfo.CurrentCulture):base.GetFormattedValue(value,rowIndex,ref cellStyle,valueTypeConverter,formattedValueTypeConverter,context);
+}
+public sealed class RTColorGridColumn:DataGridViewColumn
+{
+    public RTColorGridColumn():base(new RTColorGridCell()){}
+    public override object Clone()=>base.Clone();
+}
+public sealed class RTColorGridCell:DataGridViewTextBoxCell
+{
+    public override Type ValueType=>typeof(Color);
+    public override object DefaultNewRowValue=>Color.Empty;
+    public static bool TryParseColor(string text,out Color color)
+    {
+        color=Color.Empty;text=(text??"").Trim();
+        if(text.StartsWith("#",StringComparison.Ordinal)){string hex=text[1..];if(hex.Length==6&&int.TryParse(hex,System.Globalization.NumberStyles.HexNumber,CultureInfo.InvariantCulture,out var rgb)){color=Color.FromArgb((rgb>>16)&255,(rgb>>8)&255,rgb&255);return true;}if(hex.Length==8&&uint.TryParse(hex,System.Globalization.NumberStyles.HexNumber,CultureInfo.InvariantCulture,out var argb)){color=Color.FromArgb((int)argb);return true;}}
+        var named=Color.FromName(text);if(named.IsKnownColor||named.IsNamedColor){color=named;return true;}return false;
+    }
+    protected override object? GetFormattedValue(object? value,int rowIndex,ref DataGridViewCellStyle cellStyle,System.ComponentModel.TypeConverter? valueTypeConverter,System.ComponentModel.TypeConverter? formattedValueTypeConverter,DataGridViewDataErrorContexts context)
+        => value is Color c?$"#{c.R:X2}{c.G:X2}{c.B:X2}":base.GetFormattedValue(value,rowIndex,ref cellStyle,valueTypeConverter,formattedValueTypeConverter,context);
+    protected override void Paint(Graphics graphics,Rectangle clipBounds,Rectangle cellBounds,int rowIndex,DataGridViewElementStates cellState,object? value,object? formattedValue,string? errorText,DataGridViewCellStyle cellStyle,DataGridViewAdvancedBorderStyle advancedBorderStyle,DataGridViewPaintParts paintParts)
+    {
+        base.Paint(graphics,clipBounds,cellBounds,rowIndex,cellState,value,formattedValue,errorText,cellStyle,advancedBorderStyle,paintParts);
+        if(value is not Color c||c.IsEmpty)return;
+        var swatch=new Rectangle(cellBounds.Right-28,cellBounds.Y+6,18,Math.Max(8,cellBounds.Height-12));using var brush=new SolidBrush(c);graphics.FillRectangle(brush,swatch);graphics.DrawRectangle(Pens.Gray,swatch);
     }
 }
