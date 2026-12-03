@@ -3,8 +3,23 @@ using RT.WinForms.Controls;
 namespace RT.WinForms.Navigation;
 public class RTSideBar:RTFlowLayoutPanel
 {
-    public RTSideBar(){FlowDirection=FlowDirection.TopDown;WrapContents=false;AutoScroll=true;Width=210;Padding=new Padding(8);}
-    public RTButton AddItem(string caption,Action action){ArgumentNullException.ThrowIfNull(action);var button=new RTButton{Text=caption,Width=Math.Max(80,ClientSize.Width-24),VisualStyle=RTButtonStyle.Flat,TextAlign=ContentAlignment.MiddleLeft};button.Click+=(_,_)=>action();Controls.Add(button);return button;}
+    private readonly List<(RTButton Button,string Caption,Action Action)> items=new();
+    private int selected=-1;private bool collapsed;
+    [DefaultValue(210)]public int ExpandedWidth{get;set;}=210;
+    [DefaultValue(58)]public int CollapsedWidth{get;set;}=58;
+    [DefaultValue(false)]public bool Collapsed{get=>collapsed;set{if(collapsed==value)return;collapsed=value;Width=value?CollapsedWidth:ExpandedWidth;UpdateItems();}}
+    [Browsable(false),DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]public int SelectedIndex{get=>selected;set{if(value< -1||value>=items.Count)throw new ArgumentOutOfRangeException(nameof(value));if(selected==value)return;selected=value;UpdateItems();SelectedIndexChanged?.Invoke(this,EventArgs.Empty);}}
+    public event EventHandler? SelectedIndexChanged;
+    public RTSideBar(){FlowDirection=FlowDirection.TopDown;WrapContents=false;AutoScroll=true;Width=210;Padding=new Padding(8);SizeChanged+=(_,_)=>UpdateItems();}
+    public RTButton AddItem(string caption,Action action,Image? image=null)
+    {
+        ArgumentNullException.ThrowIfNull(action);int index=items.Count;var button=new RTButton{Text=caption,Image=image,Width=Math.Max(44,ClientSize.Width-24),VisualStyle=RTButtonStyle.Flat,TextAlign=ContentAlignment.MiddleLeft,ImageAlign=ContentAlignment.MiddleCenter};
+        button.Click+=(_,_)=>{SelectedIndex=index;action();};button.AccessibleName=caption;var tip=new ToolTip();tip.SetToolTip(button,caption);button.Disposed+=(_,_)=>tip.Dispose();items.Add((button,caption,action));Controls.Add(button);UpdateItems();return button;
+    }
+    private void UpdateItems()
+    {
+        for(int i=0;i<items.Count;i++){var item=items[i];item.Button.Width=Math.Max(40,ClientSize.Width-24);item.Button.Text=Collapsed?string.Empty:item.Caption;item.Button.VisualStyle=i==selected?RTButtonStyle.Primary:RTButtonStyle.Flat;item.Button.TextAlign=Collapsed?ContentAlignment.MiddleCenter:ContentAlignment.MiddleLeft;}
+    }
 }
 public class RTRibbonControl:RTTabControl
 {

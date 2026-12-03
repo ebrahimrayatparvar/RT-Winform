@@ -74,3 +74,7 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## تولید اسکرین‌شات واقعی کامپوننت‌ها
 [راهنمای Design Host و تولید تصاویر Runtime](docs/fa/design-host.md)
+
+## Banded Grid و Command Palette
+- [گرید با Header گروه‌بندی‌شده](docs/fa/RTBandedGridControl.md)
+- [پالت فرمان سریع](docs/fa/RTCommandPalette.md)

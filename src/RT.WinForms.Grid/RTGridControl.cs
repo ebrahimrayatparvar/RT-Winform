@@ -82,7 +82,7 @@ public class RTGridControl : DataGridView
         var list=new CheckedListBox{Dock=DockStyle.Fill,CheckOnClick=true};
         var cols=Columns.Cast<DataGridViewColumn>().OrderBy(c=>c.DisplayIndex).ToArray();
         foreach(var c in cols)list.Items.Add(c.HeaderText,c.Visible);
-        var ok=new Button{Text="Apply",Dock=DockStyle.Bottom,DialogResult=DialogResult.OK};form.Controls.Add(list);form.Controls.Add(ok);form.AcceptButton=ok;
+        var ok=new Button{Text=RTLocalization.Text("Common.Apply","Apply"),Dock=DockStyle.Bottom,DialogResult=DialogResult.OK};form.Controls.Add(list);form.Controls.Add(ok);form.AcceptButton=ok;RTGridUi.ApplyDialog(form);
         if(form.ShowDialog(owner??this)==DialogResult.OK)for(int i=0;i<cols.Length;i++)cols[i].Visible=list.GetItemChecked(i);
     }
     private void OnValueNeeded(object? sender,DataGridViewCellValueEventArgs e)
