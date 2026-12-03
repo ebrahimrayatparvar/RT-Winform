@@ -43,3 +43,8 @@ Ctrl+Z و Ctrl+Y برای Undo/Redo هستند. Paste، Fill و Delete چندس�
 Conditional Formatting روی Range به فرم A1:D20 اعمال می‌شود و شرط‌های مقایسه، Between، Contains، StartsWith/EndsWith و Blank را پشتیبانی می‌کند. Ruleها در JSON Workbook ذخیره می‌شوند.
 
 `RTSpreadsheetCommandBar` دکمه‌های Undo/Redo، درج/حذف سطر و ستون و Freeze/Unfreeze را دارد. عملیات ساختاری آدرس Formulaها را نیز جابه‌جا می‌کند و Reference حذف‌شده به `#REF!` تبدیل می‌شود.
+
+
+## نوار فرمان Workbook
+
+`RTWorkbookCommandBar` عملیات افزودن، تغییر نام و حذف Sheet، ذخیره و بازکردن JSON Workbook و Import/Export CSV را بدون کدنویسی اضافی در اختیار کاربر قرار می‌دهد.
