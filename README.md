@@ -152,6 +152,8 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [Custom theme persistence and transitions](docs/components/RTThemePersistence.md) · [Persian](docs/fa/RTThemePersistence.md)
 - [RTTransactionalGridSource](docs/components/RTTransactionalGridSource.md) · [Persian](docs/fa/RTTransactionalGridSource.md)
 
+- [Structured grid export](docs/components/RTStructuredExporter.md) · [Persian](docs/fa/RTStructuredExporter.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

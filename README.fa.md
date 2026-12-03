@@ -85,3 +85,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 ## Theme سفارشی و Undo/Redo گرید
 - [ذخیره Theme و Transition](docs/fa/RTThemePersistence.md)
 - [تراکنش و Undo/Redo ویرایش Grid](docs/fa/RTTransactionalGridSource.md)
+
+## خروجی JSON و HTML
+- [خروجی ساخت‌یافته Grid](docs/fa/RTStructuredExporter.md)
