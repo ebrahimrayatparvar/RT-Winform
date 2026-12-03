@@ -71,3 +71,9 @@ RTGridView با فیلتر ستون، مرتب‌سازی چندستونی، گ�
 - [RTWizardControl](docs/fa/RTWizardControl.md): ویزارد چندمرحله‌ای با اعتبارسنجی و رویداد پایان.
 - [RTApplicationShell](docs/fa/RTApplicationShell.md): فرم، منو، نوار ابزار، نوار وضعیت، صفحه آغازین و اعلان زمان‌دار هماهنگ با تم.
 - [RTFileDialogs](docs/fa/RTFileDialogs.md): پنجره‌های باز و ذخیره فایل و دریافت متن.
+
+## زیرساخت و گرید پیشرفته
+- [RTSettings](docs/fa/RTSettings.md): تنظیمات سراسری تم، تقویم و فرهنگ و ذخیره JSON.
+- [RTAsyncGridSource](docs/fa/RTAsyncGridSource.md): صفحه‌بندی غیرهمزمان، لغو درخواست قبلی و کش محدود.
+- [RTFilterBuilder](docs/fa/RTFilterBuilder.md): ساخت فیلترهای ترکیبی چندسطحی.
+- [RTRepositoryEditors](docs/fa/RTRepositoryEditors.md): کارخانه ایجاد ویرایشگرهای نوع‌دار سلول؛ اتصال خودکار هنوز باقی است.
