@@ -28,7 +28,7 @@ public class RTImageComboBox:ComboBox
     {
         DrawMode=DrawMode.OwnerDrawFixed;DropDownStyle=ComboBoxStyle.DropDownList;IntegralHeight=false;
         SelectedIndexChanged+=(_,_)=>ValueChanged?.Invoke(this,EventArgs.Empty);
-        RTThemeManager.Changed+=ThemeChanged;UpdateMetrics();
+        RTThemeManager.Changed+=ThemeChanged;ApplyTheme();UpdateMetrics();
     }
 
     public void SetItems(IEnumerable<RTImageComboItem> value)
@@ -42,7 +42,8 @@ public class RTImageComboBox:ComboBox
     }
 
     private void UpdateMetrics(){ItemHeight=Math.Max(LogicalToDeviceUnits(26),LogicalToDeviceUnits(imageSize+8));}
-    private void ThemeChanged(object? sender,EventArgs e)=>Invalidate();
+    private void ThemeChanged(object? sender,EventArgs e)=>ApplyTheme();
+    private void ApplyTheme(){var theme=RTThemeManager.Current;BackColor=theme.Surface;ForeColor=theme.Text;Invalidate();}
 
     protected override void OnDpiChangedAfterParent(EventArgs e){base.OnDpiChangedAfterParent(e);UpdateMetrics();}
 
