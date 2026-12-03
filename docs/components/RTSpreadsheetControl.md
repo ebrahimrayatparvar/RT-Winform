@@ -94,3 +94,14 @@ sheet.SetCellValidation(1, 1, new RTSpreadsheetValidation(
 `RTSpreadsheetConditionalFormatEdit` and its dialog build rules visually.
 
 `RTSpreadsheetCommandBar` provides Undo/Redo, Insert/Delete Row/Column and Freeze/Unfreeze Panes. Structural operations remap stored cells, styles, validations and formula references. References removed by a delete operation become `#REF!`.
+
+
+## Workbook command bar
+
+`RTWorkbookCommandBar` provides ready-made Add/Rename/Delete Sheet, Save/Open JSON workbook, and Import/Export CSV actions. It attaches to `RTWorkbookControl` and follows application localization.
+
+```csharp
+var workbook = new RTWorkbookControl();
+var commands = new RTWorkbookCommandBar { Dock = DockStyle.Top };
+commands.Attach(workbook);
+```
