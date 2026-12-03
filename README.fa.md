@@ -99,3 +99,6 @@ RTGridView با فیلتر ستون، مرتب‌سازی چندستونی، گ�
 - [RTComboEdit](docs/fa/RTComboEdit.md): Combo اختصاصی جستجوپذیر.
 - [RTNumericEdit](docs/fa/RTNumericEdit.md): ورودی عددی با Chrome اختصاصی.
 - [Design-time](docs/fa/design-time.md): کاتالوگ کامپوننت و Presetهای Designer.
+
+## گالری به‌روز شد
+Demo اکنون کنترل‌های جدید، Pivot چند Measure، Chart چندسری، PDF مستقل، Grid چندگروهی و Component Catalog را نیز نمایش می‌دهد.
