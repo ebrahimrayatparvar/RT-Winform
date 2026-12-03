@@ -1,10 +1,15 @@
 # RTLabel
 
 ![Concept preview](../images/RTLabel.svg)
-Theme-aware native Label. Inherits its public properties and events; theme changes update surface and foreground colors. Custom chrome and complete designer/accessibility verification remain pending.
+
+Theme-aware label with semantic text tones. `Tone` can follow the default text color or use Muted, Accent, Success, Warning, Danger or Info colors from the active theme profile. `TransparentBackground` is useful when labels are placed on cards, custom panels or images.
 
 ```csharp
-var control = new RTLabel { Text = "Label" };
-form.Controls.Add(control);
+var status = new RTLabel {
+    Text = "Connected",
+    Tone = RTLabelTone.Success,
+    TransparentBackground = true
+};
 ```
-Call RTThemeManager.Apply on the UI thread. Dispose the control with its parent.
+
+The control retains native Label text layout, mnemonic and accessibility behavior while participating in RT theme changes.
