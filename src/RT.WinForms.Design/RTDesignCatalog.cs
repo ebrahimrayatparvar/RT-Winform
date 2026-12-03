@@ -18,6 +18,8 @@ public static class RTDesignCatalog
         [typeof(RTSplitButton)]=("Buttons","Split action button",new Size(170,40)),
         [typeof(RTButtonGroup)]=("Buttons","Selectable button group",new Size(320,46)),
         [typeof(RTRoundedTextEdit)]=("Editors","Rounded text editor",new Size(240,36)),
+        [typeof(RTRichTextEdit)]=("Editors","Rich text editor",new Size(440,240)),
+        [typeof(RTCheckedListBox)]=("Editors","Checked list",new Size(260,220)),
         [typeof(RTComboEdit)]=("Editors","Searchable combo editor",new Size(240,36)),
         [typeof(RTNumericEdit)]=("Editors","Rounded numeric editor",new Size(180,36)),
         [typeof(RTCurrencyEdit)]=("Editors","Currency editor",new Size(220,36)),
