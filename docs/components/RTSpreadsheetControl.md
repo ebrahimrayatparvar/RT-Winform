@@ -129,3 +129,20 @@ RTXlsxWorkbookSerializer.Read("report.xlsx", workbook);
 ```
 
 The current XLSX bridge preserves multiple sheets, scalar values, booleans, Gregorian DateTime values and formulas. Shared strings are accepted on import. The exporter writes inline strings and a date number format. RT-only metadata such as validation rules, conditional rules and named-range UI metadata remain fully preserved in the native JSON workbook format; XLSX is intended as interoperability output/input rather than a lossless RT project format.
+
+
+## Merge and protection
+
+`MergeSelection()`, `Merge(range)` and `UnmergeAt(address)` provide visual merged cells. Merged ranges are persisted in the native workbook JSON and are remapped when rows/columns are inserted or deleted.
+
+Cell styles include `Locked`. Protecting a sheet prevents UI editing of locked cells and can independently allow formatting or structural row/column operations.
+
+```csharp
+sheet.UpdateSelectionStyle(s => s with { Locked = false });
+sheet.Protect("demo-password", allowFormatCells: false, allowStructure: false);
+
+// Later:
+bool accepted = sheet.Unprotect("demo-password");
+```
+
+Protection passwords are salted and PBKDF2-hashed in native JSON. **Sheet protection is an editing guard, not file encryption.** Do not use it to protect secrets in a workbook file.
