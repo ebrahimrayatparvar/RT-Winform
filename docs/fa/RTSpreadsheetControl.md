@@ -61,7 +61,7 @@ Referenceها می‌توانند نسبی یا مطلق/ترکیبی باشند
 
 `RTXlsxWorkbookSerializer` فایل `.xlsx` را بدون نیاز به Excel، Office Interop یا کتابخانه ثالث می‌خواند و می‌نویسد.
 
-چند Sheet، مقدارهای عددی/متنی/Boolean، DateTime میلادی و Formula منتقل می‌شوند. فرمت JSON بومی RT همچنان فرمت کامل‌تر برای نگهداری Ruleهای اختصاصی مثل Validation و Conditional Formatting است.
+چند Sheet، مقدارهای عددی/متنی/Boolean، DateTime میلادی، Formula، Merge، Named Range، Hyperlink و Note/Comment اکسل منتقل می‌شوند. Noteها با comments.xml + VML استاندارد Excel نوشته می‌شوند. فرمت JSON بومی RT همچنان فرمت کامل‌تر برای Ruleهای اختصاصی مثل Validation و Conditional Formatting و View State است.
 
 
 ## Merge و Protection
