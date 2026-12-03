@@ -45,7 +45,7 @@ book.SaveJson("report.rtwb.json");
 book.LoadJson("report.rtwb.json");
 ```
 
-Formulas are currently sheet-local; cross-sheet references are intentionally not interpreted by the formula engine.
+Formulas support sheet-local and cross-sheet references. Use `Sheet1!A1` for simple sheet names or `'Sales 1405'!B2:C10` for names that require quoting. Renaming a sheet rewrites dependent formulas; deleting a referenced sheet converts those references to `#REF!`.
 
 
 ## Find/replace
@@ -173,3 +173,19 @@ sheet.HyperlinkActivated += (_, e) => {
 Notes display a corner indicator and tooltip. Hyperlinks use accent/underline presentation and raise `HyperlinkActivated` on double-click. RT WinForms intentionally does not launch arbitrary URLs automatically.
 
 `RTSpreadsheetCellInfoDialog` edits both fields and native RT workbook JSON persists them.
+
+
+## Named ranges and cross-sheet formulas
+
+Define sheet-local names with `DefineName`:
+
+```csharp
+sheet.Model.DefineName("Sales",
+    new RTCellRange(new RTCellAddress(1, 3), new RTCellAddress(20, 3)));
+
+sheet.SetCell(22, 3, "=SUM(Sales)");
+summary.SetCell(0, 0, "=Sheet1!D23");
+summary.SetCell(1, 0, "='Sales 1405'!B2");
+```
+
+`RTSpreadsheetNameManager` provides UI for creating/removing names from the current selection. Named ranges and cross-sheet formulas participate in recalculation; workbook-level evaluation includes a cross-sheet circular-reference guard.
