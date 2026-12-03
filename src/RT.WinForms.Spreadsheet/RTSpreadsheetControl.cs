@@ -22,6 +22,7 @@ public class RTSpreadsheetControl:UserControl
     private readonly HashSet<int> filterHiddenRows=new();
     private RTCellRange? activeFilterRange;
     private RTSpreadsheetFilter[] activeFilters=Array.Empty<RTSpreadsheetFilter>();
+    private bool activeFilterHasHeader=true;
 
     [DefaultValue(500)]public int SheetRows{get=>rows;set{if(value<1||value>1_048_576)throw new ArgumentOutOfRangeException(nameof(value));rows=value;ApplyDimensions();}}
     [DefaultValue(26)]public int SheetColumns{get=>columns;set{if(value<1||value>16_384)throw new ArgumentOutOfRangeException(nameof(value));columns=value;ApplyDimensions();}}
@@ -43,6 +44,7 @@ public class RTSpreadsheetControl:UserControl
     [Browsable(false)]public bool IsProtected=>protection.Enabled;
     [Browsable(false)]public IReadOnlyList<RTSpreadsheetFilter> ActiveFilters=>activeFilters;
     [Browsable(false)]public RTCellRange? ActiveFilterRange=>activeFilterRange;
+    [Browsable(false)]public bool ActiveFilterHasHeader=>activeFilterHasHeader;
     public event EventHandler? ProtectionChanged;
 
     public event EventHandler? SelectionChanged;
@@ -132,6 +134,31 @@ public class RTSpreadsheetControl:UserControl
     {
         ArgumentNullException.ThrowIfNull(update);EnsureFormatAllowed();using(model.BeginBatch())foreach(DataGridViewCell cell in grid.SelectedCells){var address=new RTCellAddress(cell.RowIndex,cell.ColumnIndex);model.SetStyle(address,update(model.GetStyle(address)??new RTSpreadsheetCellStyle()));}grid.Invalidate();
     }
+    public RTSpreadsheetViewState CaptureViewState()
+    {
+        var cols=grid.Columns.Cast<DataGridViewColumn>().Select(col=>new RTSpreadsheetColumnView(col.Index,col.Width,col.Visible)).ToArray();
+        var hiddenRows=new List<int>();for(int row=0;row<grid.RowCount;row++)if(!grid.Rows[row].Visible&&!filterHiddenRows.Contains(row))hiddenRows.Add(row);
+        return new RTSpreadsheetViewState(frozenRowCount,frozenColumnCount,cols,hiddenRows.ToArray(),activeFilterRange?.ToString(),activeFilters.ToArray(),activeFilterHasHeader);
+    }
+
+    public void RestoreViewState(RTSpreadsheetViewState? state)
+    {
+        if(state is null)return;ClearFilters();
+        foreach(var col in state.Columns??Array.Empty<RTSpreadsheetColumnView>())
+        {
+            if(col.Index<0||col.Index>=grid.Columns.Count)continue;grid.Columns[col.Index].Width=Math.Clamp(col.Width,20,4000);grid.Columns[col.Index].Visible=col.Visible;
+        }
+        if(grid.Columns.Count>0&&grid.Columns.Cast<DataGridViewColumn>().All(x=>!x.Visible))grid.Columns[0].Visible=true;
+        for(int row=0;row<grid.RowCount;row++)if(!grid.Rows[row].Visible)grid.Rows[row].Visible=true;
+        foreach(int row in state.HiddenRows??Array.Empty<int>())if(row>=0&&row<grid.RowCount)grid.Rows[row].Visible=false;
+        FreezePanes(Math.Clamp(state.FrozenRows,0,rows),Math.Clamp(state.FrozenColumns,0,columns));
+        if(!string.IsNullOrWhiteSpace(state.FilterRange)&&RTCellRange.TryParse(state.FilterRange,out var range))
+        {
+            try{ApplyFilters(range,state.Filters??Array.Empty<RTSpreadsheetFilter>(),state.FilterHasHeader);}catch(ArgumentOutOfRangeException){}
+        }
+        EnsureCurrentCellVisible();grid.Invalidate();
+    }
+
     public void SortSelection(bool descending=false,bool hasHeader=true,int? keyColumn=null)
     {
         if(SelectedRange is not RTCellRange range)throw new InvalidOperationException("Select a range to sort.");
@@ -144,7 +171,7 @@ public class RTSpreadsheetControl:UserControl
     }
     public void ApplyFilters(RTCellRange range,IEnumerable<RTSpreadsheetFilter> filters,bool hasHeader=true)
     {
-        ValidateRange(range);ClearFilters();activeFilterRange=range;activeFilters=filters?.ToArray()??throw new ArgumentNullException(nameof(filters));
+        ValidateRange(range);ClearFilters();activeFilterRange=range;activeFilters=filters?.ToArray()??throw new ArgumentNullException(nameof(filters));activeFilterHasHeader=hasHeader;
         foreach(var filter in activeFilters)if(filter.Column<range.FirstColumn||filter.Column>range.LastColumn)throw new ArgumentOutOfRangeException(nameof(filters),"Filter column is outside the range.");
         int first=range.FirstRow+(hasHeader?1:0);
         for(int row=first;row<=range.LastRow;row++)
@@ -157,7 +184,7 @@ public class RTSpreadsheetControl:UserControl
     public void ClearFilters()
     {
         foreach(int row in filterHiddenRows)if(row>=0&&row<grid.RowCount)grid.Rows[row].Visible=true;
-        filterHiddenRows.Clear();activeFilters=Array.Empty<RTSpreadsheetFilter>();activeFilterRange=null;EnsureCurrentCellVisible();grid.Invalidate();
+        filterHiddenRows.Clear();activeFilters=Array.Empty<RTSpreadsheetFilter>();activeFilterRange=null;activeFilterHasHeader=true;EnsureCurrentCellVisible();grid.Invalidate();
     }
     private void EnsureCurrentCellVisible()
     {
