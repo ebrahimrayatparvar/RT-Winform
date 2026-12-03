@@ -82,9 +82,15 @@ internal static class Program
         actions.Controls.AddRange(new Control[]{filter,apply,chooser,export,pdf,rasterPdf,summary});Refresh();
         var tree=new RTTreeList{Dock=DockStyle.Fill,ShowCheckBoxes=true,AllowNodeEditing=true,IndentWidth=22};Page("Tree List").Controls.Add(tree);
         tree.SetNodes(new[]{new RTTreeNode("company",null,new Dictionary<string,object?>{{"Name","Company"}}),new RTTreeNode("dev","company",new Dictionary<string,object?>{{"Name","Development"}}),new RTTreeNode("web","dev",new Dictionary<string,object?>{{"Name","Web applications"}}),new RTTreeNode("support","company",new Dictionary<string,object?>{{"Name","Support"}})},new[]{new RTGridColumn("Name","Department",typeof(string),280)},"Name");tree.ExpandAll();tree.SetNodeCheckState("dev",CheckState.Checked);
-        var pivotDesigner=new RTPivotDesigner<Order>{Dock=DockStyle.Fill};Page("Pivot Grid").Controls.Add(pivotDesigner);pivotDesigner.Bind(orders,new[]{
+        var pivotPage=Page("Pivot Grid");var pivotDesigner=new RTPivotDesigner<Order>{Dock=DockStyle.Fill};var pivotTools=new RTFlowLayoutPanel{Dock=DockStyle.Top,Height=48,Padding=new Padding(5)};
+        var pivotNorth=new RTButton{Text="North ≥ 500",Width=120,VisualStyle=RTButtonStyle.Outline};var pivotClear=new RTButton{Text="Clear filters",Width=110,VisualStyle=RTButtonStyle.Flat};var pivotExport=new RTButton{Text="Export XLSX",Width=115};
+        pivotTools.Controls.AddRange(new Control[]{pivotNorth,pivotClear,pivotExport});pivotPage.Controls.Add(pivotDesigner);pivotPage.Controls.Add(pivotTools);
+        pivotDesigner.Bind(orders,new[]{
             new RTPivotField<Order>("region","Region",typeof(string),o=>o.Region),new RTPivotField<Order>("product","Product",typeof(string),o=>o.Product),
             new RTPivotField<Order>("date","Date",typeof(DateTime),o=>o.Date),new RTPivotField<Order>("total","Total",typeof(decimal),o=>o.Total),new RTPivotField<Order>("id","Count",typeof(int),o=>o.Id)});
+        pivotNorth.Click+=(_,_)=>pivotDesigner.SetFilters(new[]{new RTFilter("region",RTFilterOperator.Equals,"North"),new RTFilter("total",RTFilterOperator.GreaterOrEqual,500m)});
+        pivotClear.Click+=(_,_)=>pivotDesigner.ClearFilters();
+        pivotExport.Click+=(_,_)=>{using var save=new SaveFileDialog{Filter="Excel workbook (*.xlsx)|*.xlsx",DefaultExt="xlsx",AddExtension=true};if(save.ShowDialog(form)==DialogResult.OK)RTGridExportService.SaveXlsx(save.FileName,pivotDesigner.Pivot);};
         var editors=new RTFlowLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(12),AutoScroll=true};
         Page("Advanced Editors").Controls.Add(editors);
         var lookup=new RTLookupEdit{Width=240};lookup.SetItems(new[]{new RTLookupItem(1,"Hardware"),new RTLookupItem(2,"Software")});lookup.Value=1;
