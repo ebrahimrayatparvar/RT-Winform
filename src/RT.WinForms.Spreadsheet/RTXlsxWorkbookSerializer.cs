@@ -61,6 +61,13 @@ public static class RTXlsxWorkbookSerializer
             var sheet=workbook.AddSheet(def.Name).Spreadsheet;ReadSheet(entry,sheet,shared,styleKinds);
             sheet.Model.AcceptChanges();
         }
+        var defined=wb.Root?.Element(Main+"definedNames")?.Elements(Main+"definedName")??Enumerable.Empty<XElement>();
+        foreach(var item in defined)
+        {
+            if(!int.TryParse((string?)item.Attribute("localSheetId"),NumberStyles.Integer,CultureInfo.InvariantCulture,out int sheetIndex)||sheetIndex<0||sheetIndex>=workbook.Sheets.Count)continue;
+            string name=(string?)item.Attribute("name")??"";if(string.IsNullOrWhiteSpace(name)||!TryParseExcelRange(item.Value,out var range))continue;
+            try{workbook.Sheets[sheetIndex].Spreadsheet.Model.DefineName(name,range);}catch(ArgumentException){}
+        }
         workbook.EnsureWorkbookHasSheet();
         if(workbook.Sheets.Count>0)workbook.SelectSheet(workbook.Sheets[0].Name);
     }
@@ -85,7 +92,14 @@ public static class RTXlsxWorkbookSerializer
         var root=new XElement(Main+"workbook",new XAttribute(XNamespace.Xmlns+"r",Rel));
         var list=new XElement(Main+"sheets");
         for(int i=0;i<sheets.Count;i++)list.Add(new XElement(Main+"sheet",new XAttribute("name",SafeSheetName(sheets[i].Name)),new XAttribute("sheetId",i+1),new XAttribute(Rel+"id",$"rId{i+1}")));
-        root.Add(list);return new XDocument(new XDeclaration("1.0","UTF-8","yes"),root);
+        root.Add(list);
+        var names=new XElement(Main+"definedNames");bool any=false;
+        for(int i=0;i<sheets.Count;i++)foreach(var pair in sheets[i].Spreadsheet.Model.NamedRanges)
+        {
+            names.Add(new XElement(Main+"definedName",new XAttribute("name",pair.Key),new XAttribute("localSheetId",i),ExcelRangeReference(sheets[i].Name,pair.Value)));any=true;
+        }
+        if(any)root.Add(names);
+        return new XDocument(new XDeclaration("1.0","UTF-8","yes"),root);
     }
 
     private static XDocument WorkbookRelationships(int count)
@@ -132,7 +146,14 @@ public static class RTXlsxWorkbookSerializer
             }
             data.Add(row);
         }
-        return new XDocument(new XDeclaration("1.0","UTF-8","yes"),new XElement(Main+"worksheet",data));
+        var root=new XElement(Main+"worksheet",data);
+        if(sheet.MergedRanges.Count>0)
+        {
+            var merges=new XElement(Main+"mergeCells",new XAttribute("count",sheet.MergedRanges.Count));
+            foreach(var range in sheet.MergedRanges)merges.Add(new XElement(Main+"mergeCell",new XAttribute("ref",range.ToString())));
+            root.Add(merges);
+        }
+        return new XDocument(new XDeclaration("1.0","UTF-8","yes"),root);
     }
 
     private static void AddValue(XElement cell,object? value)
@@ -178,6 +199,8 @@ public static class RTXlsxWorkbookSerializer
                 _=>ReadNumeric(raw,(int?)cell.Attribute("s"),dateStyles)};
             sheet.Model.SetValue(address,value);
         }
+        var merged=doc.Descendants(Main+"mergeCell").Select(x=>(string?)x.Attribute("ref")).Where(x=>!string.IsNullOrWhiteSpace(x)).Select(x=>RTCellRange.TryParse(x!,out var range)?range:(RTCellRange?)null).Where(x=>x is not null).Select(x=>x!.Value).ToArray();
+        if(merged.Length>0)sheet.SetMergedRanges(merged);
     }
 
     private static object? ReadNumeric(string? raw,int? style,IReadOnlyDictionary<int,bool> dateStyles)
@@ -207,6 +230,18 @@ public static class RTXlsxWorkbookSerializer
     {
         if(id is >=14 and <=22 or >=45 and <=47)return true;if(string.IsNullOrEmpty(code))return false;
         string cleaned=code.Replace("\\","").Replace(""","").ToLowerInvariant();return cleaned.Contains('y')||cleaned.Contains('d')||cleaned.Contains("hh")||cleaned.Contains("ss");
+    }
+
+    private static string ExcelRangeReference(string sheetName,RTCellRange range)
+    {
+        static string Absolute(RTCellAddress a)=>"$"+RTCellAddress.ColumnName(a.Column)+"$"+(a.Row+1).ToString(CultureInfo.InvariantCulture);
+        return RTFormulaReferences.QuoteSheetName(sheetName)+"!"+Absolute(range.Start)+":"+Absolute(range.End);
+    }
+
+    private static bool TryParseExcelRange(string text,out RTCellRange range)
+    {
+        range=default;if(string.IsNullOrWhiteSpace(text))return false;int bang=text.LastIndexOf('!');string refs=bang>=0?text[(bang+1)..]:text;
+        refs=refs.Replace("$","",StringComparison.Ordinal);return RTCellRange.TryParse(refs,out range);
     }
 
     private static string NormalizeWorksheetTarget(string target)
