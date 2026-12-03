@@ -59,3 +59,7 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 ## فیلتر ردیفی گرید و Summary انتخاب
 - [فیلتر ردیفی و ذخیره وضعیت](docs/fa/RTGridAutoFilter.md)
 - [خلاصه سلول‌های انتخاب‌شده](docs/fa/RTGridSelectionSummary.md)
+
+## Pivot چندبعدی و خروجی Chart
+- [طراح چندبعدی Pivot](docs/fa/RTPivotDesignerMulti.md)
+- [خروجی و عنوان‌های Chart](docs/fa/RTChartExport.md)

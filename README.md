@@ -134,6 +134,9 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTGrid auto-filter and view state](docs/components/RTGridAutoFilter.md) · [Persian](docs/fa/RTGridAutoFilter.md)
 - [RTGridSelectionSummary](docs/components/RTGridSelectionSummary.md) · [Persian](docs/fa/RTGridSelectionSummary.md)
 
+- [Multi-dimensional Pivot Designer](docs/components/RTPivotDesignerMulti.md) · [Persian](docs/fa/RTPivotDesignerMulti.md)
+- [Chart export and axis titles](docs/components/RTChartExport.md) · [Persian](docs/fa/RTChartExport.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell

@@ -18,11 +18,16 @@ public class RTChartControl:Control
     private RTChartKind kind;
     private bool showLegend=true;
     private int viewStart,viewCount;
+    private string title=string.Empty,xAxisTitle=string.Empty,yAxisTitle=string.Empty;
     private Point lastMouse;
     [DefaultValue(RTChartKind.Bar)]public RTChartKind Kind{get=>kind;set{kind=value;Invalidate();}}
     [DefaultValue(true)]public bool ShowLegend{get=>showLegend;set{showLegend=value;Invalidate();}}
     [DefaultValue(0)]public int MaxVisiblePoints{get;set;}
     [DefaultValue(true)]public bool EnableZoom{get;set;}=true;
+    [DefaultValue("")]public string Title{get=>title;set{title=value??string.Empty;Invalidate();}}
+    [DefaultValue("")]public string XAxisTitle{get=>xAxisTitle;set{xAxisTitle=value??string.Empty;Invalidate();}}
+    [DefaultValue("")]public string YAxisTitle{get=>yAxisTitle;set{yAxisTitle=value??string.Empty;Invalidate();}}
+    [DefaultValue(false)]public bool ShowPointValues{get;set;}
     public event EventHandler<RTChartHitEventArgs>? PointClicked;
     public event EventHandler<RTChartHitEventArgs>? PointHovered;
     public void SetPoints(IEnumerable<RTChartPoint> values)=>SetSeries(new[]{new RTChartSeries("Series 1",values.ToArray())});
@@ -67,7 +72,9 @@ public class RTChartControl:Control
     {
         base.OnPaint(e);hitRegions.Clear();var t=RTThemeManager.Current;var g=e.Graphics;g.Clear(t.Surface);g.SmoothingMode=SmoothingMode.AntiAlias;
         if(series.Length==0||series.All(s=>s.Points.Count==0)){TextRenderer.DrawText(g,"No data",Font,ClientRectangle,t.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);return;}
-        var visible=VisibleSeries();int legendWidth=showLegend&&series.Length>1?120:0;var plot=new Rectangle(52,12,Width-66-legendWidth,Height-48);if(plot.Width<30||plot.Height<30)return;
+        var visible=VisibleSeries();int legendWidth=showLegend&&series.Length>1?120:0;int titleHeight=string.IsNullOrEmpty(title)?0:30;int axisBottom=string.IsNullOrEmpty(xAxisTitle)?0:20;int axisLeft=string.IsNullOrEmpty(yAxisTitle)?0:18;
+        if(titleHeight>0)TextRenderer.DrawText(g,title,Font,new Rectangle(12,4,Width-24,26),t.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+        var plot=new Rectangle(52+axisLeft,12+titleHeight,Width-66-legendWidth-axisLeft,Height-48-titleHeight-axisBottom);if(plot.Width<30||plot.Height<30)return;
         if(kind is RTChartKind.Pie or RTChartKind.Doughnut){DrawPie(g,plot,t,visible.FirstOrDefault()??series[0]);DrawLegend(g,t);return;}
         var all=visible.SelectMany(s=>s.Points).ToArray();if(all.Length==0)return;double min=Math.Min(0,all.Min(x=>x.Value)),max=Math.Max(0,all.Max(x=>x.Value));if(min==max)max=min+1;
         float Y(double y)=>(float)(plot.Bottom-(y-min)/(max-min)*plot.Height);
@@ -89,6 +96,9 @@ public class RTChartControl:Control
             }
         }
         if(kind!=RTChartKind.HorizontalBar&&step>=42)for(int i=0;i<labels.Length;i++)TextRenderer.DrawText(g,labels[i],Font,new Rectangle((int)(plot.Left+i*step),plot.Bottom+4,(int)step,24),t.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.EndEllipsis);
+        if(!string.IsNullOrEmpty(xAxisTitle))TextRenderer.DrawText(g,xAxisTitle,Font,new Rectangle(plot.Left,Height-20,plot.Width,18),t.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+        if(!string.IsNullOrEmpty(yAxisTitle)){var state=g.Save();g.TranslateTransform(14,plot.Top+plot.Height/2f);g.RotateTransform(-90);TextRenderer.DrawText(g,yAxisTitle,Font,new Rectangle(-plot.Height/2,-9,plot.Height,18),t.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);g.Restore(state);}
+        if(ShowPointValues)foreach(var region in hitRegions){var h=region.Hit;TextRenderer.DrawText(g,h.Point.Value.ToString("G4"),Font,Rectangle.Round(new RectangleF(region.Bounds.X-18,region.Bounds.Y-16,region.Bounds.Width+36,14)),t.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.EndEllipsis);}
         DrawLegend(g,t);
     }
     private RTChartSeries[] VisibleSeries()

@@ -14,9 +14,13 @@ public class RTXYChartControl:Control
     private readonly List<(RectangleF Bounds,RTXYHit Hit)> hits=new();
     private readonly ToolTip tooltip=new();
     private double? viewMinX,viewMaxX;
+    private string title=string.Empty,xAxisTitle=string.Empty,yAxisTitle=string.Empty;
     [DefaultValue(2000)]public int MaxRenderPoints{get;set;}=2000;
     [DefaultValue(true)]public bool ShowLegend{get;set;}=true;
     [DefaultValue(true)]public bool EnableZoom{get;set;}=true;
+    [DefaultValue("")]public string Title{get=>title;set{title=value??string.Empty;Invalidate();}}
+    [DefaultValue("")]public string XAxisTitle{get=>xAxisTitle;set{xAxisTitle=value??string.Empty;Invalidate();}}
+    [DefaultValue("")]public string YAxisTitle{get=>yAxisTitle;set{yAxisTitle=value??string.Empty;Invalidate();}}
     public Func<double,string>? XFormatter{get;set;}
     public Func<double,string>? YFormatter{get;set;}
     public event EventHandler<RTXYHitEventArgs>? PointClicked;
@@ -58,7 +62,9 @@ public class RTXYChartControl:Control
     {
         base.OnPaint(e);hits.Clear();var t=RTThemeManager.Current;e.Graphics.Clear(t.Surface);e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
         if(series.Length==0||series.All(s=>s.Points.Count==0)){TextRenderer.DrawText(e.Graphics,"No data",Font,ClientRectangle,t.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);return;}
-        int legendWidth=ShowLegend&&series.Length>1?120:0;var plot=new Rectangle(58,14,Width-76-legendWidth,Height-54);if(plot.Width<30||plot.Height<30)return;
+        int legendWidth=ShowLegend&&series.Length>1?120:0;int titleHeight=string.IsNullOrEmpty(title)?0:30;int bottom=string.IsNullOrEmpty(xAxisTitle)?0:20;int left=string.IsNullOrEmpty(yAxisTitle)?0:18;
+        if(titleHeight>0)TextRenderer.DrawText(e.Graphics,title,Font,new Rectangle(12,4,Width-24,26),t.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+        var plot=new Rectangle(58+left,14+titleHeight,Width-76-legendWidth-left,Height-54-titleHeight-bottom);if(plot.Width<30||plot.Height<30)return;
         var full=FullX();double minX=viewMinX??full.Min,maxX=viewMaxX??full.Max;
         var visible=series.Select(s=>s with{Points=Decimate(s.Points.Where(p=>p.X>=minX&&p.X<=maxX).ToArray(),MaxRenderPoints)}).ToArray();
         var yp=visible.SelectMany(s=>s.Points).ToArray();if(yp.Length==0)return;double minY=Math.Min(0,yp.Min(p=>p.Y)),maxY=Math.Max(0,yp.Max(p=>p.Y));if(minY==maxY)maxY=minY+1;
@@ -72,7 +78,9 @@ public class RTXYChartControl:Control
             var points=s.Points.Select(p=>new PointF(X(p.X),Y(p.Y))).ToArray();if(points.Length>1)e.Graphics.DrawLines(pen,points);
             for(int i=0;i<points.Length;i++){var pt=points[i];e.Graphics.FillEllipse(brush,pt.X-2.5f,pt.Y-2.5f,5,5);int original=FindOriginalIndex(series[si].Points,s.Points[i]);hits.Add((new RectangleF(pt.X-7,pt.Y-7,14,14),new(s.Name,si,original,s.Points[i])));}
         }
-        if(ShowLegend&&series.Length>1){int x=Width-112,y=18;for(int i=0;i<series.Length;i++,y+=24){var color=series[i].Color??Palette(i,t.Accent);using var b=new SolidBrush(color);e.Graphics.FillRectangle(b,x,y+4,12,12);TextRenderer.DrawText(e.Graphics,series[i].Name,Font,new Rectangle(x+18,y,88,22),t.Text,TextFormatFlags.EndEllipsis|TextFormatFlags.VerticalCenter);}}
+        if(!string.IsNullOrEmpty(xAxisTitle))TextRenderer.DrawText(e.Graphics,xAxisTitle,Font,new Rectangle(plot.Left,Height-20,plot.Width,18),t.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+        if(!string.IsNullOrEmpty(yAxisTitle)){var state=e.Graphics.Save();e.Graphics.TranslateTransform(14,plot.Top+plot.Height/2f);e.Graphics.RotateTransform(-90);TextRenderer.DrawText(e.Graphics,yAxisTitle,Font,new Rectangle(-plot.Height/2,-9,plot.Height,18),t.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);e.Graphics.Restore(state);}
+        if(ShowLegend&&series.Length>1){int x=Width-112,y=18+titleHeight;for(int i=0;i<series.Length;i++,y+=24){var color=series[i].Color??Palette(i,t.Accent);using var b=new SolidBrush(color);e.Graphics.FillRectangle(b,x,y+4,12,12);TextRenderer.DrawText(e.Graphics,series[i].Name,Font,new Rectangle(x+18,y,88,22),t.Text,TextFormatFlags.EndEllipsis|TextFormatFlags.VerticalCenter);}}
     }
     private static IReadOnlyList<RTXYPoint> Decimate(IReadOnlyList<RTXYPoint> points,int limit)
     {
