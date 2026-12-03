@@ -49,22 +49,55 @@ internal static class Program
 
     private static void RunInteractive(string[] args)
     {
-        using var form=new RTForm{Text="RT WinForms Design Host",Width=1100,Height=720,StartPosition=FormStartPosition.CenterScreen};
-        var search=new TextBox{Dock=DockStyle.Top,PlaceholderText="Search component..."};
-        var split=new SplitContainer{Dock=DockStyle.Fill,SplitterDistance=380};
+        using var form=new RTForm{Text="RT WinForms Design Host",Width=1320,Height=820,StartPosition=FormStartPosition.CenterScreen};
+        var top=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,WrapContents=false,Padding=new Padding(5)};
+        var search=new TextBox{Width=260,PlaceholderText="Search component..."};
+        var skin=new ComboBox{Width=140,DropDownStyle=ComboBoxStyle.DropDownList,DataSource=Enum.GetValues<RTSkin>()};
+        var density=new ComboBox{Width=120,DropDownStyle=ComboBoxStyle.DropDownList,DataSource=Enum.GetValues<RTDensity>()};
+        var rtl=new CheckBox{Text="RTL",AutoSize=true,Margin=new Padding(10,8,6,0)};
+        var copyCode=new Button{Text="Copy C#",AutoSize=true};
+        top.Controls.AddRange(new Control[]{search,skin,density,rtl,copyCode});
+
+        var outer=new SplitContainer{Dock=DockStyle.Fill,SplitterDistance=340};
         var list=new ListBox{Dock=DockStyle.Fill,DisplayMember=nameof(RTDesignComponent.Name)};
-        var preview=new Panel{Dock=DockStyle.Fill,AutoScroll=true,Padding=new Padding(24)};
         var category=new ComboBox{Dock=DockStyle.Top,DropDownStyle=ComboBoxStyle.DropDownList};
         category.Items.Add("All");foreach(var c in RTDesignCatalog.Components.Select(x=>x.Category).Distinct().OrderBy(x=>x))category.Items.Add(c);category.SelectedIndex=0;
-        split.Panel1.Controls.Add(list);split.Panel1.Controls.Add(category);split.Panel2.Controls.Add(preview);form.Controls.Add(split);form.Controls.Add(search);
-        void RefreshList(){string text=search.Text.Trim(),cat=category.SelectedItem?.ToString()??"All";list.Items.Clear();list.Items.AddRange(RTDesignCatalog.Components.Where(x=>(cat=="All"||x.Category==cat)&&(text.Length==0||x.Name.Contains(text,StringComparison.OrdinalIgnoreCase)||x.Category.Contains(text,StringComparison.OrdinalIgnoreCase)||x.Description.Contains(text,StringComparison.OrdinalIgnoreCase))).Cast<object>().ToArray());}
+        outer.Panel1.Controls.Add(list);outer.Panel1.Controls.Add(category);
+
+        var right=new SplitContainer{Dock=DockStyle.Fill,SplitterDistance=650};
+        var preview=new Panel{Dock=DockStyle.Fill,AutoScroll=true,Padding=new Padding(24)};
+        var inspector=new PropertyGrid{Dock=DockStyle.Fill,ToolbarVisible=true,HelpVisible=true,PropertySort=PropertySort.Categorized};
+        right.Panel1.Controls.Add(preview);right.Panel2.Controls.Add(inspector);outer.Panel2.Controls.Add(right);
+        form.Controls.Add(outer);form.Controls.Add(top);
+        Control? active=null;
+
+        void ApplyHostTheme()
+        {
+            if(skin.SelectedItem is RTSkin selected&&density.SelectedItem is RTDensity d)RTThemeManager.Apply(selected,d);
+            RTDesignPresets.ApplyRtl(form,rtl.Checked);
+            var t=RTThemeManager.Current;preview.BackColor=t.Surface;list.BackColor=t.Surface;list.ForeColor=t.Text;
+        }
+        void RefreshList()
+        {
+            string text=search.Text.Trim(),cat=category.SelectedItem?.ToString()??"All";list.Items.Clear();
+            list.Items.AddRange(RTDesignCatalog.Components.Where(x=>(cat=="All"||x.Category==cat)&&(text.Length==0||x.Name.Contains(text,StringComparison.OrdinalIgnoreCase)||x.Category.Contains(text,StringComparison.OrdinalIgnoreCase)||x.Description.Contains(text,StringComparison.OrdinalIgnoreCase))).Cast<object>().ToArray());
+        }
         void ShowPreview()
         {
-            while(preview.Controls.Count>0)preview.Controls[0].Dispose();if(list.SelectedItem is not RTDesignComponent item)return;
-            try{var control=RTPreviewFactory.Create(item);control.Location=new Point(24,24);preview.Controls.Add(control);preview.Controls.Add(new Label{Text=item.Category+" / "+item.Name+" — "+item.Description,AutoSize=true,Location=new Point(24,control.Bottom+24)});}
+            inspector.SelectedObject=null;active=null;while(preview.Controls.Count>0)preview.Controls[0].Dispose();if(list.SelectedItem is not RTDesignComponent item)return;
+            try
+            {
+                active=RTPreviewFactory.Create(item);active.Location=new Point(24,38);preview.Controls.Add(active);
+                preview.Controls.Add(new Label{Text=item.Category+" / "+item.Name+" — "+item.Description,AutoSize=true,Location=new Point(24,12)});
+                inspector.SelectedObject=active;RTDesignPresets.ApplyRtl(active,rtl.Checked);
+            }
             catch(Exception ex){preview.Controls.Add(new Label{Text=ex.Message,AutoSize=true,ForeColor=Color.Firebrick});}
         }
-        search.TextChanged+=(_,_)=>RefreshList();category.SelectedIndexChanged+=(_,_)=>RefreshList();list.SelectedIndexChanged+=(_,_)=>ShowPreview();RefreshList();
+        search.TextChanged+=(_,_)=>RefreshList();category.SelectedIndexChanged+=(_,_)=>RefreshList();list.SelectedIndexChanged+=(_,_)=>ShowPreview();
+        skin.SelectedIndexChanged+=(_,_)=>ApplyHostTheme();density.SelectedIndexChanged+=(_,_)=>ApplyHostTheme();rtl.CheckedChanged+=(_,_)=>ApplyHostTheme();
+        inspector.PropertyValueChanged+=(_,_)=>{active?.Invalidate(true);preview.PerformLayout();};
+        copyCode.Click+=(_,_)=>{if(active is null)return;string name=Char.ToLowerInvariant(active.GetType().Name[0])+active.GetType().Name[1..];Clipboard.SetText(RTDesignCodeGenerator.GenerateInitializer(active,name));};
+        skin.SelectedItem=RTSkin.ModernLight;density.SelectedItem=RTDensity.Comfortable;RefreshList();ApplyHostTheme();
         string? requested=args.FirstOrDefault(x=>!x.StartsWith("--",StringComparison.Ordinal));if(requested is not null){var item=RTDesignCatalog.Find(requested);if(item is not null){int i=list.Items.Cast<RTDesignComponent>().ToList().FindIndex(x=>x.Type==item.Type);if(i>=0)list.SelectedIndex=i;}}
         Application.Run(form);
     }

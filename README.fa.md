@@ -103,3 +103,6 @@ RTModernForm، Ribbon گروه‌بندی‌شده و Collapsible با Shortcut�
 
 ## Pivot Workspace
 - [طراح + Pivot + Drill-down Grid](docs/fa/RTPivotWorkspace.md)
+
+## Property Inspector و تولید C#
+- [راهنمای Design Host پیشرفته](docs/fa/RTDesignCodeGenerator.md)

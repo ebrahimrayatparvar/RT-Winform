@@ -165,6 +165,8 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [RTPivotWorkspace](docs/components/RTPivotWorkspace.md) · [Persian](docs/fa/RTPivotWorkspace.md)
 
+- [Design Host property inspector and C# generator](docs/components/RTDesignCodeGenerator.md) · [Persian](docs/fa/RTDesignCodeGenerator.md)
+
 ## Run on Windows
 Install .NET 8 and .NET 10 SDKs.
 ```powershell
