@@ -65,4 +65,22 @@ internal static class RTXlsxStyleReader
         if(id is >=14 and <=22 or >=45 and <=47)return true;if(string.IsNullOrEmpty(code))return false;
         string cleaned=code.Replace("\\","").Replace("\"","").ToLowerInvariant();return cleaned.Contains('y')||cleaned.Contains('d')||cleaned.Contains("hh")||cleaned.Contains("ss");
     }
+    public static IReadOnlyList<RTSpreadsheetCellStyle> ReadDifferentialStyles(ZipArchive zip)
+    {
+        var entry=zip.GetEntry("xl/styles.xml");if(entry is null)return Array.Empty<RTSpreadsheetCellStyle>();
+        XDocument doc;using(var stream=entry.Open())doc=XDocument.Load(stream);
+        var dxfs=doc.Root?.Element(Main+"dxfs")?.Elements(Main+"dxf").ToArray()??Array.Empty<XElement>();
+        var result=new List<RTSpreadsheetCellStyle>(dxfs.Length);
+        foreach(var dxf in dxfs)
+        {
+            var font=dxf.Element(Main+"font");bool bold=font?.Element(Main+"b") is not null,italic=font?.Element(Main+"i") is not null,underline=font?.Element(Main+"u") is not null;
+            int? fore=ReadRgb(font?.Element(Main+"color")?.Attribute("rgb")?.Value),back=null;
+            var pattern=dxf.Element(Main+"fill")?.Element(Main+"patternFill");if((string?)pattern?.Attribute("patternType")=="solid")back=ReadRgb(pattern.Element(Main+"fgColor")?.Attribute("rgb")?.Value);
+            var alignment=dxf.Element(Main+"alignment");var cellAlignment=ReadAlignment((string?)alignment?.Attribute("horizontal"),(string?)alignment?.Attribute("vertical"));
+            bool wrap=(bool?)alignment?.Attribute("wrapText")??false;
+            result.Add(new RTSpreadsheetCellStyle(fore,back,bold,italic,underline,cellAlignment,wrap));
+        }
+        return result;
+    }
+
 }
