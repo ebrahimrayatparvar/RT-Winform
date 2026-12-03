@@ -37,6 +37,7 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTPivotMatrix](docs/components/RTPivotMatrix.md) · [Persian](docs/fa/RTPivotMatrix.md)
 - [RTGridExporter](docs/components/RTGridExporter.md) · [Persian](docs/fa/RTGridExporter.md)
 - [RTPdfExporter](docs/components/RTPdfExporter.md) · [Persian](docs/fa/RTPdfExporter.md)
+- [RTPdfGridExporter](docs/components/RTPdfGridExporter.md) · [Persian](docs/fa/RTPdfGridExporter.md)
 
 - [RTCalendarRange](docs/components/RTCalendarRange.md) · [Persian](docs/fa/RTCalendarRange.md)
 
@@ -62,10 +63,10 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 
 - [RTChartControl](docs/components/RTChartControl.md) · [Persian](docs/fa/RTChartControl.md)
 - [RTXYChartControl](docs/components/RTXYChartControl.md) · [Persian](docs/fa/RTXYChartControl.md)
-- [RTNavigation](docs/components/RTNavigation.md)
+- [RTNavigation](docs/components/RTNavigation.md) · [Persian](docs/fa/RTNavigation.md)
 - [RTGridPrintDocument](docs/components/RTGridPrintDocument.md) · [Persian](docs/fa/RTGridPrintDocument.md)
 
-- [RTVectorIcon / RTSvgPictureBox](docs/components/RTVectorIcon.md)
+- [RTVectorIcon / RTSvgPictureBox](docs/components/RTVectorIcon.md) · [Persian](docs/fa/RTVectorIcon.md)
 
 [Local preview packaging](docs/packaging.md)
 
@@ -106,6 +107,7 @@ An independent, modular Windows Forms component library targeting .NET 8 and .NE
 - [RTRepositoryEditors](docs/components/RTRepositoryEditors.md) · [Persian](docs/fa/RTRepositoryEditors.md)
 
 - [RTTheme](docs/components/RTTheme.md) · [Persian](docs/fa/RTTheme.md)
+- [RTThemePicker](docs/components/RTThemePicker.md) · [Persian](docs/fa/RTThemePicker.md)
 
 - [RTComboEdit](docs/components/RTComboEdit.md) · [Persian](docs/fa/RTComboEdit.md)
 - [RTNumericEdit](docs/components/RTNumericEdit.md) · [Persian](docs/fa/RTNumericEdit.md)
