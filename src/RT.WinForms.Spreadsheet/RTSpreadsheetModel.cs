@@ -132,6 +132,63 @@ public sealed class RTSpreadsheetModel
 
     public void AcceptChanges(){undo.Clear();redo.Clear();batch=null;HistoryChanged?.Invoke(this,EventArgs.Empty);}
 
+    public void InsertRows(int index,int count=1)
+    {
+        if(index<0||count<1)throw new ArgumentOutOfRangeException();RemapStructure(a=>a.Row>=index?new RTCellAddress(checked(a.Row+count),a.Column):a,
+            f=>ShiftFormulaRows(f,index,count,false),a=>true);
+    }
+    public void DeleteRows(int index,int count=1)
+    {
+        if(index<0||count<1)throw new ArgumentOutOfRangeException();int end=checked(index+count);
+        RemapStructure(a=>a.Row>=end?new RTCellAddress(a.Row-count,a.Column):a,
+            f=>ShiftFormulaRows(f,index,count,true),a=>a.Row<index||a.Row>=end);
+    }
+    public void InsertColumns(int index,int count=1)
+    {
+        if(index<0||count<1)throw new ArgumentOutOfRangeException();RemapStructure(a=>a.Column>=index?new RTCellAddress(a.Row,checked(a.Column+count)):a,
+            f=>ShiftFormulaColumns(f,index,count,false),a=>true);
+    }
+    public void DeleteColumns(int index,int count=1)
+    {
+        if(index<0||count<1)throw new ArgumentOutOfRangeException();int end=checked(index+count);
+        RemapStructure(a=>a.Column>=end?new RTCellAddress(a.Row,a.Column-count):a,
+            f=>ShiftFormulaColumns(f,index,count,true),a=>a.Column<index||a.Column>=end);
+    }
+
+    private void RemapStructure(Func<RTCellAddress,RTCellAddress> map,Func<string,string> formulaMap,Func<RTCellAddress,bool> keep)
+    {
+        var newValues=new Dictionary<RTCellAddress,object?>();foreach(var pair in values)if(keep(pair.Key))newValues[map(pair.Key)]=pair.Value;
+        var newFormulas=new Dictionary<RTCellAddress,string>();foreach(var pair in formulas)if(keep(pair.Key))newFormulas[map(pair.Key)]=formulaMap(pair.Value);
+        var newStyles=new Dictionary<RTCellAddress,RTSpreadsheetCellStyle>();foreach(var pair in styles)if(keep(pair.Key))newStyles[map(pair.Key)]=pair.Value;
+        var newValidations=new Dictionary<RTCellAddress,RTSpreadsheetValidation>();foreach(var pair in validations)if(keep(pair.Key))newValidations[map(pair.Key)]=pair.Value;
+        values.Clear();foreach(var pair in newValues)values[pair.Key]=pair.Value;
+        formulas.Clear();foreach(var pair in newFormulas)formulas[pair.Key]=pair.Value;
+        styles.Clear();foreach(var pair in newStyles)styles[pair.Key]=pair.Value;
+        validations.Clear();foreach(var pair in newValidations)validations[pair.Key]=pair.Value;
+        AcceptChanges();Invalidate(false);
+    }
+
+    private static string ShiftFormulaRows(string formula,int index,int count,bool deleting)
+    {
+        int end=index+count;
+        return Regex.Replace(formula,@"\b([A-Za-z]+)([1-9]\d*)\b",m=>{
+            if(!RTCellAddress.TryParse(m.Value,out var a))return m.Value;
+            if(deleting&&a.Row>=index&&a.Row<end)return "#REF!";
+            int row=deleting&&a.Row>=end?a.Row-count:!deleting&&a.Row>=index?a.Row+count:a.Row;
+            return new RTCellAddress(Math.Max(0,row),a.Column).ToString();
+        });
+    }
+    private static string ShiftFormulaColumns(string formula,int index,int count,bool deleting)
+    {
+        int end=index+count;
+        return Regex.Replace(formula,@"\b([A-Za-z]+)([1-9]\d*)\b",m=>{
+            if(!RTCellAddress.TryParse(m.Value,out var a))return m.Value;
+            if(deleting&&a.Column>=index&&a.Column<end)return "#REF!";
+            int col=deleting&&a.Column>=end?a.Column-count:!deleting&&a.Column>=index?a.Column+count:a.Column;
+            return new RTCellAddress(a.Row,Math.Max(0,col)).ToString();
+        });
+    }
+
     public bool Undo()
     {
         if(undo.Count==0)return false;var changes=undo.Pop();applyingHistory=true;
