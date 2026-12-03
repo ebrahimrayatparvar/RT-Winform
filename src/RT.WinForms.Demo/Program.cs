@@ -39,7 +39,7 @@ internal static class Program
         var tabs=new RTTabControl{Dock=DockStyle.Fill,ShowCloseButtons=true,AllowTabReorder=true};
         form.Controls.Add(tabs);form.Controls.Add(toolbar);
         var skins=new RTComboBox{Width=170,DropDownStyle=ComboBoxStyle.DropDownList,DataSource=Enum.GetValues<RTSkin>()};
-        skins.SelectedIndexChanged+=(_,_)=>{if(skins.SelectedItem is RTSkin skin)RTThemeManager.Apply(skin);};
+        skins.SelectedIndexChanged+=(_,_)=>{if(skins.SelectedItem is RTSkin skin)RTThemeManager.Apply(skin,RTThemeManager.Profile.Density);};
         var calendars=new RTComboBox{Width=140,DropDownStyle=ComboBoxStyle.DropDownList,DataSource=Enum.GetValues<RTCalendarKind>()};
         calendars.SelectedIndexChanged+=(_,_)=>{if(calendars.SelectedItem is RTCalendarKind kind)RTCalendar.Apply(kind);};
         var rtl=new RTToggleSwitch{Text="RTL",Width=100};rtl.CheckedChanged+=(_,_)=>{RTUiDirection.Apply(form,rtl.Checked);tabs.RightToLeftLayout=rtl.Checked;};
