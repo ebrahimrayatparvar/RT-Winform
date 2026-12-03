@@ -15,6 +15,7 @@ public class RTSpreadsheetFormatBar:UserControl
     private readonly RTCheckBox wrap=new(){Text="Wrap",AutoSize=true};
     private readonly RTButton clear=new(){Text="Clear format",Width=100,VisualStyle=RTButtonStyle.Flat};
     private readonly RTButton validation=new(){Text="Validation",Width=100,VisualStyle=RTButtonStyle.Outline};
+    private readonly RTButton conditional=new(){Text="Conditional",Width=110,VisualStyle=RTButtonStyle.Outline};
     private RTSpreadsheetControl? sheet;
 
     public RTSpreadsheetFormatBar()
@@ -22,13 +23,13 @@ public class RTSpreadsheetFormatBar:UserControl
         Height=44;var flow=new RTFlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false,Padding=new Padding(4)};
         align.DataSource=new[]{"General","Left","Center","Right"};
         format.DataSource=new[]{"General","N0","N2","N4","C2","P0","P2"};
-        flow.Controls.AddRange(new Control[]{bold,italic,underline,fore,back,align,format,wrap,validation,clear});Controls.Add(flow);
+        flow.Controls.AddRange(new Control[]{bold,italic,underline,fore,back,align,format,wrap,validation,conditional,clear});Controls.Add(flow);
         bold.Click+=(_,_)=>Toggle(s=>s with{Bold=!s.Bold});italic.Click+=(_,_)=>Toggle(s=>s with{Italic=!s.Italic});underline.Click+=(_,_)=>Toggle(s=>s with{Underline=!s.Underline});
         fore.Click+=(_,_)=>ChooseColor(true);back.Click+=(_,_)=>ChooseColor(false);
         align.SelectedIndexChanged+=(_,_)=>{if(sheet is null)return;var value=align.SelectedIndex switch{1=>DataGridViewContentAlignment.MiddleLeft,2=>DataGridViewContentAlignment.MiddleCenter,3=>DataGridViewContentAlignment.MiddleRight,_=>DataGridViewContentAlignment.NotSet};sheet.UpdateSelectionStyle(s=>s with{Alignment=value});};
         format.SelectedIndexChanged+=(_,_)=>{if(sheet is null)return;string? value=format.SelectedItem as string;sheet.UpdateSelectionStyle(s=>s with{NumberFormat=value=="General"?null:value});};
         wrap.CheckedChanged+=(_,_)=>{if(sheet is not null)sheet.UpdateSelectionStyle(s=>s with{Wrap=wrap.Checked});};
-        clear.Click+=(_,_)=>sheet?.ClearStyleFromSelection();validation.Click+=(_,_)=>{if(sheet is not null)RTSpreadsheetValidationDialog.Show(this,sheet);};
+        clear.Click+=(_,_)=>sheet?.ClearStyleFromSelection();validation.Click+=(_,_)=>{if(sheet is not null)RTSpreadsheetValidationDialog.Show(this,sheet);};conditional.Click+=(_,_)=>{if(sheet is not null)RTSpreadsheetConditionalFormatDialog.Show(this,sheet);};
         RTSettings.Changed+=SettingsChanged;UpdateText();
     }
 
@@ -44,6 +45,6 @@ public class RTSpreadsheetFormatBar:UserControl
         else sheet.UpdateSelectionStyle(s=>s with{BackColorArgb=color.ToArgb()});
     }
     private void SettingsChanged(object? s,EventArgs e)=>UpdateText();
-    private void UpdateText(){wrap.Text=RTLocalization.Text("Spreadsheet.Wrap","Wrap");clear.Text=RTLocalization.Text("Spreadsheet.ClearFormat","Clear format");validation.Text=RTLocalization.Text("Spreadsheet.DataValidation","Data validation");}
+    private void UpdateText(){wrap.Text=RTLocalization.Text("Spreadsheet.Wrap","Wrap");clear.Text=RTLocalization.Text("Spreadsheet.ClearFormat","Clear format");validation.Text=RTLocalization.Text("Spreadsheet.DataValidation","Data validation");conditional.Text=RTLocalization.Text("Spreadsheet.ConditionalFormatting","Conditional formatting");}
     protected override void Dispose(bool disposing){if(disposing)RTSettings.Changed-=SettingsChanged;base.Dispose(disposing);}
 }
