@@ -87,14 +87,31 @@ public sealed class RTSpreadsheetModel
     {
         private readonly string text;private readonly Func<RTCellAddress,object?> get;private readonly Func<RTCellAddress,RTCellAddress,IEnumerable<RTCellAddress>> range;private int pos;
         public FormulaParser(string text,Func<RTCellAddress,object?> get,Func<RTCellAddress,RTCellAddress,IEnumerable<RTCellAddress>> range){this.text=text;this.get=get;this.range=range;}
-        public object? Parse(){var value=Expression();Skip();if(pos!=text.Length)throw new FormatException("Unexpected token at "+pos+".");return value;}
+        public object? Parse(){var value=Comparison();Skip();if(pos!=text.Length)throw new FormatException("Unexpected token at "+pos+".");return value;}
+        private object? Comparison()
+        {
+            object? left=Expression();Skip();
+            string? op=null;
+            foreach(var candidate in new[]{">=","<=","<>","=",">","<"})if(text.AsSpan(pos).StartsWith(candidate,StringComparison.Ordinal)){op=candidate;pos+=candidate.Length;break;}
+            if(op is null)return left;object? right=Expression();int cmp=Compare(left,right);
+            return op switch{"="=>cmp==0,"<>"=>cmp!=0,">"=>cmp>0,"<"=>cmp<0,">="=>cmp>=0,"<="=>cmp<=0,_=>false};
+        }
+        private static int Compare(object? a,object? b)
+        {
+            if(a is null&&b is null)return 0;if(a is null)return -1;if(b is null)return 1;
+            if(IsNumeric(a)&&IsNumeric(b))return Number(a).CompareTo(Number(b));
+            if(a is DateTime da&&b is DateTime db)return da.CompareTo(db);
+            if(a is bool ba&&b is bool bb)return ba.CompareTo(bb);
+            return StringComparer.CurrentCultureIgnoreCase.Compare(Convert.ToString(a,CultureInfo.CurrentCulture),Convert.ToString(b,CultureInfo.CurrentCulture));
+        }
+        private static bool IsNumeric(object v)=>v is byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal;
         private object? Expression(){object? left=Term();while(true){Skip();if(Take('+'))left=Number(left)+Number(Term());else if(Take('-'))left=Number(left)-Number(Term());else return left;}}
         private object? Term(){object? left=Power();while(true){Skip();if(Take('*'))left=Number(left)*Number(Power());else if(Take('/')){decimal d=Number(Power());if(d==0)throw new DivideByZeroException();left=Number(left)/d;}else return left;}}
         private object? Power(){object? left=Unary();Skip();if(Take('^'))return (decimal)Math.Pow((double)Number(left),(double)Number(Power()));return left;}
         private object? Unary(){Skip();if(Take('+'))return Number(Unary());if(Take('-'))return -Number(Unary());return Primary();}
         private object? Primary()
         {
-            Skip();if(Take('(')){var v=Expression();Expect(')');return v;}
+            Skip();if(Take('(')){var v=Comparison();Expect(')');return v;}
             if(Peek()=='"')return String();
             if(char.IsDigit(Peek())||Peek()=='.')return Numeric();
             string token=Identifier();if(token.Length==0)throw new FormatException("Expected value at "+pos+".");
@@ -107,7 +124,7 @@ public sealed class RTSpreadsheetModel
         private object? Function(string name)
         {
             name=name.ToUpperInvariant();
-            if(name=="IF"){var condition=Expression();Expect(',');var yes=Expression();Expect(',');var no=Expression();Expect(')');return Boolean(condition)?yes:no;}
+            if(name=="IF"){var condition=Comparison();Expect(',');var yes=Comparison();Expect(',');var no=Comparison();Expect(')');return Boolean(condition)?yes:no;}
             var values=new List<object?>();
             if(!Look(')'))
             {
@@ -115,7 +132,7 @@ public sealed class RTSpreadsheetModel
                 {
                     Skip();int save=pos;string first=Identifier();Skip();
                     if(RTCellAddress.TryParse(first,out var a)&&Take(':')){string second=Identifier();if(!RTCellAddress.TryParse(second,out var b))throw new FormatException("Invalid range.");values.AddRange(range(a,b).Select(get));}
-                    else{pos=save;values.Add(Expression());}
+                    else{pos=save;values.Add(Comparison());}
                     Skip();if(Take(','))continue;break;
                 }
             }
