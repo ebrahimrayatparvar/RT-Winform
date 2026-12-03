@@ -14,7 +14,7 @@ public class RTDateEdit:RTRoundedTextEdit
     private void ValidateText(object? sender,CancelEventArgs e)
     {
         if(string.IsNullOrWhiteSpace(Text)){Value=null;Invalid=false;return;}
-        if(RTCalendar.TryParse(Text,out var parsed)){if(value?.Date!=parsed.Date)Value=value.HasValue?value.Value.Date.Add(parsed.Date-DateTime.MinValue.Date):parsed;else RefreshDisplay();Invalid=false;}
+        if(RTCalendar.TryParse(Text,out var parsed)){if(value?.Date!=parsed.Date)Value=value.HasValue?parsed.Date+value.Value.TimeOfDay:parsed;else RefreshDisplay();Invalid=false;}
         else{Invalid=true;e.Cancel=true;}
     }
     protected override void Dispose(bool disposing){if(disposing)RTCalendar.Changed-=CalendarChanged;base.Dispose(disposing);}
