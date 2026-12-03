@@ -65,6 +65,12 @@ public sealed class RTSpreadsheetModel
             yield return(address,GetValue(address),GetFormula(address));
     }
 
+    public IEnumerable<(RTCellAddress Address,object? RawValue,string? Formula)> StoredCells()
+    {
+        foreach(var address in values.Keys.Concat(formulas.Keys).Distinct().OrderBy(x=>x.Row).ThenBy(x=>x.Column))
+            yield return(address,GetRawValue(address),GetFormula(address));
+    }
+
     private object? Evaluate(RTCellAddress address,HashSet<RTCellAddress> stack)
     {
         if(cache.TryGetValue(address,out var cached))return cached;
