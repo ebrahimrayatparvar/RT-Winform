@@ -75,6 +75,7 @@ public static class RTDesignCatalog
         [typeof(RTKanbanBoard)]=("Data","Interactive Kanban board",new Size(760,420)),
         [typeof(RTSchedulerControl)]=("Data","Calendar-aware month week and day scheduler",new Size(760,460)),
         [typeof(RTSchedulerNavigator)]=("Navigation","Scheduler navigation toolbar",new Size(560,44)),
+        [typeof(RTRecurrenceEdit)]=("Editors","Scheduler recurrence rule editor",new Size(520,260)),
         [typeof(RTGanttControl)]=("Data","Hierarchical gantt timeline",new Size(760,420)),
         [typeof(RTSchedulerAgendaView)]=("Data","Upcoming scheduler occurrence agenda",new Size(720,340))
     };
@@ -185,8 +186,10 @@ public static class RTPreviewFactory
             case RTKanbanBoard kanban:kanban.SetBoard(new[]{new RTKanbanColumn("todo","Backlog",5),new RTKanbanColumn("doing","In progress",3,Color.MediumPurple),new RTKanbanColumn("done","Done",0,Color.SeaGreen)},new[]{new RTKanbanItem("a","todo","Prepare API","Review endpoints",35),new RTKanbanItem("b","doing","Grid polish","Column manager",70),new RTKanbanItem("c","done","Theme engine","Completed",100)});break;
             case RTNavigationPane pane:pane.AddPage("home","Home",new RTLabel{Text="Navigation content",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter});pane.AddPage("data","Data",new RTLabel{Text="Data content",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter});break;
             case RTSchedulerControl scheduler:
-                scheduler.SetAppointments(new[]{new RTSchedulerAppointment("Planning",DateTime.Today.AddHours(9),DateTime.Today.AddHours(10),Color.RoyalBlue),new RTSchedulerAppointment("Review",DateTime.Today.AddDays(1).AddHours(13),DateTime.Today.AddDays(1).AddHours(14).AddMinutes(30),Color.MediumPurple)});
+                scheduler.SetResources(new[]{new RTSchedulerResource("room-a","Room A",Color.RoyalBlue),new RTSchedulerResource("room-b","Room B",Color.MediumPurple)});
+                scheduler.SetAppointments(new[]{new RTSchedulerAppointment("Planning",DateTime.Today.AddHours(9),DateTime.Today.AddHours(10),Color.RoyalBlue,recurrence:new RTRecurrenceRule(RTRecurrenceFrequency.Daily,Count:5),resourceKey:"room-a"),new RTSchedulerAppointment("Review",DateTime.Today.AddDays(1).AddHours(13),DateTime.Today.AddDays(1).AddHours(14).AddMinutes(30),Color.MediumPurple,resourceKey:"room-b")});
                 break;
+            case RTRecurrenceEdit recurrence:recurrence.Value=new RTRecurrenceRule(RTRecurrenceFrequency.Weekly,1,Count:8,DaysOfWeek:new[]{DayOfWeek.Saturday,DayOfWeek.Monday});break;
             case RTGanttControl gantt:
                 gantt.SetTasks(new[]{new RTGanttTask("release","Release",DateTime.Today,DateTime.Today.AddDays(14),40),new RTGanttTask("api","Backend",DateTime.Today,DateTime.Today.AddDays(7),70,"release"),new RTGanttTask("ui","UI",DateTime.Today.AddDays(4),DateTime.Today.AddDays(12),45,"release")},new[]{new RTGanttDependency("api","ui")});break;
             case RTStepProgress s:s.SetSteps(new[]{new RTStepItem("Account"),new RTStepItem("Address"),new RTStepItem("Review"),new RTStepItem("Done")});s.CurrentStep=2;break;
