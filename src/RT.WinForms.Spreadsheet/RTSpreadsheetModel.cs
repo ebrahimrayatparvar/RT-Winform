@@ -546,74 +546,78 @@ public sealed class RTSpreadsheetModel
 
         private string ReferenceToken()
         {
-            Skip();int start=pos;if(pos<text.Length&&text[pos]=='{int start=pos;while(pos<text.Length&&(char.IsDigit(text[pos])||text[pos]=='.'))pos++;string s=text[start..pos];return decimal.Parse(s,NumberStyles.Number,CultureInfo.InvariantCulture);}
-        private string String(){Expect('"');var b=new System.Text.StringBuilder();while(pos<text.Length){char ch=text[pos++];if(ch=='"'){if(pos<text.Length&&text[pos]=='"'){pos++;b.Append('"');continue;}return b.ToString();}b.Append(ch);}throw new FormatException("Unterminated string.");}
-        private string Identifier(){Skip();int start=pos;while(pos<text.Length&&(char.IsLetterOrDigit(text[pos])||text[pos] is '_' or '
-        private static decimal Number(object? v)=>v switch{null=>0,decimal d=>d,byte x=>x,sbyte x=>x,short x=>x,ushort x=>x,int x=>x,uint x=>x,long x=>x,ulong x=>x,float x=>(decimal)x,double x=>(decimal)x,bool b=>b?1:0,string s when decimal.TryParse(s,NumberStyles.Number,CultureInfo.CurrentCulture,out var d)=>d,_=>Convert.ToDecimal(v,CultureInfo.CurrentCulture)};
-        private static bool Boolean(object? v)=>v switch{null=>false,bool b=>b,string s=>!string.IsNullOrWhiteSpace(s),_=>Number(v)!=0};
-        private void Skip(){while(pos<text.Length&&char.IsWhiteSpace(text[pos]))pos++;}
-        private char Peek(){Skip();return pos<text.Length?text[pos]:' ';}
-        private bool Take(char ch){Skip();if(pos<text.Length&&text[pos]==ch){pos++;return true;}return false;}
-        private bool Look(char ch){Skip();return pos<text.Length&&text[pos]==ch;}
-        private void Expect(char ch){if(!Take(ch))throw new FormatException("Expected '"+ch+"' at "+pos+".");}
-    }
-}
-))pos++;return text[start..pos];}
-        private static decimal Number(object? v)=>v switch{null=>0,decimal d=>d,byte x=>x,sbyte x=>x,short x=>x,ushort x=>x,int x=>x,uint x=>x,long x=>x,ulong x=>x,float x=>(decimal)x,double x=>(decimal)x,bool b=>b?1:0,string s when decimal.TryParse(s,NumberStyles.Number,CultureInfo.CurrentCulture,out var d)=>d,_=>Convert.ToDecimal(v,CultureInfo.CurrentCulture)};
-        private static bool Boolean(object? v)=>v switch{null=>false,bool b=>b,string s=>!string.IsNullOrWhiteSpace(s),_=>Number(v)!=0};
-        private void Skip(){while(pos<text.Length&&char.IsWhiteSpace(text[pos]))pos++;}
-        private char Peek(){Skip();return pos<text.Length?text[pos]:' ';}
-        private bool Take(char ch){Skip();if(pos<text.Length&&text[pos]==ch){pos++;return true;}return false;}
-        private bool Look(char ch){Skip();return pos<text.Length&&text[pos]==ch;}
-        private void Expect(char ch){if(!Take(ch))throw new FormatException("Expected '"+ch+"' at "+pos+".");}
-    }
-}
-)pos++;
-            int letters=pos;while(pos<text.Length&&char.IsLetter(text[pos]))pos++;if(pos==letters){pos=start;return "";}
-            if(pos<text.Length&&text[pos]=='{int start=pos;while(pos<text.Length&&(char.IsDigit(text[pos])||text[pos]=='.'))pos++;string s=text[start..pos];return decimal.Parse(s,NumberStyles.Number,CultureInfo.InvariantCulture);}
-        private string String(){Expect('"');var b=new System.Text.StringBuilder();while(pos<text.Length){char ch=text[pos++];if(ch=='"'){if(pos<text.Length&&text[pos]=='"'){pos++;b.Append('"');continue;}return b.ToString();}b.Append(ch);}throw new FormatException("Unterminated string.");}
-        private string Identifier(){Skip();int start=pos;while(pos<text.Length&&(char.IsLetterOrDigit(text[pos])||text[pos] is '_' or '
-        private static decimal Number(object? v)=>v switch{null=>0,decimal d=>d,byte x=>x,sbyte x=>x,short x=>x,ushort x=>x,int x=>x,uint x=>x,long x=>x,ulong x=>x,float x=>(decimal)x,double x=>(decimal)x,bool b=>b?1:0,string s when decimal.TryParse(s,NumberStyles.Number,CultureInfo.CurrentCulture,out var d)=>d,_=>Convert.ToDecimal(v,CultureInfo.CurrentCulture)};
-        private static bool Boolean(object? v)=>v switch{null=>false,bool b=>b,string s=>!string.IsNullOrWhiteSpace(s),_=>Number(v)!=0};
-        private void Skip(){while(pos<text.Length&&char.IsWhiteSpace(text[pos]))pos++;}
-        private char Peek(){Skip();return pos<text.Length?text[pos]:' ';}
-        private bool Take(char ch){Skip();if(pos<text.Length&&text[pos]==ch){pos++;return true;}return false;}
-        private bool Look(char ch){Skip();return pos<text.Length&&text[pos]==ch;}
-        private void Expect(char ch){if(!Take(ch))throw new FormatException("Expected '"+ch+"' at "+pos+".");}
-    }
-}
-))pos++;return text[start..pos];}
-        private static decimal Number(object? v)=>v switch{null=>0,decimal d=>d,byte x=>x,sbyte x=>x,short x=>x,ushort x=>x,int x=>x,uint x=>x,long x=>x,ulong x=>x,float x=>(decimal)x,double x=>(decimal)x,bool b=>b?1:0,string s when decimal.TryParse(s,NumberStyles.Number,CultureInfo.CurrentCulture,out var d)=>d,_=>Convert.ToDecimal(v,CultureInfo.CurrentCulture)};
-        private static bool Boolean(object? v)=>v switch{null=>false,bool b=>b,string s=>!string.IsNullOrWhiteSpace(s),_=>Number(v)!=0};
-        private void Skip(){while(pos<text.Length&&char.IsWhiteSpace(text[pos]))pos++;}
-        private char Peek(){Skip();return pos<text.Length?text[pos]:' ';}
-        private bool Take(char ch){Skip();if(pos<text.Length&&text[pos]==ch){pos++;return true;}return false;}
-        private bool Look(char ch){Skip();return pos<text.Length&&text[pos]==ch;}
-        private void Expect(char ch){if(!Take(ch))throw new FormatException("Expected '"+ch+"' at "+pos+".");}
-    }
-}
-)pos++;
-            int digits=pos;while(pos<text.Length&&char.IsDigit(text[pos]))pos++;if(pos==digits){pos=start;return "";}
+            Skip();int start=pos;
+            if(pos<text.Length&&text[pos]=='$')pos++;
+            int letters=pos;while(pos<text.Length&&char.IsLetter(text[pos]))pos++;
+            if(pos==letters){pos=start;return string.Empty;}
+            if(pos<text.Length&&text[pos]=='$')pos++;
+            int digits=pos;while(pos<text.Length&&char.IsDigit(text[pos]))pos++;
+            if(pos==digits){pos=start;return string.Empty;}
             return text[start..pos];
         }
 
-        private decimal Numeric(){int start=pos;while(pos<text.Length&&(char.IsDigit(text[pos])||text[pos]=='.'))pos++;string s=text[start..pos];return decimal.Parse(s,NumberStyles.Number,CultureInfo.InvariantCulture);}
-        private string String(){Expect('"');var b=new System.Text.StringBuilder();while(pos<text.Length){char ch=text[pos++];if(ch=='"'){if(pos<text.Length&&text[pos]=='"'){pos++;b.Append('"');continue;}return b.ToString();}b.Append(ch);}throw new FormatException("Unterminated string.");}
-        private string Identifier(){Skip();int start=pos;while(pos<text.Length&&(char.IsLetterOrDigit(text[pos])||text[pos] is '_' or '
-        private static decimal Number(object? v)=>v switch{null=>0,decimal d=>d,byte x=>x,sbyte x=>x,short x=>x,ushort x=>x,int x=>x,uint x=>x,long x=>x,ulong x=>x,float x=>(decimal)x,double x=>(decimal)x,bool b=>b?1:0,string s when decimal.TryParse(s,NumberStyles.Number,CultureInfo.CurrentCulture,out var d)=>d,_=>Convert.ToDecimal(v,CultureInfo.CurrentCulture)};
-        private static bool Boolean(object? v)=>v switch{null=>false,bool b=>b,string s=>!string.IsNullOrWhiteSpace(s),_=>Number(v)!=0};
+        private decimal Numeric()
+        {
+            Skip();int start=pos;bool dot=false;
+            while(pos<text.Length)
+            {
+                char ch=text[pos];
+                if(char.IsDigit(ch)){pos++;continue;}
+                if(ch=='.'&&!dot){dot=true;pos++;continue;}
+                break;
+            }
+            string value=text[start..pos];
+            if(!decimal.TryParse(value,NumberStyles.Number,CultureInfo.InvariantCulture,out var number))throw new FormatException("Invalid number at "+start+".");
+            return number;
+        }
+
+        private string String()
+        {
+            Expect('"');var b=new System.Text.StringBuilder();
+            while(pos<text.Length)
+            {
+                char ch=text[pos++];
+                if(ch=='"')
+                {
+                    if(pos<text.Length&&text[pos]=='"'){pos++;b.Append('"');continue;}
+                    return b.ToString();
+                }
+                b.Append(ch);
+            }
+            throw new FormatException("Unterminated string.");
+        }
+
+        private string Identifier()
+        {
+            Skip();int start=pos;
+            if(pos<text.Length&&text[pos]=='$')pos++;
+            if(pos>=text.Length||!(char.IsLetter(text[pos])||text[pos]=='_')){pos=start;return string.Empty;}
+            pos++;
+            while(pos<text.Length&&(char.IsLetterOrDigit(text[pos])||text[pos] is '_' or '$' or '.'))pos++;
+            return text[start..pos];
+        }
+
+        private static decimal Number(object? value)=>value switch
+        {
+            null=>0,
+            decimal d=>d,
+            byte x=>x,sbyte x=>x,short x=>x,ushort x=>x,int x=>x,uint x=>x,long x=>x,ulong x=>x,
+            float x=>(decimal)x,double x=>(decimal)x,
+            bool b=>b?1:0,
+            string s when decimal.TryParse(s,NumberStyles.Number,CultureInfo.CurrentCulture,out var d)=>d,
+            _=>Convert.ToDecimal(value,CultureInfo.CurrentCulture)
+        };
+
+        private static bool Boolean(object? value)=>value switch
+        {
+            null=>false,
+            bool b=>b,
+            string s=>!string.IsNullOrWhiteSpace(s),
+            _=>Number(value)!=0
+        };
+
         private void Skip(){while(pos<text.Length&&char.IsWhiteSpace(text[pos]))pos++;}
-        private char Peek(){Skip();return pos<text.Length?text[pos]:' ';}
-        private bool Take(char ch){Skip();if(pos<text.Length&&text[pos]==ch){pos++;return true;}return false;}
-        private bool Look(char ch){Skip();return pos<text.Length&&text[pos]==ch;}
-        private void Expect(char ch){if(!Take(ch))throw new FormatException("Expected '"+ch+"' at "+pos+".");}
-    }
-}
-))pos++;return text[start..pos];}
-        private static decimal Number(object? v)=>v switch{null=>0,decimal d=>d,byte x=>x,sbyte x=>x,short x=>x,ushort x=>x,int x=>x,uint x=>x,long x=>x,ulong x=>x,float x=>(decimal)x,double x=>(decimal)x,bool b=>b?1:0,string s when decimal.TryParse(s,NumberStyles.Number,CultureInfo.CurrentCulture,out var d)=>d,_=>Convert.ToDecimal(v,CultureInfo.CurrentCulture)};
-        private static bool Boolean(object? v)=>v switch{null=>false,bool b=>b,string s=>!string.IsNullOrWhiteSpace(s),_=>Number(v)!=0};
-        private void Skip(){while(pos<text.Length&&char.IsWhiteSpace(text[pos]))pos++;}
-        private char Peek(){Skip();return pos<text.Length?text[pos]:' ';}
+        private char Peek(){Skip();return pos<text.Length?text[pos]:'\0';}
         private bool Take(char ch){Skip();if(pos<text.Length&&text[pos]==ch){pos++;return true;}return false;}
         private bool Look(char ch){Skip();return pos<text.Length&&text[pos]==ch;}
         private void Expect(char ch){if(!Take(ch))throw new FormatException("Expected '"+ch+"' at "+pos+".");}
