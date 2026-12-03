@@ -1,10 +1,16 @@
 # RTPictureBox
 
 ![Concept preview](../images/RTPictureBox.svg)
-Theme-aware native PictureBox. Inherits its public properties and events; theme changes update surface and foreground colors. Custom chrome and complete designer/accessibility verification remain pending.
+
+Theme-aware image surface with native PictureBox sizing modes plus RT chrome. Use `CornerRadius` for rounded clipping and `BorderThickness` / `BorderColor` for a themed frame.
 
 ```csharp
-var control = new RTPictureBox { Width = 100 };
-form.Controls.Add(control);
+var avatar = new RTPictureBox {
+    Image = image,
+    SizeMode = PictureBoxSizeMode.Zoom,
+    CornerRadius = 18,
+    BorderThickness = 1
+};
 ```
-Call RTThemeManager.Apply on the UI thread. Dispose the control with its parent.
+
+The control updates its clipping region when resized and disposes temporary GDI regions used by the chrome. The caller still owns images assigned through the inherited `Image` property.
