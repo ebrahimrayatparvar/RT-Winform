@@ -3,6 +3,24 @@ using System.Text.RegularExpressions;
 
 namespace RT.WinForms.Spreadsheet;
 
+public enum RTSpreadsheetValidationKind{Any,WholeNumber,Decimal,Date,Time,TextLength,List}
+public sealed record RTSpreadsheetValidation(
+    RTSpreadsheetValidationKind Kind=RTSpreadsheetValidationKind.Any,
+    decimal? Minimum=null,
+    decimal? Maximum=null,
+    DateTime? MinimumDate=null,
+    DateTime? MaximumDate=null,
+    IReadOnlyList<string>? AllowedValues=null,
+    bool AllowBlank=true,
+    string? ErrorMessage=null);
+
+public sealed class RTSpreadsheetValidationException:ArgumentException
+{
+    public RTCellAddress Address{get;}
+    public RTSpreadsheetValidation Rule{get;}
+    public RTSpreadsheetValidationException(RTCellAddress address,RTSpreadsheetValidation rule,string message):base(message){Address=address;Rule=rule;}
+}
+
 public sealed record RTSpreadsheetCellStyle(
     int? ForeColorArgb=null,
     int? BackColorArgb=null,
@@ -42,6 +60,7 @@ public sealed class RTSpreadsheetModel
     private readonly Dictionary<RTCellAddress,string> formulas=new();
     private readonly Dictionary<RTCellAddress,object?> cache=new();
     private readonly Dictionary<RTCellAddress,RTSpreadsheetCellStyle> styles=new();
+    private readonly Dictionary<RTCellAddress,RTSpreadsheetValidation> validations=new();
     private readonly Stack<CellChange[]> undo=new();
     private readonly Stack<CellChange[]> redo=new();
     private List<CellChange>? batch;
@@ -58,7 +77,7 @@ public sealed class RTSpreadsheetModel
 
     public void SetValue(RTCellAddress address,object? value)
     {
-        Validate(address);var before=State(address);var after=new CellState(value is string s&&s.Length==0?null:value,null,GetStyle(address));ApplyChange(new CellChange(address,before,after),true);
+        Validate(address);object? normalized=value is string s&&s.Length==0?null:value;if(!TryValidate(address,normalized,out var validationError))throw new RTSpreadsheetValidationException(address,validations[address],validationError!);var before=State(address);var after=new CellState(normalized,null,GetStyle(address));ApplyChange(new CellChange(address,before,after),true);
     }
 
     public void SetFormula(RTCellAddress address,string? formula)
@@ -69,6 +88,27 @@ public sealed class RTSpreadsheetModel
 
     public string? GetFormula(RTCellAddress address)=>formulas.TryGetValue(address,out var f)?f:null;
     public RTSpreadsheetCellStyle? GetStyle(RTCellAddress address)=>styles.TryGetValue(address,out var style)?style:null;
+    public RTSpreadsheetValidation? GetValidation(RTCellAddress address)=>validations.TryGetValue(address,out var validation)?validation:null;
+    public void SetValidation(RTCellAddress address,RTSpreadsheetValidation? validation){Validate(address);if(validation is null||validation.Kind==RTSpreadsheetValidationKind.Any)validations.Remove(address);else validations[address]=validation;Changed?.Invoke(this,EventArgs.Empty);}
+    public bool TryValidate(RTCellAddress address,object? value,out string? error)
+    {
+        error=null;if(!validations.TryGetValue(address,out var rule)||rule.Kind==RTSpreadsheetValidationKind.Any)return true;
+        if(value is null||value is string blank&&string.IsNullOrWhiteSpace(blank)){if(rule.AllowBlank)return true;error=rule.ErrorMessage??"A value is required.";return false;}
+        bool valid;
+        try
+        {
+            valid=rule.Kind switch{
+                RTSpreadsheetValidationKind.WholeNumber=>Whole(value,rule),
+                RTSpreadsheetValidationKind.Decimal=>Numeric(value,rule),
+                RTSpreadsheetValidationKind.Date=>Date(value,rule),
+                RTSpreadsheetValidationKind.Time=>Time(value,rule),
+                RTSpreadsheetValidationKind.TextLength=>Length(value,rule),
+                RTSpreadsheetValidationKind.List=>rule.AllowedValues?.Any(x=>string.Equals(x,Convert.ToString(value,CultureInfo.CurrentCulture),StringComparison.CurrentCultureIgnoreCase))==true,
+                _=>true};
+        }
+        catch{valid=false;}
+        if(!valid)error=rule.ErrorMessage??"The value does not satisfy the cell validation rule.";return valid;
+    }
     public void SetStyle(RTCellAddress address,RTSpreadsheetCellStyle? style)
     {
         Validate(address);var before=State(address);var after=before with{Style=style};ApplyChange(new CellChange(address,before,after),true);
@@ -182,6 +222,26 @@ public sealed class RTSpreadsheetModel
     {
         if(batch is null)return;var changes=batch.ToArray();batch=null;if(changes.Length>0){undo.Push(changes);redo.Clear();HistoryChanged?.Invoke(this,EventArgs.Empty);}Invalidate(false);
     }
+    public IEnumerable<(RTCellAddress Address,RTSpreadsheetValidation Validation)> StoredValidations()
+    {
+        foreach(var pair in validations.OrderBy(x=>x.Key.Row).ThenBy(x=>x.Key.Column))yield return(pair.Key,pair.Value);
+    }
+
+    private static bool Whole(object value,RTSpreadsheetValidation rule){decimal n=Convert.ToDecimal(value,CultureInfo.CurrentCulture);return decimal.Truncate(n)==n&&Bounds(n,rule.Minimum,rule.Maximum);}
+    private static bool Numeric(object value,RTSpreadsheetValidation rule)=>Bounds(Convert.ToDecimal(value,CultureInfo.CurrentCulture),rule.Minimum,rule.Maximum);
+    private static bool Date(object value,RTSpreadsheetValidation rule)
+    {
+        DateTime date=value switch{DateTime d=>d,DateOnly d=>d.ToDateTime(TimeOnly.MinValue),string s when RTCalendar.TryParse(s,out var parsed)=>parsed,_=>throw new FormatException()};
+        return (rule.MinimumDate is null||date>=rule.MinimumDate.Value)&&(rule.MaximumDate is null||date<=rule.MaximumDate.Value);
+    }
+    private static bool Time(object value,RTSpreadsheetValidation rule)
+    {
+        TimeOnly time=value switch{TimeOnly t=>t,DateTime d=>TimeOnly.FromDateTime(d),string s when TimeOnly.TryParse(s,CultureInfo.CurrentCulture,DateTimeStyles.None,out var parsed)=>parsed,_=>throw new FormatException()};
+        decimal minutes=time.Hour*60+time.Minute+time.Second/60m;return Bounds(minutes,rule.Minimum,rule.Maximum);
+    }
+    private static bool Length(object value,RTSpreadsheetValidation rule)=>Bounds((Convert.ToString(value,CultureInfo.CurrentCulture)??"").Length,rule.Minimum,rule.Maximum);
+    private static bool Bounds(decimal value,decimal? min,decimal? max)=>(min is null||value>=min)&&(max is null||value<=max);
+
     public IEnumerable<(RTCellAddress Address,RTSpreadsheetCellStyle Style)> StoredStyles()
     {
         foreach(var pair in styles.OrderBy(x=>x.Key.Row).ThenBy(x=>x.Key.Column))yield return(pair.Key,pair.Value);
